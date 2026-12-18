@@ -28,7 +28,7 @@
   schedule:['예정된 할 일이 없습니다','마감일과 중요도로 할 일을 관리하고 달력에서 한눈에 봅니다.'],
   project:['진행 중인 프로젝트가 없습니다','상태·기간과 관련 메모·스크랩을 한 페이지에 모읍니다.'],
   goal:['설정한 목표가 없습니다','목표 → 세부 결과 → 할 일로 나누고 진행률을 확인합니다.']};
- const st={area:'home',sub:{records:'memo',work:'schedule'},q:''};
+ const st={area:'home',sub:{records:'memo',work:'schedule'},q:''};let searchSeq=0;
  window.archiveArea=st;
  /* ── 주소(#/@home, #/@records/memo, #/@work/schedule, #/@scrap) ── */
  const hashOf=()=>st.area==='scrap'?(route.platform?'#/'+encodeURIComponent(route.platform)+(route.folder?'/'+encodeURIComponent(route.folder):''):'#/@scrap'):st.area==='home'?'#/':'#/@'+st.area+'/'+st.sub[st.area];
@@ -74,7 +74,9 @@
   const body=$('areaHomeBody');
   const draw=()=>{const q=st.q.trim().toLocaleLowerCase();
    if(q){const list=posts.filter(p=>[p.title,p.summary,(p.keywords||[]).join(' '),folders.find(f=>f.id===p.folderId)?.name||''].join(' ').toLocaleLowerCase().includes(q));
-    body.innerHTML=`<div class="section-head"><div><h2>검색 결과</h2><h3>스크랩 ${list.length}개 · 메모·일기·할 일은 각 기능이 열리면 함께 검색됩니다.</h3></div></div><div class="area-list panel">${list.slice(0,30).map(postRow).join('')||'<p class="area-empty-t">찾는 기록이 없습니다.</p>'}</div>`;return}
+    const seq=++searchSeq;
+    const paint=recs=>{if(seq!==searchSeq)return;body.innerHTML=`<div class="section-head"><div><h2>검색 결과</h2><h3>기록 ${recs.length}개 · 스크랩 ${list.length}개</h3></div></div>${recs.length?`<div class="area-list panel">${recs.slice(0,30).map(recRow).join('')}</div>`:''}<div class="area-list panel">${list.slice(0,30).map(postRow).join('')||'<p class="area-empty-t">찾는 스크랩이 없습니다.</p>'}</div>`};
+    paint([]);(window.archiveRecords?.all()||Promise.resolve([])).then(all=>paint(all.filter(r=>[r.title,r.text,(r.tags||[]).join(' '),r.topic||''].join(' ').toLocaleLowerCase().includes(q)))).catch(()=>{});return}
    body.innerHTML=`<div class="section-head"><div><h2>오늘</h2><h3>${new Date().getMonth()+1}월 ${new Date().getDate()}일 · 할 일과 기록을 한눈에</h3></div></div>
    <div class="area-today">
     <button type="button" class="panel area-tile" data-area="work/schedule">${icon('schedule')}<b>오늘 할 일</b><span>0개 · 일정 기능 준비 중</span></button>
@@ -83,12 +85,16 @@
    <div class="section-head"><div><h2>영역</h2><h3>Scrap · Memories · Work로 이동합니다.</h3></div></div>
    <div class="area-cards">
     <button type="button" class="panel area-card" data-area="scrap">${icon('scrap',26)}<div><strong>Scrap</strong><div class="muted">플랫폼 4개 · 폴더 ${nF}개 · 스크랩 ${nP}개</div></div><span class="muted">열기 →</span></button>
-    <button type="button" class="panel area-card" data-area="records">${icon('records',26)}<div><strong>Memories</strong><div class="muted">메모 · 일기 · 브레인스토밍</div></div><span class="muted">열기 →</span></button>
+    <button type="button" class="panel area-card" data-area="records">${icon('records',26)}<div><strong>Memories</strong><div class="muted">메모 · 일기 · 브레인스토밍<span id="areaRecCount"></span></div></div><span class="muted">열기 →</span></button>
     <button type="button" class="panel area-card" data-area="work">${icon('work',26)}<div><strong>Work</strong><div class="muted">일정 · 프로젝트 · 목표</div></div><span class="muted">열기 →</span></button>
    </div>
+   <div id="areaRecent"></div>
    <div class="section-head"><div><h2>최근 스크랩</h2><h3>마지막으로 저장한 스크랩입니다.</h3></div></div>
-   <div class="area-list panel">${recent(4).map(postRow).join('')||'<p class="area-empty-t">아직 스크랩이 없습니다.</p>'}</div>`};
+   <div class="area-list panel">${recent(4).map(postRow).join('')||'<p class="area-empty-t">아직 스크랩이 없습니다.</p>'}</div>`;
+   if(window.archiveMemo){window.archiveMemo.recent(4).then(rs=>{const box=$('areaRecent');if(box&&rs.length)box.innerHTML=`<div class="section-head"><div><h2>최근 기록</h2><h3>Memo · Brainstorm에서 마지막으로 고친 기록입니다.</h3></div></div><div class="area-list panel">${rs.map(recRow).join('')}</div>`;
+    window.archiveRecords.all().then(all=>{const c=$('areaRecCount');if(c&&all.length)c.textContent=` · 기록 ${all.length}개`})}).catch(()=>{})}};
   draw();const inp=$('areaSearch');inp.addEventListener('input',()=>{st.q=inp.value;draw()})}
+ const recRow=r=>`<button type="button" class="area-row" data-memo-open="${esc(r.id)}"><span class="area-row-t">${r.icon?esc(r.icon)+' ':''}${esc(r.title||'제목 없음')}</span><span class="area-row-m">${r.type==='idea'?'Brainstorm'+(r.topic?' · '+esc(r.topic):''):'Memo'} · ${fmt(r.updatedAt)}</span></button>`;
  function calendar(){const t=new Date(),y=t.getFullYear(),m=t.getMonth(),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();
   let cells='';for(let i=0;i<first;i++)cells+='<i></i>';for(let d=1;d<=days;d++)cells+=`<i class="${d===t.getDate()?'today':''}">${d}</i>`;
   return `<div class="panel area-cal"><div class="area-cal-h"><b>${y}년 ${m+1}월</b></div><div class="area-cal-g">${'일월화수목금토'.split('').map(x=>`<em>${x}</em>`).join('')}${cells}</div></div>`}
@@ -96,8 +102,9 @@
   const [t,d]=DESC[sub];
   v.innerHTML=`<div class="section-head"><div><h2>${A.name}</h2><h3>${A.ko}</h3></div></div>
   <div class="area-seg" role="tablist">${A.sub.map(([k,n])=>`<button type="button" role="tab" data-area="${area}/${k}" class="${k===sub?'on':''}" aria-selected="${k===sub}">${icon(k,17)}${esc(n)}</button>`).join('')}</div>
-  ${sub==='schedule'?calendar():''}
-  <div class="panel area-empty">${icon(sub,34)}<b>${t}</b><p>${d}</p><span class="area-stage">${A.stage[sub]}단계에서 열립니다</span></div>`}
+  ${sub==='schedule'?calendar():''}`;
+  if(window.archiveViews?.[sub]&&window.archiveRecords){window.archiveViews[sub](v).then(()=>queueMicrotask(()=>window.scrapFontApply?.())).catch(err=>v.insertAdjacentHTML('beforeend',`<div class="warning">기록을 불러오지 못했습니다. ${esc(err.message)}</div>`));return}
+  v.insertAdjacentHTML('beforeend',`<div class="panel area-empty">${icon(sub,34)}<b>${t}</b><p>${d}</p><span class="area-stage">${A.stage[sub]}단계에서 열립니다</span></div>`)}
  function drawArea(){const v=$('view');if(!v)return;v.classList.remove('home-search-idle');
   if(st.area==='home')drawHome(v);else drawSection(v,st.area);queueMicrotask(()=>window.scrapFontApply?.())}
  /* ── 이동 막대: 하단 탭 · 레일 · 사이드바 ── */
@@ -112,8 +119,12 @@
   document.querySelectorAll('[data-areasub]').forEach(b=>b.classList.toggle('on',b.dataset.areasub===cur+'/'+sub));
   const sideMode=matchMedia(SIDE).matches?'side':matchMedia(PHONE).matches?'':'rail';
   document.body.classList.toggle('area-mode-side',sideMode==='side');document.body.classList.toggle('area-mode-rail',sideMode==='rail');
-  document.body.classList.toggle('area-on',true)}
- const start=()=>{document.body.append(tab,side);syncNav();
+  document.body.classList.toggle('area-on',true);syncFab?.()}
+ const fab=document.createElement('button');fab.type='button';fab.className='area-fab';fab.setAttribute('aria-label','빠른 기록');fab.textContent='＋';
+ fab.addEventListener('click',e=>{if(window.archiveMemo){window.archiveMemo.open(null,st.area==='records'&&st.sub.records==='idea'?'idea':'memo')}});
+ const syncFab=()=>{fab.hidden=!(window.archiveMemo&&(st.area==='home'||(st.area==='records'&&['memo','idea'].includes(st.sub.records))))};
+ window.archiveRefresh=()=>{if(st.area!=='scrap')render()};
+ const start=()=>{document.body.append(tab,side,fab);syncNav();
   new MutationObserver(()=>{if(st.area==='scrap')decorateScrap();syncNav()}).observe($('view'),{childList:true});
   addEventListener('resize',syncNav);if(st.area!=='scrap')render()};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();

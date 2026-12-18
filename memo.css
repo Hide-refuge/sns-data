@@ -1,0 +1,96 @@
+/* memo-20261218: Memo · Brainstorm 디자인 (리퀴드 글래스) */
+.memo-tools{display:flex;gap:10px;align-items:center;margin:0 0 16px;flex-wrap:wrap}
+.memo-tools input{flex:1 1 220px;min-height:46px;padding:0 16px;border-radius:14px;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.62);font:inherit;font-size:15px;color:#16244A}
+.memo-tools .btn{min-height:46px;white-space:nowrap}
+.memo-h{margin:18px 2px 10px;font-size:15px;color:#16244A;display:flex;align-items:center;gap:6px}
+.memo-h span{font-size:12px;color:#5B6B90;background:rgba(255,255,255,.7);border-radius:999px;padding:1px 8px}
+.memo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.memo-card{display:flex;flex-direction:column;gap:6px;text-align:left;min-height:110px;padding:14px 16px;border-radius:18px;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.66);box-shadow:inset 0 1px 0 #fff,0 6px 20px rgba(30,80,230,.07);font:inherit;cursor:pointer;color:#16244A;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.memo-card[data-color="blue"]{background:#E3ECFF}.memo-card[data-color="sky"]{background:#E0F2FE}.memo-card[data-color="mint"]{background:#DDF3EF}.memo-card[data-color="yellow"]{background:#FFF6D6}.memo-card[data-color="peach"]{background:#FFE9DF}.memo-card[data-color="lilac"]{background:#EEE7FF}.memo-card[data-color="gray"]{background:#EEF1F6}
+.memo-card-t{font-size:16px;font-weight:700;display:flex;gap:6px;align-items:center}.memo-card-t i{font-style:normal}
+.memo-pin{font-size:13px}
+.memo-card-s{font-size:13.5px;color:#4A5878;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.memo-card-m{margin-top:auto;display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px}
+.memo-card-m em{font-style:normal;color:#1E50E6;background:rgba(255,255,255,.75);border-radius:999px;padding:1px 8px}
+.memo-card-m b{margin-left:auto;font-weight:400;color:#5B6B90}
+.memo-none{color:#5B6B90;margin:16px 4px}
+.idea-topics{display:flex;gap:6px;overflow-x:auto;flex:1 1 240px;scrollbar-width:none;padding:2px}
+.idea-topics::-webkit-scrollbar{display:none}
+.idea-topics button{flex:0 0 auto;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.55);font:inherit;font-size:14px;color:#5B6B90;cursor:pointer}
+.idea-topics button.on{background:#1E50E6;color:#fff;border-color:#1E50E6}
+.idea-topics button span{font-size:12px;opacity:.8}
+.idea-group{margin-bottom:6px}
+/* 빠른 기록 버튼 */
+.area-fab{position:fixed;right:18px;bottom:28px;z-index:9;width:58px;height:58px;border-radius:50%;border:0;background:linear-gradient(160deg,#4C8DFF,#1E50E6);color:#fff;font-size:30px;line-height:1;box-shadow:0 10px 24px rgba(30,80,230,.32),inset 0 1px 0 rgba(255,255,255,.5);cursor:pointer}
+@media (max-width:699px){.area-fab{bottom:calc(96px + env(safe-area-inset-bottom))}}
+body.memo-open{overflow:hidden}
+body.memo-open .area-fab,body.memo-open .nav-tabbar,body.memo-open .nav-fabs{display:none!important}
+/* 편집 창 */
+.memo-sheet{position:fixed;inset:0;z-index:60;background:rgba(22,36,74,.28);display:flex;align-items:center;justify-content:center;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.memo-panel{position:relative;width:min(780px,calc(100vw - 40px));height:min(88vh,900px);display:flex;flex-direction:column;gap:10px;padding:16px 18px 14px;border-radius:26px;background:rgba(248,251,255,.97);border:1px solid #fff;box-shadow:0 24px 60px rgba(22,36,74,.25);overflow:hidden}
+.memo-panel[data-color="blue"]{background:#F1F6FF}.memo-panel[data-color="yellow"]{background:#FFFBEA}.memo-panel[data-color="mint"]{background:#F0FAF7}.memo-panel[data-color="peach"]{background:#FFF5F0}.memo-panel[data-color="lilac"]{background:#F7F3FF}
+@media (max-width:699px){.memo-sheet{align-items:stretch}.memo-panel{width:100vw;height:100%;border-radius:0;padding:calc(12px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom))}}
+.memo-top{display:flex;align-items:center;gap:6px}
+.memo-x,.memo-ic{min-width:44px;height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.7);font-size:17px;cursor:pointer;color:#16244A}
+.memo-ic.on{background:#E3ECFF;border-color:#BFD2FB}
+.memo-type{display:flex;gap:3px;padding:3px;border-radius:14px;background:#E6ECF8}
+.memo-type button{min-height:38px;padding:0 14px;border:0;border-radius:11px;background:transparent;font:inherit;font-size:14px;font-weight:600;color:#5B6B90;cursor:pointer}
+.memo-type button.on{background:#fff;color:#1E50E6;box-shadow:0 2px 8px rgba(30,80,230,.12)}
+.memo-state{flex:1;text-align:right;font-size:12.5px;color:#5B6B90;padding-right:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.memo-state.note{color:#1E50E6;font-weight:600}
+@media (max-width:699px){.memo-state:not(.note){display:none}.memo-state.note{position:fixed;left:50%;transform:translateX(-50%);top:calc(68px + env(safe-area-inset-top));z-index:3;flex:none;max-width:88vw;white-space:normal;text-align:center;background:#16244A!important;color:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-radius:999px;padding:7px 14px;font-size:13px;box-shadow:0 8px 20px rgba(22,36,74,.25);pointer-events:none}}
+.memo-type button{white-space:nowrap}
+.memo-pop{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border-radius:16px;background:#fff;box-shadow:0 8px 24px rgba(22,36,74,.14)}
+.memo-pop button{min-width:36px;height:36px;border-radius:10px;border:1px solid #D9E3F4;background:#fff;cursor:pointer;font-size:17px}
+.memo-pop[hidden]{display:none}
+.memo-colors{align-self:flex-end}
+.memo-title{border:0;background:transparent;font:inherit;font-size:24px;font-weight:700;color:#16244A;padding:4px 2px;outline:none}
+.memo-topic-row{display:flex;align-items:center;gap:8px}.memo-topic-row[hidden]{display:none}
+.memo-topic-row label{font-size:13px;color:#5B6B90}
+.memo-topic-row input{flex:1;min-height:40px;padding:0 12px;border-radius:12px;border:1px solid #D9E3F4;background:#fff;font:inherit;font-size:14px}
+.memo-tb{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+.memo-tb::-webkit-scrollbar{display:none}
+.memo-tb>button,.memo-font,.memo-btb>button{flex:0 0 auto;min-width:44px;height:44px;padding:0 12px;border-radius:13px;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.75);font:inherit;font-size:15px;color:#16244A;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;box-shadow:0 2px 8px rgba(30,80,230,.06)}
+.memo-font{position:relative;font-weight:700}
+.memo-font select{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:16px}
+.memo-blockify{color:#1E50E6!important;font-weight:600}
+.memo-blockify.ready{background:#1E50E6!important;color:#fff!important;box-shadow:0 4px 14px rgba(30,80,230,.3)!important}
+.memo-body{flex:1;overflow-y:auto;padding:12px 4px 20px;font-size:16.5px;line-height:1.7;color:#16244A;outline:none;-webkit-user-select:text;user-select:text}
+.memo-body:empty::before{content:attr(data-placeholder);color:#9AA6C2}
+.memo-body img{max-width:100%;border-radius:12px;display:block;margin:6px 0}
+.memo-body ul{padding-left:22px;margin:4px 0}
+ul.mchk{list-style:none;padding-left:4px}
+ul.mchk>li{position:relative;padding-left:30px;min-height:28px}
+ul.mchk>li::before{content:"";position:absolute;left:2px;top:4px;width:18px;height:18px;border-radius:6px;border:1.8px solid #7C93C9;background:#fff;cursor:pointer}
+ul.mchk>li[data-done="1"]{color:#8A97B8;text-decoration:line-through}
+ul.mchk>li[data-done="1"]::before{background:#1E50E6;border-color:#1E50E6;box-shadow:inset 0 0 0 3px #fff}
+/* 카드 블록 */
+.mblk{position:relative;display:flex;gap:10px;margin:10px 0;padding:12px 14px;border-radius:16px;background:#E3ECFF;border:1px solid rgba(30,80,230,.16);box-shadow:0 4px 14px rgba(30,80,230,.08)}
+.mblk[data-color="sky"]{background:#E0F2FE}.mblk[data-color="mint"]{background:#DDF3EF}.mblk[data-color="yellow"]{background:#FFF6D6}.mblk[data-color="peach"]{background:#FFE9DF}.mblk[data-color="lilac"]{background:#EEE7FF}.mblk[data-color="gray"]{background:#EEF1F6}
+.mblk.on{outline:2px solid #1E50E6;outline-offset:2px}
+.mblk-h{flex:0 0 auto;font-size:20px;line-height:1.5;user-select:none}
+.mblk-h[hidden]{display:none}
+.mblk-c{flex:1;min-width:0}
+.mblk.sent::after{content:"💡 Brainstorm에 보냄";position:absolute;right:10px;top:-10px;font-size:11px;font-weight:600;color:#1E50E6;background:#fff;border:1px solid #BFD2FB;border-radius:999px;padding:1px 8px}
+/* 블록 도구 막대 */
+.memo-btb{position:relative;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px;border-radius:18px;background:#16244A}
+.memo-btb[hidden]{display:none}
+.memo-btb>button,.memo-btb .memo-font{background:rgba(255,255,255,.12)!important;color:#fff!important;border-color:rgba(255,255,255,.18)!important;box-shadow:none!important;min-height:40px;height:40px}
+.memo-btb>button.danger{color:#FFB4A0!important}
+.memo-btb .memo-pop{position:absolute;bottom:calc(100% + 8px);left:8px;right:8px}
+/* 키워드 */
+.memo-kw{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px solid #E1E8F5;padding-top:10px}
+.memo-tags,.memo-sugs{display:flex;flex-wrap:wrap;gap:6px}
+.memo-tag{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:#1E50E6;background:#E3ECFF;border-radius:999px;padding:4px 10px}
+.memo-tag.hash{background:#fff;border:1px solid #BFD2FB}
+.memo-tag button{border:0;background:none;color:#5B6B90;cursor:pointer;font-size:14px;padding:0 0 0 2px}
+.memo-tag-hint{font-size:12.5px;color:#8A97B8}
+.memo-suggest{min-height:36px;padding:0 12px;border-radius:999px;border:1px dashed #7C93C9;background:transparent;font:inherit;font-size:13px;color:#1E50E6;cursor:pointer}
+.memo-sugs button{min-height:34px;padding:0 12px;border-radius:999px;border:1px dashed #BFD2FB;background:#fff;font:inherit;font-size:13px;color:#16244A;cursor:pointer}
+@media (max-width:699px){
+ .memo-btb{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:6px}
+ .memo-btb::-webkit-scrollbar{display:none}
+ .memo-btb>button,.memo-btb .memo-font{flex:0 0 auto}
+ .memo-btb .memo-pop{position:fixed;left:14px;right:14px;bottom:calc(84px + env(safe-area-inset-bottom))}
+ .memo-title{font-size:21px}
+}
