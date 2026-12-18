@@ -8,6 +8,8 @@ const $=id=>document.getElementById(id);
 const msg=s=>{if($('syncStatus')){$('syncStatus').style.whiteSpace='pre-line';$('syncStatus').textContent=s}};
 const errorText=e=>e?.message||String(e);
 const sync={active:false};window.scrapSync=sync;
+/* memo-20261218: 기록(records) 동기화 · 저장 형식 version 2 */
+const STORES=['folders','posts','records'];
 let token='',tokenClient=null,remoteId=null,revision=null,loaded=false,busy=false;
 // Only a logout preference is stored; Google access tokens are never persisted.
 const LOGOUT_KEY='curated-drive-manual-logout-v1';
@@ -25,7 +27,7 @@ function clearSessionToken(){try{sessionStorage.removeItem(TOKEN_KEY)}catch{}}
 
 const loggedOutHere=()=>{try{return sessionStorage.getItem(LOGOUT_KEY)==='1'}catch{return false}};
 const setLoggedOutHere=value=>{try{if(value)sessionStorage.setItem(LOGOUT_KEY,'1');else sessionStorage.removeItem(LOGOUT_KEY)}catch{}};
-let snapshot={version:1,folders:[],posts:[],fontSettings:null,modifiedAt:null};
+let snapshot={version:2,folders:[],posts:[],records:[],fontSettings:null,modifiedAt:null};
 // CBH_LOCAL_FIRST_V1: 원격 기준 버전과 미전송 변경은 같은 IndexedDB 트랜잭션에 보존합니다.
 let dirty=false, baseRevision=null, localReady=false;
 // CBH_THREE_WAY_MERGE_V1: 로컬 편집 시작 전의 공통 조상 사본
@@ -58,7 +60,7 @@ async function cacheWrite(data){const d=await cacheDB();try{await new Promise((r
  tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
 })}finally{d.close()}}
 sync.offlineGetAll=async store=>{
- if(!['folders','posts'].includes(store))throw Error('지원하지 않는 저장소');
+ if(!STORES.includes(store))throw Error('지원하지 않는 저장소');
  const cached=await cacheRead();return cached?clone(validate(cached.snapshot||cached)[store]):null;
 };
 sync.hasOfflineCache=async()=>Boolean(await cacheRead());
@@ -77,7 +79,7 @@ async function localEdit(fn){
  // 새 미리보기 주소처럼 Drive 캐시가 없는 경우에도 첫 로컬 저장을 허용합니다.
  // 원격 버전은 아직 알 수 없으므로 null로 유지하고, 나중에 수동 동기화 시 충돌을 검사합니다.
  if(!localReady){
-  snapshot={version:1,folders:[],posts:[],fontSettings:null,modifiedAt:null};
+  snapshot={version:2,folders:[],posts:[],records:[],fontSettings:null,modifiedAt:null};
   localReady=true;
   baseRevision=null;
  }
@@ -156,9 +158,10 @@ async function locate(){
  remoteId=found?.id||null;revision=found?.version||null;
 }
 function validate(data){
- if(!data||data.version!==1||!Array.isArray(data.folders)||!Array.isArray(data.posts))throw Error('Drive 저장 파일 형식이 올바르지 않습니다. 기존 데이터를 덮어쓰지 않았습니다.');
- if(data.folders.some(x=>!x||typeof x.id!=='string')||data.posts.some(x=>!x||typeof x.id!=='string'))throw Error('저장 데이터의 ID가 잘못되었습니다.');
- return {version:1,folders:data.folders,posts:data.posts,fontSettings:data.fontSettings??null,modifiedAt:data.modifiedAt??null};
+ if(!data||(data.version!==1&&data.version!==2)||!Array.isArray(data.folders)||!Array.isArray(data.posts)||(data.records!=null&&!Array.isArray(data.records)))throw Error('Drive 저장 파일 형식이 올바르지 않습니다. 기존 데이터를 덮어쓰지 않았습니다.');
+ const records=Array.isArray(data.records)?data.records:[];
+ if(data.folders.some(x=>!x||typeof x.id!=='string')||data.posts.some(x=>!x||typeof x.id!=='string')||records.some(x=>!x||typeof x.id!=='string'))throw Error('저장 데이터의 ID가 잘못되었습니다.');
+ return {version:2,folders:data.folders,posts:data.posts,records,fontSettings:data.fontSettings??null,modifiedAt:data.modifiedAt??null};
 }
 async function download(){
  // 미동기화 변경 사항은 서버 다운로드보다 우선하여 보호합니다.
@@ -168,7 +171,7 @@ async function download(){
   msg('미동기화 로컬 변경 사항이 있어 Drive 데이터로 덮어쓰지 않았습니다.');return;
  }
  await locate();
- const next=remoteId?validate(await request(API+'/'+encodeURIComponent(remoteId)+'?alt=media')):{version:1,folders:[],posts:[],fontSettings:null,modifiedAt:null};
+ const next=remoteId?validate(await request(API+'/'+encodeURIComponent(remoteId)+'?alt=media')):{version:2,folders:[],posts:[],records:[],fontSettings:null,modifiedAt:null};
  const previous=clone(snapshot),oldBase=baseRevision;
  snapshot=next;baseRevision=revision;baseSnapshot=null;localReady=true;loaded=true;
  try{await rememberSnapshot()}catch(e){snapshot=previous;baseRevision=oldBase;throw e}
@@ -202,14 +205,14 @@ async function upload(next,operation='저장'){
  entry.status='성공';
  }catch(e){entry.status='실패';throw e}finally{entry.totalMs=elapsed(t0);timingDone(entry)}
 }
-sync.getAll=async store=>{if(!loaded&&!localReady)throw Error('Drive 데이터 로딩 중입니다.');if(!['folders','posts'].includes(store))throw Error('지원하지 않는 저장소');return clone(snapshot[store])};
+sync.getAll=async store=>{if(!loaded&&!localReady)throw Error('Drive 데이터 로딩 중입니다.');if(!STORES.includes(store))throw Error('지원하지 않는 저장소');return clone(snapshot[store])};
 sync.put=(store,record)=>enqueue(async()=>{
- if(!['folders','posts'].includes(store)||!record?.id)throw Error('저장 항목이 잘못되었습니다.');
+ if(!STORES.includes(store)||!record?.id)throw Error('저장 항목이 잘못되었습니다.');
  await localEdit(data=>{const list=data[store],i=list.findIndex(x=>x.id===record.id);if(i<0)list.push(clone(record));else list[i]=clone(record)});
  return record.id;
 });
 sync.del=(store,id)=>enqueue(async()=>{
- if(!['folders','posts'].includes(store))throw Error('지원하지 않는 저장소');
+ if(!STORES.includes(store))throw Error('지원하지 않는 저장소');
  await localEdit(data=>{data[store]=data[store].filter(x=>x.id!==id)});
 });
 sync.fontUser=async()=>sync.active?'google-drive-account':null;
@@ -219,7 +222,7 @@ sync.fontPut=value=>enqueue(async()=>{await localEdit(data=>{data.fontSettings=c
 function mergeThreeWay(base,local,remote){
  const merged=clone(remote),conflicts=[],stats={added:0,updated:0,deleted:0};
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
- for(const store of ['folders','posts']){
+ for(const store of STORES){
   const a=new Map(base[store].map(x=>[x.id,x]));
   const l=new Map(local[store].map(x=>[x.id,x]));
   const r=new Map(remote[store].map(x=>[x.id,x]));
@@ -264,12 +267,12 @@ function chooseConflicts(conflicts,base,local,remote){
    if(key==='fontSettings')return {key,store:null,id:null,localValue:local.fontSettings,remoteValue:remote.fontSettings,baseValue:base.fontSettings};
    const sep=key.indexOf(' / ');if(sep<0)throw Error('알 수 없는 충돌 유형');
    const store=key.slice(0,sep),id=key.slice(sep+3);
-   if(!['folders','posts'].includes(store))throw Error('알 수 없는 충돌 저장소');
+   if(!STORES.includes(store))throw Error('알 수 없는 충돌 저장소');
    return {key,store,id,localValue:mapOf(local,store).get(id),remoteValue:mapOf(remote,store).get(id),baseValue:mapOf(base,store).get(id)};
   });
   for(const [i,item] of entries.entries()){
    const section=document.createElement('div');section.style.cssText='border:1px solid #cbd5e1;border-radius:10px;padding:12px;margin:12px 0';
-   const heading=document.createElement('strong');heading.textContent=(i+1)+'. '+(item.store==='folders'?'폴더':item.store==='posts'?'스크랩':'폰트 설정')+' 충돌';section.append(heading);
+   const heading=document.createElement('strong');heading.textContent=(i+1)+'. '+(item.store==='folders'?'폴더':item.store==='posts'?'스크랩':item.store==='records'?'기록':'폰트 설정')+' 충돌';section.append(heading);
    const baseLine=document.createElement('p');baseLine.style.cssText='font-size:12px;color:#475569;overflow-wrap:anywhere';
    baseLine.textContent='수정 전: '+(item.store?pretty(item.baseValue,item.store):'기존 폰트 설정');section.append(baseLine);
    const group=document.createElement('div');group.style.cssText='display:grid;gap:8px';
@@ -306,7 +309,7 @@ function chooseConflicts(conflicts,base,local,remote){
   apply.onclick=()=>{
    if(picks.size!==entries.length)return;
    const deletions=entries.filter(x=>picks.get(x.key)==='local'&&x.localValue===undefined||picks.get(x.key)==='remote'&&x.remoteValue===undefined);
-   const summary=entries.map(x=>(x.store==='folders'?'폴더':x.store==='posts'?'스크랩':'폰트')+' · '+(picks.get(x.key)==='local'?'이 기기':'Google Drive')+' 유지').join('\n');
+   const summary=entries.map(x=>(x.store==='folders'?'폴더':x.store==='posts'?'스크랩':x.store==='records'?'기록':'폰트')+' · '+(picks.get(x.key)==='local'?'이 기기':'Google Drive')+' 유지').join('\n');
    if(deletions.length&&!confirm('삭제되는 충돌 항목 '+deletions.length+'개가 있습니다. 연결된 스크랩에 영향이 있을 수 있습니다. 계속하시겠습니까?'))return;
    if(!confirm('충돌 해결 최종 확인\n\n'+summary+'\n\n선택 사항을 병합 미리보기에 반영하시겠습니까?'))return;
    finish(Object.fromEntries(picks));
@@ -324,9 +327,9 @@ async function uploadPending(){
   if(!baseSnapshot){
    if(baseRevision!==null)throw Error('기준 사본이 없는 기존 미동기화 수정은 안전하게 자동 병합할 수 없습니다. 로컬 자료를 보존하고 동기화를 중단했습니다.');
    // 최초 추가 병합: 기존 항목 수정 및 삭제는 허용하지 않습니다.
-   const remote=remoteId?validate(await request(API+'/'+encodeURIComponent(remoteId)+'?alt=media')):{version:1,folders:[],posts:[],fontSettings:null,modifiedAt:null};
+   const remote=remoteId?validate(await request(API+'/'+encodeURIComponent(remoteId)+'?alt=media')):{version:2,folders:[],posts:[],records:[],fontSettings:null,modifiedAt:null};
    const merged=clone(remote);let added=0;
-   for(const store of ['folders','posts']){
+   for(const store of STORES){
     const m=new Map(remote[store].map(x=>[x.id,x]));
     for(const item of snapshot[store]){
      if(m.has(item.id)){
@@ -341,7 +344,7 @@ async function uploadPending(){
    if(!confirm('최초 추가 병합: 새 항목 '+added+'개 / 결과 폴더 '+merged.folders.length+'개, 스크랩 '+merged.posts.length+'개. 업로드하시겠습니까?'))return false;
    await upload(merged,'최초 추가 병합');dirty=false;baseRevision=revision;baseSnapshot=null;await rememberSnapshot();syncState();return true;
   }
-  const remote=remoteId?validate(await request(API+'/'+encodeURIComponent(remoteId)+'?alt=media')):{version:1,folders:[],posts:[],fontSettings:null,modifiedAt:null};
+  const remote=remoteId?validate(await request(API+'/'+encodeURIComponent(remoteId)+'?alt=media')):{version:2,folders:[],posts:[],records:[],fontSettings:null,modifiedAt:null};
   const result=mergeThreeWay(baseSnapshot,snapshot,remote);
   const conflictCount=result.conflicts.length;
   // CBH_CONFLICT_MODAL_V1: 각 충돌 항목을 로컬 또는 Drive 기준으로 선택합니다.
@@ -356,7 +359,7 @@ async function uploadPending(){
      continue;
     }
     const sep=key.indexOf(' / '),store=key.slice(0,sep),id=key.slice(sep+3);
-    if(!['folders','posts'].includes(store))throw Error('알 수 없는 충돌 유형');
+    if(!STORES.includes(store))throw Error('알 수 없는 충돌 유형');
     const source=selected==='local'?snapshot:remote;
     const record=source[store].find(x=>x.id===id);
     const list=result.merged[store],index=list.findIndex(x=>x.id===id);
@@ -368,7 +371,7 @@ async function uploadPending(){
   const {added,updated,deleted}=result.stats;
   const ok=confirm('Google Drive 안전 병합 미리보기\n\n'
    +'Drive: 폴더 '+remote.folders.length+'개, 스크랩 '+remote.posts.length+'개\n'
-   +'병합 후: 폴더 '+result.merged.folders.length+'개, 스크랩 '+result.merged.posts.length+'개\n'
+   +'병합 후: 폴더 '+result.merged.folders.length+'개, 스크랩 '+result.merged.posts.length+'개, 기록 '+result.merged.records.length+'개\n'
    +'충돌 항목 선택: '+conflictCount+'건\n'+'충돌 없는 로컬 변경: 추가 '+added+' / 수정 '+updated+' / 삭제 '+deleted+'\n\n'
    +'다른 기기의 변경은 유지합니다. 업로드하시겠습니까?');
   if(!ok){msg('병합 취소 · 로컬 변경 유지');return false}
