@@ -1,0 +1,92 @@
+/* story-20261218: Story 영역 · Words(단어 저장소) */
+@media (max-width:699px){body.area-on .area-tabbar{grid-template-columns:repeat(4,1fr)!important}}
+.area-side{overflow-y:auto;scrollbar-width:none}.area-side::-webkit-scrollbar{display:none}
+@media (min-width:700px){.area-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1180px){.area-cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* 분류 카드 */
+.wfolders{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:14px}
+@media (max-width:699px){.wfolders{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+.wfolder{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;font:inherit;cursor:pointer;padding:14px 14px 12px!important;min-height:118px;color:#16244A}
+.wfolder-i{font-size:24px;line-height:1.2}
+.wfolder-i em{font-style:normal;font-size:12px;font-weight:700;color:#1E50E6;background:#E3ECFF;border-radius:8px;padding:3px 7px}
+.wfolder strong{font-size:15.5px;color:#16244A}
+.wfolder small{font-size:12px;color:#5B6B90}
+.wfolder-h{font-size:11.5px;color:#8A97B8;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.wfolder-add{border:1px dashed #BFD2FB;border-radius:18px;background:rgba(255,255,255,.45);color:#1E50E6;justify-content:center;align-items:center;font-size:14px;padding:0}
+/* 단어 줄 */
+.wrow .area-row-t b{font-size:16px}
+.wrow .area-row-t em{font-style:normal;font-size:12px;font-weight:600;color:#1E50E6;background:#E3ECFF;border-radius:6px;padding:1px 6px;margin-left:4px}
+.wrow-c{font-size:11.5px;color:#8A97B8}
+.wlvl{font-size:9px;letter-spacing:1px;color:#FF5C1F;margin-left:6px;vertical-align:2px}
+/* 조건 */
+.wfilters{padding:0!important;margin:0 0 14px;overflow:hidden}
+.wfilters summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:48px;padding:0 16px;font-weight:700;color:#16244A}
+.wfilters summary::-webkit-details-marker{display:none}
+.wfilters summary::before{content:'▸';color:#1E50E6;transition:transform .2s}
+.wfilters[open] summary::before{transform:rotate(90deg)}
+.wfilters summary b{font-size:12px;color:#fff;background:#1E50E6;border-radius:999px;padding:1px 8px}
+.wf-rule{font-size:12px;font-weight:400;color:#8A97B8;margin-left:auto}
+.wfilters>.wf-g,.wfilters>.btn{margin:0 16px 12px}
+.wf-g{display:flex;flex-direction:column;gap:6px}
+.wf-g>span{font-size:12.5px;font-weight:600;color:#5B6B90}
+.wf-g .plan-chips button{min-height:36px;padding:0 12px;font-size:13px}
+@media (max-width:699px){.wf-rule{margin-left:0;width:100%;padding-bottom:6px}.wf-g .plan-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.wf-g .plan-chips button{flex:0 0 auto;white-space:nowrap}}
+/* 단어 페이지 */
+.wterm{font-size:30px!important}
+.wterm sup{font-size:16px;color:#5B6B90}
+.wterm small{font-size:15px;color:#5B6B90;font-weight:400}
+.wfav{color:#FF9F1C;margin-right:6px}
+.wtags{display:flex;flex-wrap:wrap;gap:6px}
+.wtags .memo-tag{border:0;cursor:pointer;font:inherit;font-size:13px;min-height:32px}
+.memo-tag.plain{cursor:default;background:#EEF2FA;color:#3E5DA6}
+.wcats{margin:0 0 14px}
+.wquote{margin:0 0 16px;padding:16px 18px 16px 22px!important;font-size:15.5px;line-height:1.7;color:#16244A;position:relative;overflow:hidden}
+.wquote::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:#1E50E6}
+.wquote cite{display:block;margin-top:8px;font-style:normal;font-size:12px;color:#8A97B8}
+.wdlist{margin:0;padding:6px 16px!important}
+.wdl{display:grid;grid-template-columns:110px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid rgba(30,80,230,.07);font-size:14px;color:#16244A;align-items:start}
+.wdl:last-child{border-bottom:0}
+.wdl dt{color:#5B6B90;font-size:13px;font-weight:600;padding-top:2px}
+.wdl dd{margin:0;line-height:1.6;min-width:0}
+@media (max-width:699px){.wdl{grid-template-columns:86px 1fr}}
+/* 등록 창 */
+.word-sheet .plan-panel{gap:12px}
+.wsec-1{display:flex;flex-direction:column;gap:12px}
+.wsec-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:2px 2px 0}
+.wsec-h b{font-size:14px;color:#1E50E6}
+.wsec-h span{font-size:12px;color:#8A97B8}
+.wline{width:100%;box-sizing:border-box;min-height:44px;border-radius:12px;border:1px solid #D9E3F4;background:#fff;font:inherit;font-size:14.5px;padding:0 12px}
+.wsec{border-radius:16px;background:rgba(230,236,248,.5);border:1px solid rgba(255,255,255,.9)}
+.wsec summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:52px;padding:0 14px}
+.wsec summary::-webkit-details-marker{display:none}
+.wsec summary::before{content:'▸';color:#1E50E6;transition:transform .2s}
+.wsec[open] summary::before{transform:rotate(90deg)}
+.wsec summary b{font-size:14px;color:#16244A}
+.wsec summary span{font-size:12px;color:#8A97B8}
+.wsec-b{display:flex;flex-direction:column;gap:12px;padding:0 14px 14px}
+.wgrid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:699px){.wgrid2{grid-template-columns:1fr}}
+.wrowin{display:flex;gap:8px}.wrowin .btn{min-height:44px;white-space:nowrap}
+.wdupe{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 12px;border-radius:12px;background:#FFF4E5;font-size:12.5px;color:#8A5300}
+.wdupe b{width:100%;font-size:13px}
+.wdupe .memo-tag{border:0;cursor:pointer;font:inherit;font-size:12.5px;background:#fff;color:#8A5300}
+.wpick-btn{border:1px dashed #BFD2FB;border-radius:999px;background:#fff;color:#1E50E6;font:inherit;font-size:13px;min-height:32px;padding:0 12px;cursor:pointer}
+.wpick{display:flex;flex-direction:column;gap:10px;margin-top:4px;padding:12px;border-radius:14px;background:rgba(230,236,248,.6);max-height:320px;overflow-y:auto}
+.wpick-m{display:flex;flex-direction:column;gap:6px}
+.wpick-m>span{font-size:12.5px;font-weight:700;color:#5B6B90}
+.wpick .plan-chips button,.wsugg button,.wsec .plan-chips button{min-height:36px;padding:0 12px;font-size:13px}
+.wsrc{display:flex;flex-direction:column;gap:8px}
+.wsugg{margin-top:2px}
+.wtag-add{min-height:36px;border-radius:999px;border:1px dashed #BFD2FB;background:#fff;font:inherit;font-size:13px;padding:0 12px;width:170px;margin-top:6px}
+/* 등록 창 · 저장 버튼은 항상 아래에 보이도록 */
+.word-sheet .plan-actions{position:sticky;bottom:-14px;margin:0 -18px -14px;padding:12px 18px 14px;background:linear-gradient(180deg,rgba(248,251,255,0),rgba(248,251,255,.96) 35%);z-index:2}
+@media (max-width:699px){.word-sheet .plan-actions{bottom:calc(-12px - env(safe-area-inset-bottom));margin:0 -14px calc(-12px - env(safe-area-inset-bottom));padding:12px 14px calc(12px + env(safe-area-inset-bottom))}}
+/* PC: 전체 항목 한 화면 (넓은 창 · 두 줄 배치) */
+@media (min-width:1024px){
+ .word-sheet.mode-all .memo-panel{width:min(1000px,calc(100vw - 60px))}
+ .word-sheet.mode-all .wsec-b{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;align-items:start}
+ .word-sheet.mode-all .wsec-b>.wgrid2{display:contents}
+ .word-sheet.mode-all .wsec-b>.plan-chips,.word-sheet.mode-all .wsec-b>.memo-tag-hint{grid-column:1/-1}
+ .word-sheet.mode-all .wsec-1{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;align-items:start}
+ .word-sheet.mode-all .wsec-1>.wsec-h,.word-sheet.mode-all .wsec-1>.wdupe-slot,.word-sheet.mode-all .wsec-1>.plan-field{grid-column:1/-1}
+}
