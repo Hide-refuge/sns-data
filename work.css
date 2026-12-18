@@ -1,0 +1,94 @@
+/* work-20261218: Project · Goal */
+.wtools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.wtools .btn{min-height:46px;margin-left:auto}
+.wtoggle{display:flex;gap:3px;padding:3px;border-radius:14px;background:#E6ECF8}
+.wtoggle button{min-height:40px;padding:0 14px;border:0;border-radius:11px;background:transparent;font:inherit;font-size:14px;color:#5B6B90;cursor:pointer;white-space:nowrap}
+.wtoggle button.on{background:#fff;color:#1E50E6;font-weight:700;box-shadow:0 2px 8px rgba(30,80,230,.14)}
+.wfilter{margin:0 0 14px;flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.wfilter::-webkit-scrollbar{display:none}
+.wfilter button{white-space:nowrap;flex:0 0 auto}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:10px}
+@media (max-width:699px){.wgrid{grid-template-columns:1fr}}
+.wcard{padding:0!important;display:flex;flex-direction:column;overflow:hidden;text-align:left;position:relative}
+.wcard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#9DB0D9}
+.wcard.st-doing::before{background:#1E50E6}.wcard.st-hold::before{background:#E8A33A}.wcard.st-done::before{background:#0E8A7A}.wgoal-card::before{background:#FF5C1F}
+.wgoal-card{font:inherit;cursor:pointer;padding:14px 16px!important;gap:8px}
+.wcard-main{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border:0;background:transparent;font:inherit;text-align:left;cursor:pointer;width:100%;color:inherit}
+.wcard-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:#5B6B90}
+.wcard-top em{font-style:normal}.wcard-top em.over{color:#E2553A;font-weight:600}
+.wcard-t{font-size:16px;color:#16244A;line-height:1.35}
+.wcard.st-done .wcard-t{color:#5B6B90}
+.wcard-m{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;color:#5B6B90}
+.wcard-m .wgoal{color:#FF5C1F}.wpct{font-weight:700;color:#16244A}
+.wst,.wunit{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:700;background:#E6ECF8;color:#5B6B90}
+.st-doing .wst,.wst.st-doing{background:#E3ECFF;color:#1E50E6}.st-hold .wst,.wst.st-hold{background:#FFF1DC;color:#B26A00}.st-done .wst,.wst.st-done{background:#DDF3EF;color:#0E7A6C}
+.wunit{background:#FFE9E0;color:#D2470F}.wunit.u-quarter{background:#E3ECFF;color:#1E50E6}.wunit.u-month{background:#DDF3EF;color:#0E7A6C}.wunit.u-custom{background:#E6ECF8;color:#5B6B90}
+.wst.big,.wunit.big{height:26px;font-size:13px;padding:0 12px}
+.wbar{height:8px;border-radius:999px;background:#E6ECF8;overflow:hidden}
+.wbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#4F7BFF,#1E50E6);transition:width .3s}
+.wbar.goal i{background:linear-gradient(90deg,#FF8A5B,#FF5C1F)}
+.wcard-mv{display:flex;border-top:1px solid rgba(30,80,230,.08)}
+.wcard-mv button{flex:1;min-height:40px;border:0;background:transparent;font:inherit;font-size:12.5px;color:#1E50E6;cursor:pointer}
+.wcard-mv button+button{border-left:1px solid rgba(30,80,230,.08)}
+.wcard-mv button:disabled{color:#B8C3DC;cursor:default}
+/* 보드 */
+.wboard{display:grid;grid-template-columns:repeat(4,minmax(220px,1fr));gap:12px;align-items:start;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x mandatory}
+.wcol{display:flex;flex-direction:column;gap:10px;padding:10px;border-radius:18px;background:rgba(230,236,248,.55);min-height:120px;scroll-snap-align:start}
+.wcol .memo-h{margin:2px 4px 2px}
+.wcol-add{min-height:42px;border:1px dashed #BFD2FB;border-radius:12px;background:rgba(255,255,255,.5);font:inherit;font-size:13.5px;color:#1E50E6;cursor:pointer}
+/* 상태 탭: 휴대폰·태블릿에서 한 칸씩 보기 (PC는 네 칸 나란히) */
+.wboard-tabs{display:none}
+@media (max-width:1023px){
+ .wboard-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:3px;border-radius:16px;background:#E6ECF8;margin:0 0 12px}
+ .wboard-tabs button{min-height:44px;border:0;border-radius:13px;background:transparent;font:inherit;font-size:14px;font-weight:600;color:#5B6B90;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 4px;white-space:nowrap}
+ .wboard-tabs button span{font-size:11.5px;min-width:18px;height:18px;line-height:18px;border-radius:999px;background:rgba(255,255,255,.75);color:#5B6B90;padding:0 5px}
+ .wboard-tabs button.on{background:#fff;color:#1E50E6;box-shadow:0 2px 8px rgba(30,80,230,.14)}
+ .wboard-tabs button.on.st-hold{color:#B26A00}.wboard-tabs button.on.st-done{color:#0E7A6C}.wboard-tabs button.on.st-todo{color:#16244A}
+ .wboard-tabs button.on span{background:#E3ECFF;color:#1E50E6}
+ .wboard{display:block;overflow:visible;padding:0}
+ .wcol{display:none;background:transparent;padding:0;min-height:0}
+ .wcol.on{display:flex}
+ .wcol>.memo-h{display:none}
+}
+@media (min-width:700px) and (max-width:1023px){.wcol.on{display:grid;grid-template-columns:repeat(2,1fr);align-items:start}.wcol.on .pday-none,.wcol.on .wcol-add{grid-column:1/-1}}
+/* 페이지 */
+.wpage-h{display:flex;align-items:flex-start;gap:12px;margin:0 0 12px}
+.wpage-h>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.wpage-h h2{margin:0;font-size:24px;color:#16244A;line-height:1.3;word-break:keep-all}
+.wpage-h h3{margin:0;font-size:13.5px;color:#5B6B90;font-weight:400}
+.wpage-h .btn{min-height:44px}
+.wst-chips{margin:0 0 12px}
+.wst-chips button.on.st-doing{background:#1E50E6;border-color:#1E50E6}.wst-chips button.on.st-hold{background:#E8A33A;border-color:#E8A33A}.wst-chips button.on.st-done{background:#0E8A7A;border-color:#0E8A7A}.wst-chips button.on.st-todo{background:#5B6B90;border-color:#5B6B90}
+.wprog{padding:14px 16px!important;margin-bottom:14px;display:flex;flex-direction:column;gap:10px}
+.wprog-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.wprog-h b{font-size:28px;color:#1E50E6}.wprog.goal .wprog-h b{color:#FF5C1F}
+.wprog-h span{font-size:13px;color:#5B6B90}
+.wprog .wbar{height:10px}
+.wprog-g .memo-tag{border:0;cursor:pointer;font:inherit;font-size:13px;min-height:34px;color:#D2470F;background:#FFE9E0}
+.wnum{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wnum .btn{min-width:48px;min-height:46px;font-size:20px}
+.wnum label{display:flex;align-items:center;gap:8px;font-size:15px;color:#16244A}
+.wnum input{width:96px;min-height:46px;padding:0 10px;border-radius:12px;border:1px solid #D9E3F4;background:#fff;font:inherit;font-size:18px;font-weight:700;text-align:center}
+.wdesc{padding:14px 16px!important;font-size:14.5px;line-height:1.65;color:#16244A}
+.wlink-pick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.wlink-pick label{font-size:13px;color:#5B6B90;font-weight:600}
+.wlink-pick select{flex:1 1 220px;min-height:44px;border-radius:12px;border:1px solid #D9E3F4;background:#fff;font:inherit;font-size:14px;padding:0 10px}
+/* 편집 창 */
+.wta{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid #D9E3F4;background:#fff;font:inherit;font-size:14.5px;padding:10px 12px;resize:vertical;line-height:1.5}
+.plan-field label small{font-weight:400;color:#8A97B8}
+.wstep{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wstep button{width:44px;height:42px;border-radius:12px;border:1px solid #D9E3F4;background:#fff;font:inherit;font-size:18px;color:#1E50E6;cursor:pointer}
+.wstep b{min-width:120px;text-align:center;font-size:15px;color:#16244A}
+.wstep span{font-size:12.5px;color:#5B6B90}
+.wnum-in input[type=number]{width:90px}
+.wnum-in input:not([type]){width:120px;cursor:text}
+.muted-hint{color:#5B6B90!important}
+.ptask-m em.proj{color:#1E50E6}
+.plan-chips input[type=date]{flex:1 1 140px;min-width:0}
+/* 배경: 화면 아래쪽(내용이 길거나 짧을 때, 끝까지 당겨 볼 때)도 배경색으로 채움 — 위쪽은 기존 배경과 같은 흐름, 아래쪽은 배경 마지막 색으로 이어짐 */
+html{background:#DEEAFA}
+html body{background:#DEEAFA linear-gradient(180deg,#FAFBFE 0,#ECF2FC 60vh,#DEEAFA 100vh) no-repeat!important;min-height:100vh;min-height:100dvh}
+/* 하단 안내 글: 내용이 짧아도 화면 맨 아래 조금 위에 표시, 위 내용(추가 버튼 등)과 간격 확보 */
+html body .app{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+html body .app>footer.footer{margin-top:auto;padding:48px 84px 18px 0}
+@media (max-width:699px){html body .app>footer.footer{padding:44px 0 10px}}
