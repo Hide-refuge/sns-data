@@ -1,0 +1,73 @@
+/* areas-20261218: 영역 구조 디자인 (리퀴드 글래스에 맞춤) */
+/* 휴대폰: 기존 플랫폼 탭바 대신 영역 탭 3개 */
+body.area-on .nav-tabbar:not(.area-tabbar){display:none!important}
+.area-tabbar{display:none}
+@media (max-width:699px){body.area-on .area-tabbar{display:grid!important;grid-template-columns:repeat(3,1fr)!important}}
+.area-tabbar button b svg{display:block;margin:0 auto}
+/* 공통 글래스 */
+.area-seg,.area-side,.area-search input,.area-row,.area-cal{-webkit-backdrop-filter:blur(16px) saturate(170%);backdrop-filter:blur(16px) saturate(170%)}
+/* 영역 안 탭 */
+.area-seg{display:flex;gap:4px;padding:4px;margin:0 0 16px;border-radius:16px;background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 4px 16px rgba(30,80,230,.06);overflow-x:auto;scrollbar-width:none}
+.area-seg::-webkit-scrollbar{display:none}
+.area-seg button{flex:1 0 auto;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 14px;border:0;border-radius:12px;background:transparent;color:#5B6B90;font:inherit;font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap}
+.area-seg button.on{background:#fff;color:#1E50E6;box-shadow:0 2px 10px rgba(30,80,230,.12)}
+.area-seg-scrap{margin-top:2px}
+/* 홈 검색 */
+.area-search{margin:0 0 18px}
+.area-search input{width:100%;min-height:50px;padding:0 18px;border-radius:16px;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.62);color:#16244A;font:inherit;font-size:16px;box-shadow:inset 0 1px 0 #fff,0 4px 16px rgba(30,80,230,.06)}
+.area-search input::placeholder{color:#8A97B8}
+/* 오늘 타일 · 영역 카드 */
+.area-today{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px}
+.area-tile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;cursor:pointer;font:inherit;color:#1E50E6;min-height:44px}
+.area-tile b{font-size:17px;color:#16244A}
+.area-tile span{font-size:13px;color:#5B6B90}
+.area-tile svg{color:#3A87FE}
+.area-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:22px}
+.area-card{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;gap:6px 12px;align-items:center;text-align:left;cursor:pointer;font:inherit;color:#1E50E6}
+.area-card svg{color:#3A87FE;grid-row:1}
+.area-card strong{font-size:18px;color:#1E50E6}
+.area-card>span{grid-column:1/-1;font-size:13px}
+/* 목록 */
+.area-list{padding:6px!important;display:flex;flex-direction:column;gap:4px;margin-bottom:22px}
+.area-row{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;min-height:52px;padding:10px 14px;border:0;border-radius:14px;background:rgba(255,255,255,.55);text-align:left;font:inherit;cursor:pointer}
+.area-row:hover{background:#fff}
+.area-row-t{font-size:15px;font-weight:600;color:#16244A}
+.area-row-m{font-size:12.5px;color:#5B6B90}
+.area-empty-t{margin:10px 14px;color:#5B6B90}
+/* 빈 상태 */
+.area-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:38px 20px!important;color:#3A87FE}
+.area-empty b{font-size:18px;color:#16244A}
+.area-empty p{margin:0;font-size:14px;color:#5B6B90;max-width:360px}
+.area-stage{margin-top:6px;font-size:12.5px;font-weight:600;color:#FF5C1F;background:#FFE9DF;border-radius:999px;padding:4px 12px}
+/* 달력 */
+.area-cal{margin-bottom:14px;padding:16px!important}
+.area-cal-h{margin-bottom:10px;color:#16244A}
+.area-cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.area-cal-g em{font-style:normal;font-size:12px;color:#8A97B8;padding:4px 0}
+.area-cal-g i{font-style:normal;font-size:14px;color:#16244A;padding:8px 0;border-radius:10px}
+.area-cal-g i.today{background:#1E50E6;color:#fff;font-weight:700}
+/* 태블릿: 아이콘 레일 · 컴퓨터: 사이드바 */
+.area-side{display:none}
+body.area-mode-rail .area-side,body.area-mode-side .area-side{display:flex;flex-direction:column;gap:6px;position:fixed;left:14px;top:14px;bottom:14px;z-index:9;padding:12px 8px;border-radius:24px;background:rgba(246,250,255,.82);border:1px solid rgba(255,255,255,.9);box-shadow:inset 0 1px 0 #fff,0 10px 30px rgba(30,80,230,.10);overflow-y:auto}
+.area-side button{border:0;background:transparent;font:inherit;cursor:pointer;color:#5B6B90}
+.area-side-home,.area-side-a{display:flex;align-items:center;gap:10px;min-height:48px;border-radius:14px;padding:0 12px;font-size:15px;font-weight:600}
+.area-side-home.on,.area-side-a.on{background:#fff;color:#1E50E6;box-shadow:0 2px 10px rgba(30,80,230,.12)}
+.area-side-sub{display:flex;flex-direction:column;gap:2px;padding:2px 0 8px 42px}
+.area-side-sub button{text-align:left;min-height:36px;padding:0 10px;border-radius:10px;font-size:14px}
+.area-side-sub button.on{color:#1E50E6;font-weight:600;background:rgba(227,236,255,.9)}
+body.area-mode-side .area-side{width:232px}
+body.area-mode-side .app{margin-left:262px!important;max-width:1180px!important}
+body.area-mode-rail .area-side{width:84px;align-items:stretch}
+body.area-mode-rail .area-side-home,body.area-mode-rail .area-side-a{flex-direction:column;justify-content:center;gap:3px;padding:8px 2px;font-size:12px;min-height:60px}
+body.area-mode-rail .area-side-sub{display:none}
+body.area-mode-rail .app{margin-left:100px!important}
+/* 휴대폰 */
+@media (max-width:699px){
+ .area-today{gap:10px}.area-cards{grid-template-columns:1fr;gap:10px}
+ .area-card{grid-template-columns:auto 1fr auto;grid-template-rows:auto}.area-card>span{grid-column:auto}
+ .area-tile b{font-size:16px}.area-seg button{font-size:14px;padding:0 10px}
+}
+/* 태블릿 레일: 내용 폭이 줄어든 만큼 스크랩 카드를 한 줄 배치로 */
+body.area-mode-rail #view .note{grid-template-columns:minmax(0,1fr)!important}
+body.area-mode-rail #view .note-actions{flex-wrap:wrap;justify-content:flex-start}
+.area-side-home,.area-side-a{width:100%}

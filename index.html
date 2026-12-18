@@ -660,7 +660,7 @@ async function exportBackup(){
   button.disabled=true;button.textContent='백업 준비 중…';
   try{
     const [savedFolders,savedPosts]=await Promise.all([getAllRaw('folders'),getAllRaw('posts')]);
-    const payload={version:1,exportedAt:today(),folders:savedFolders,posts:savedPosts};
+    const savedRecords=await (window.archiveRecords?.allRaw?.()??Promise.resolve([])).catch(()=>[]);const payload={version:1,exportedAt:today(),folders:savedFolders,posts:savedPosts,records:savedRecords}; /* areas-20261218 */
     const filename='스크랩허브_백업_'+new Date().toISOString().slice(0,10)+'.json';
     const blob=new Blob([JSON.stringify(payload)],{type:'application/json;charset=utf-8'});
     const url=URL.createObjectURL(blob);
@@ -677,7 +677,7 @@ async function exportBackup(){
     alert('백업을 생성하지 못했습니다: '+(err?.message||String(err))+'\n인터넷 연결과 로그인 상태를 확인해 주세요.');
   }finally{button.disabled=false;button.textContent=label;}
 }
-async function importBackup(file){if(!file)return;try{if(file.size>80*1024*1024)throw Error('파일이 80MB를 초과합니다.');const data=JSON.parse(await file.text());if(data.version!==1||!Array.isArray(data.folders)||!Array.isArray(data.posts))throw Error('지원하지 않는 백업 형식입니다.');if(!confirm(`폴더 ${data.folders.length}개와 스크랩 ${data.posts.length}개를 가져오시겠습니까? 같은 ID는 덮어씁니다.`))return;for(const f of data.folders){if(typeof f.id==='string'&&platforms[f.platform]&&typeof f.name==='string')await put('folders',f)}for(const p of data.posts){if(typeof p.id==='string'&&platforms[p.platform]&&validUrl(p.url)&&typeof p.folderId==='string'&&Array.isArray(p.images))await put('posts',p)}await refresh();alert('가져오기가 완료되었습니다.')}catch(err){alert('가져오기 실패: '+err.message)}finally{$('importFile').value=''}}
+async function importBackup(file){if(!file)return;try{if(file.size>80*1024*1024)throw Error('파일이 80MB를 초과합니다.');const data=JSON.parse(await file.text());if(data.version!==1||!Array.isArray(data.folders)||!Array.isArray(data.posts))throw Error('지원하지 않는 백업 형식입니다.');const recs=Array.isArray(data.records)?data.records:[]; /* areas-20261218 */if(!confirm(`폴더 ${data.folders.length}개와 스크랩 ${data.posts.length}개${recs.length?`, 기록 ${recs.length}개`:''}를 가져오시겠습니까? 같은 ID는 덮어씁니다.`))return;for(const f of data.folders){if(typeof f.id==='string'&&platforms[f.platform]&&typeof f.name==='string')await put('folders',f)}for(const p of data.posts){if(typeof p.id==='string'&&platforms[p.platform]&&validUrl(p.url)&&typeof p.folderId==='string'&&Array.isArray(p.images))await put('posts',p)}if(recs.length&&window.archiveRecords)await window.archiveRecords.importMany(recs);await refresh();alert('가져오기가 완료되었습니다.')}catch(err){alert('가져오기 실패: '+err.message)}finally{$('importFile').value=''}}
 
 /* Folder reorder: dedicated touch drag with fixed floating preview. */
 (()=>{
@@ -1331,4 +1331,5 @@ html body br.mbr{display:none}
   --category-emoji-size:clamp(14px,calc(100cqw / 9 - 12px),1.45rem);
   --emoji-padding:clamp(2px,calc((100cqw / 7 - 1.45rem) / 2 - 1px),0.5rem)}
 }
-</style></body></html>
+</style><!-- areas-20261218 --><link rel="stylesheet" href="./areas.css?v=areas-20261218"><script src="./records.js?v=areas-20261218"></script><script src="./areas.js?v=areas-20261218"></script>
+</body></html>
