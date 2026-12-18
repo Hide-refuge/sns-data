@@ -1,4 +1,4 @@
-/* plan-20261218: C단계 날짜 기록 — 달력 · Diary · Schedule(할 일) · 데일리 노트
+/* plan-20261218 (+ work-20261218 프로젝트 연결): C단계 날짜 기록 — 달력 · Diary · Schedule(할 일) · 데일리 노트
    - 달력은 일요일 시작
    - Diary: 하루 여러 편, 기분 5단계 · 날씨 (편집은 memo.js 편집기 사용)
    - Schedule: 날짜 · 중요도 · 완료 · 반복(매일·매주·매월) · 메모/스크랩 연결
@@ -38,7 +38,7 @@
   return `<div class="ptask ${t.done?'done':''} p${t.priority||2}" data-task="${esc(t.id)}">
    <button type="button" class="ptask-chk" data-task-done="${esc(t.id)}" aria-label="${t.done?'완료 취소':'완료'}"></button>
    <button type="button" class="ptask-main" data-task-open="${esc(t.id)}"><span class="ptask-t">${esc(t.title||'제목 없음')}</span>
-    <span class="ptask-m">${t.date?`<em class="${over?'over':''}">${rel(t.date)} · ${label(t.date)}</em>`:'<em>날짜 없음</em>'}${t.repeat?`<em>↻ ${repLabel(t.repeat)}</em>`:''}${lk?`<em>🔗 ${lk}</em>`:''}<em class="pri">${PRI.find(p=>p[0]===(t.priority||2))[1]}</em></span></button></div>`};
+    <span class="ptask-m">${t.date?`<em class="${over?'over':''}">${rel(t.date)} · ${label(t.date)}</em>`:'<em>날짜 없음</em>'}${t.repeat?`<em>↻ ${repLabel(t.repeat)}</em>`:''}${lk?`<em>🔗 ${lk}</em>`:''}${t.projectId&&window.archiveWork?.pname(t.projectId)?`<em class="proj">📁 ${esc(window.archiveWork.pname(t.projectId))}</em>`:''}<em class="pri">${PRI.find(p=>p[0]===(t.priority||2))[1]}</em></span></button></div>`};
  async function tasks(){return (await R().all('task'))}
  const sortTasks=l=>l.sort((a,b)=>(a.done-b.done)||String(a.date||'9999').localeCompare(String(b.date||'9999'))||(a.priority||2)-(b.priority||2)||String(a.createdAt).localeCompare(String(b.createdAt)));
  async function toggleDone(id){const all=await tasks(),t=all.find(x=>x.id===id);if(!t)return;
@@ -50,11 +50,12 @@
   window.archiveRefresh?.()}
  document.addEventListener('click',e=>{const c=e.target.closest('[data-task-done]');if(c){e.preventDefault();e.stopPropagation();toggleDone(c.dataset.taskDone);return}
   const o=e.target.closest('[data-task-open]');if(o){e.preventDefault();e.stopPropagation();tasks().then(l=>{const t=l.find(x=>x.id===o.dataset.taskOpen);if(t)taskSheet(t)});return}
-  const n=e.target.closest('[data-task-new]');if(n){e.preventDefault();e.stopPropagation();taskSheet(null,n.dataset.taskNew||ds())}},true);
+  const n=e.target.closest('[data-task-new]');if(n){e.preventDefault();e.stopPropagation();taskSheet(null,n.dataset.project?(n.dataset.taskNew||''):(n.dataset.taskNew||ds()),{projectId:n.dataset.project||''})}},true);
  function toast(t){let el=document.getElementById('planToast');if(!el){el=document.createElement('div');el.id='planToast';el.className='plan-toast';el.setAttribute('aria-live','polite');document.body.append(el)}
   el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2600)}
  /* 할 일 편집 창 */
- async function taskSheet(t,date){const isNew=!t;t=t?JSON.parse(JSON.stringify(t)):{id:uidP(),type:'task',title:'',date:date||ds(),priority:2,repeat:'',done:false,links:[]};
+ async function taskSheet(t,date,pre={}){const isNew=!t;t=t?JSON.parse(JSON.stringify(t)):{id:uidP(),type:'task',title:'',date:date==null?ds():date,priority:2,repeat:'',done:false,links:[],projectId:pre.projectId||''};
+  await window.archiveWork?.load?.().catch(()=>{});const projs=(window.archiveWork?.projects?.()||[]).filter(p=>p.status!=='done'||p.id===t.projectId);
   const recs=(await R().all()).filter(r=>['memo','idea','diary'].includes(r.type));
   const wrap=document.createElement('div');wrap.className='memo-sheet plan-sheet';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');
   const linkName=l=>{if(l.kind==='post'){const p=(typeof posts!=='undefined'?posts:[]).find(x=>x.id===l.id);return p?'스크랩 · '+(p.title||''):'삭제된 스크랩'}const r=recs.find(x=>x.id===l.id);return r?({memo:'메모',idea:'아이디어',diary:'일기'}[r.type])+' · '+(r.title||(r.date?label(r.date):'제목 없음')):'삭제된 기록'};
@@ -64,6 +65,7 @@
    <div class="plan-field"><label>날짜</label><div class="plan-chips"><button type="button" data-t="date" data-v="${ds()}" class="${t.date===ds()?'on':''}">오늘</button><button type="button" data-t="date" data-v="${addDays(ds(),1)}" class="${t.date===addDays(ds(),1)?'on':''}">내일</button><input type="date" data-t="datein" value="${esc(t.date||'')}"><button type="button" data-t="date" data-v="" class="${!t.date?'on':''}">날짜 없음</button></div></div>
    <div class="plan-field"><label>중요도</label><div class="plan-chips">${PRI.map(([v,n,c])=>`<button type="button" data-t="pri" data-v="${v}" class="${(t.priority||2)===v?'on':''} ${c}">${n}</button>`).join('')}</div></div>
    <div class="plan-field"><label>반복</label><div class="plan-chips">${REP.map(([k,n])=>`<button type="button" data-t="rep" data-v="${k}" class="${(t.repeat||'')===k?'on':''}">${n}</button>`).join('')}</div>${t.repeat&&!t.date?'<p class="plan-hint">반복하려면 날짜가 필요합니다.</p>':''}</div>
+   ${projs.length?`<div class="plan-field"><label>프로젝트</label><div class="plan-chips"><button type="button" data-t="proj" data-v="" class="${!t.projectId?'on':''}">없음</button>${projs.map(p=>`<button type="button" data-t="proj" data-v="${esc(p.id)}" class="${t.projectId===p.id?'on':''}">📁 ${esc(p.title||'제목 없음')}</button>`).join('')}</div></div>`:''}
    <div class="plan-field"><label>연결</label><div class="plan-links">${(t.links||[]).map((l,i)=>`<span class="memo-tag">🔗 ${esc(linkName(l))}<button type="button" data-t="unlink" data-v="${i}" aria-label="연결 해제">×</button></span>`).join('')||'<span class="memo-tag-hint">관련 메모·일기·스크랩을 붙일 수 있습니다.</span>'}</div>
     <input type="search" class="plan-linkq" data-t="linkq" placeholder="연결할 메모·스크랩 검색"><div class="plan-linkres"></div></div>
    <div class="plan-actions"><button type="button" class="btn primary" data-t="save">${isNew?'추가':'저장'}</button></div></div>`};
@@ -78,6 +80,7 @@
   wrap.addEventListener('click',async e=>{const b=e.target.closest('[data-t]');if(!b)return;const k=b.dataset.t;
    if(k==='close')return close();
    if(k==='date'){keep();t.date=b.dataset.v;if(!t.date)t.repeat='';draw();return}
+   if(k==='proj'){keep();t.projectId=b.dataset.v;draw();return}
    if(k==='pri'){keep();t.priority=Number(b.dataset.v);draw();return}
    if(k==='rep'){keep();t.repeat=b.dataset.v;if(t.repeat&&!t.date)t.date=ds();draw();return}
    if(k==='unlink'){keep();t.links.splice(Number(b.dataset.v),1);draw();return}
@@ -88,7 +91,7 @@
   wrap.addEventListener('input',e=>{if(e.target.matches('[data-t="linkq"]'))searchLinks(e.target.value)});
   wrap.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.matches('[data-t="title"]'))wrap.querySelector('[data-t="save"]').click()})}
  /* ── Schedule 화면 ── */
- async function viewSchedule(v){const all=sortTasks(await tasks()),today=ds();
+ async function viewSchedule(v){await window.archiveWork?.load?.().catch(()=>{});const all=sortTasks(await tasks()),today=ds();
   const marks={};all.forEach(t=>{if(!t.date)return;const m=marks[t.date]||(marks[t.date]={n:0,o:0});m.n++;if(!t.done)m.o++});
   Object.values(marks).forEach(m=>{m.html=`<i class="pdot ${m.o?'':'all'}">${m.o||'✓'}</i>`;m.aria=`할 일 ${m.n}개`});
   const open=all.filter(t=>!t.done),done=all.filter(t=>t.done).sort((a,b)=>String(b.doneAt).localeCompare(String(a.doneAt)));
@@ -127,10 +130,10 @@
    ${sec(`일기 <span>${d.diary.length}</span>`,d.diary.length?`<div class="pdiary-list">${d.diary.map(diaryCard).join('')}</div>`:'<p class="pday-none">아직 쓴 일기가 없습니다.</p>',`<button type="button" class="btn" data-diary-new="${date}">＋ 일기</button>`)}
    ${!compact||d.notes.length?sec(`메모 · 아이디어 <span>${d.notes.length}</span>`,d.notes.length?`<div class="area-list panel">${d.notes.map(noteRow).join('')}</div>`:'<p class="pday-none">이날 쓴 메모가 없습니다.</p>'):''}
    ${!compact||d.scraps.length?sec(`저장한 스크랩 <span>${d.scraps.length}</span>`,d.scraps.length?`<div class="area-list panel">${d.scraps.map(scrapRow).join('')}</div>`:'<p class="pday-none">이날 저장한 스크랩이 없습니다.</p>'):''}`}
- async function viewDay(v,date){const d=await dayData(date);const today=ds();
+ async function viewDay(v,date){await window.archiveWork?.load?.().catch(()=>{});const d=await dayData(date);const today=ds();
   v.innerHTML=`<div class="pday-top"><button type="button" class="pcal-nav" data-day="${addDays(date,-1)}" aria-label="전날">‹</button><div><h2>${longLabel(date)}</h2><h3>${rel(date)} · 데일리 노트</h3></div><button type="button" class="pcal-nav" data-day="${addDays(date,1)}" aria-label="다음 날">›</button>${date!==today?`<button type="button" class="pcal-today" data-day="${today}">오늘</button>`:''}</div>${dayHtml(date,d,false)}`}
- async function viewToday(box){const t=ds(),d=await dayData(t);
+ async function viewToday(box){await window.archiveWork?.load?.().catch(()=>{});const t=ds(),d=await dayData(t);
   box.innerHTML=`<div class="section-head"><div><h2>오늘</h2><h3>${longLabel(t)} · 데일리 노트</h3></div><div class="actions"><button type="button" class="btn" data-day="${t}">오늘 전체 보기 →</button></div></div><div class="pday-today">${dayHtml(t,d,true)}</div>`}
  window.archiveViews=Object.assign(window.archiveViews||{},{schedule:viewSchedule,diary:viewDiary});
- window.archivePlan={calendar,viewDay,viewToday,taskSheet,ds,longLabel};
+ window.archivePlan={calendar,viewDay,viewToday,taskSheet,taskRow,sortTasks,ds,longLabel};
 })();
