@@ -41,11 +41,12 @@
  const dictName=k=>DICTS.find(d=>d[0]===k)?.[1]||k;
  /* ── 사전 내용 붙여넣기 → 자동 정리 (표준국어대사전 화면 복사 형식 기준) ── */
  const POSMAP={'명사':'명사','대명사':'명사','수사':'명사','의존 명사':'명사','동사':'동사','보조 동사':'동사','형용사':'형용사','보조 형용사':'형용사','부사':'부사','감탄사':'기타','관형사':'기타','조사':'기타','어미':'기타','접사':'기타'};
+ const cleanO=t=>String(t||'').replace(/\s*[\[［]?\s*원어\s*보기\s*[\]］]?/g,'').trim();
  const bare=t=>String(t||'').replace(/\([^)]*\)/g,'').replace(/[-^]/g,'').replace(/\d+$/,'').trim();
  function parseDict(text){
   /* 화면 버튼·안내 글자, 글머리표(◆ 등)는 건너뜀 · 발음·활용은 채우지 않음 · 문형【…】은 뜻에서 뺌 */
   const NOISE=/^(사전 내려받기|목록으로 보기|내용으로 보기|확대하기|축소하기|인쇄하기|내 단어장|내가 살펴본 단어|일러두기|도움말|국립국어원 발음 듣기|발음 듣기|편집 이력|편집 이력 보기|공유하기|오류 신고)$/;
-  const lines=String(text||'').split(/\r?\n/).map(l=>l.replace(/\u00a0/g,' ').replace(/^[◆◇•·▪■□○●*-]+\s*/,'').trim()).filter(l=>l&&!/^\[설명/.test(l)&&!NOISE.test(l)&&!/정보를 보완하시려면/.test(l));
+  const lines=String(text||'').split(/\r?\n/).map(l=>cleanO(l.replace(/\u00a0/g,' ')).replace(/^[◆◇•·▪■□○●*-]+\s*/,'').trim()).filter(l=>l&&!/^\[설명/.test(l)&&!NOISE.test(l)&&!/정보를 보완하시려면/.test(l));
   const pat=t=>String(t||'').replace(/^(\s*【[^】]*】)+\s*/,'').trim();
   const out={term:'',no:'',origin:'',pos:'',senses:[],syn:[],ant:[],rel:[]};let cur=null,stop=false;
   let gpos='';const sense=()=>{cur={def:'',ex:[],pos:gpos};out.senses.push(cur);return cur};
@@ -136,7 +137,7 @@
   const row=(k,val)=>val?`<div class="wdl"><dt>${k}</dt><dd>${val}</dd></div>`:'';
   const src=SRC.find(s=>s[0]===(w.srcType||'own'))?.[1]||'';const used=usage(w);
   const tags=Object.entries(G).map(([g,[n]])=>row(n,chips(w[g])) ).join('');
-  v.innerHTML=`<div class="wpage-h"><div>${w.pos?`<span class="wst big">${esc(w.pos)}</span>`:''}<h2 class="wterm">${w.fav?'<span class="wfav">★</span>':''}${esc(w.term)}<sup>${sup(w.sense)}</sup>${w.origin?` <small>${esc(w.origin)}</small>`:''}</h2><h3>${esc(w.meaning||'뜻 미입력')}</h3></div><button type="button" class="btn" data-word-edit="${esc(w.id)}">편집</button></div>
+  v.innerHTML=`<div class="wpage-h"><div>${w.pos?`<span class="wst big">${esc(w.pos)}</span>`:''}<h2 class="wterm">${w.fav?'<span class="wfav">★</span>':''}${esc(w.term)}<sup>${sup(w.sense)}</sup>${cleanO(w.origin)?` <small>${esc(cleanO(w.origin))}</small>`:''}</h2><h3>${esc(w.meaning||'뜻 미입력')}</h3></div><div class="wpage-btns"><button type="button" class="btn" data-word-edit="${esc(w.id)}">편집</button><button type="button" class="btn wdel" data-word-del="${esc(w.id)}">삭제</button></div></div>
    <div class="wtags wcats">${(w.cats||[]).map(cat).filter(Boolean).map(c=>`<button type="button" class="memo-tag" data-wcat-open="${esc(c.id)}">${esc(catLabel(c))}</button>`).join('')||'<span class="memo-tag-hint">연결한 분류 없음</span>'}</div>
    ${dictLinks(w.term,'page')}${(w.dictRef||[]).length?`<p class="wdict-ref">📖 ${(w.dictRef||[]).map(r=>`${esc(dictName(r.k))}에서 확인 · ${esc(r.d)}`).join(' / ')}</p>`:''}
    ${w.example?`<blockquote class="panel wquote">${esc(w.example).replace(/\n/g,'<br>')}<cite>${esc(src)}${w.srcText?' · '+esc(w.srcText):''}</cite></blockquote>`:''}
@@ -155,7 +156,7 @@
   const close=()=>{wrap.remove();document.body.classList.remove('memo-open')};
   const q=s=>wrap.querySelector(`[data-x="${s}"]`);
   const keep=()=>{const v=s=>q(s)?.value??'';if(!q('term'))return;w.term=v('term').trim();w.meaning=v('meaning');w.example=v('example');w.srcText=v('srcText');
-   if(q('sub')){w.sub=v('sub');w.origin=v('origin');w.syn=list(v('syn'));w.ant=list(v('ant'));w.rel=list(v('rel'));w.nuance=v('nuance');w.alt=v('alt');w.caution=v('caution');w.cexample=v('cexample')}
+   if(q('sub')){w.sub=v('sub');w.origin=cleanO(v('origin'));w.syn=list(v('syn'));w.ant=list(v('ant'));w.rel=list(v('rel'));w.nuance=v('nuance');w.alt=v('alt');w.caution=v('caution');w.cexample=v('cexample')}
    if(q('eraWork')){w.eraWork=v('eraWork');w.eraWord=v('eraWord');w.situ=list(v('situ'));w.assoc=list(v('assoc'))}
    if(q('works')){w.works=v('works');w.memo=v('memo')}};
   const ch=(x,opts,cur,multi)=>`<div class="plan-chips">${opts.map(o=>{const [k,n]=Array.isArray(o)?o:[o,o];const on=multi?(cur||[]).includes(k):String(cur??'')===String(k);return `<button type="button" data-x="${x}" data-v="${esc(k)}" class="${on?'on':''}">${esc(n)}</button>`}).join('')}</div>`;
@@ -189,7 +190,7 @@
      ${pickOpen?`<div class="wpick">${menus().map(m=>`<div class="wpick-m"><span>${esc(m.icon||'')} ${esc(m.name)}</span>${ch('cat',kids(m.id).map(c=>[c.id,catLabel(c)]),w.cats,true)}</div>`).join('')}</div>`:''}</div>`};
   const draw=()=>{const sel=w.cats.map(cat).filter(Boolean),hints=[...new Set(sel.flatMap(c=>list(c.hint||'')))].slice(0,16);
    wrap.innerHTML=`<div class="memo-panel plan-panel">
-   <div class="memo-top"><button type="button" class="memo-x" data-x="close" aria-label="닫기">✕</button><span class="memo-kind">단어</span><span class="memo-state"></span>${isNew?'':'<button type="button" class="memo-ic danger" data-x="del" aria-label="삭제">🗑</button>'}</div>
+   <div class="memo-top"><button type="button" class="memo-x" data-x="close" aria-label="닫기">✕</button><span class="memo-kind">단어</span><span class="memo-state"></span>${isNew?'':'<button type="button" class="memo-ic danger wdel-top" data-x="del" aria-label="단어 삭제">🗑 삭제</button>'}</div>
    <div class="wsec-1"><div class="wsec-h"><b>1차 · 수집할 때</b><span>표제어 · 뜻 · 품사 · 분류 · 예문 · 출처</span></div>
     <input class="memo-title" data-x="term" placeholder="표제어 (기본형)" maxlength="60" value="${esc(w.term)}" autocomplete="off">
     <textarea class="wline wmean" data-x="meaning" placeholder="뜻 요약 · 이 문맥에서의 뜻" maxlength="800" rows="${Math.max(1,String(w.meaning||'').split('\n').length)}">${esc(w.meaning)}</textarea>
@@ -202,7 +203,7 @@
      <div class="wsrc">${ch('src',SRC,w.srcType||'own')}<input class="wline" data-x="srcText" placeholder="${esc(SRC_PH[w.srcType||'own'])}" value="${esc(w.srcText||'')}"></div></div></div>
    ${sec('s2','2차 · 표현을 비교할 때','소분류 · 한자 · 유의어 · 뉘앙스',`
     <div class="plan-field"><label>소분류</label><input class="wline" data-x="sub" value="${esc(w.sub||'')}" placeholder="예: 그리움">${hints.length?`<div class="plan-chips wsugg">${hints.map(h=>`<button type="button" data-x="subpick" data-v="${esc(h)}">${esc(h)}</button>`).join('')}</div>`:''}</div>
-    <div class="plan-field"><label>한자 · 원어</label><input class="wline" data-x="origin" value="${esc(w.origin||'')}"></div>
+    <div class="plan-field"><label>한자 · 원어</label><input class="wline" data-x="origin" value="${esc(cleanO(w.origin))}"></div>
     <div class="plan-field"><label>유의어 <small>(쉼표로 구분)</small></label><input class="wline" data-x="syn" value="${esc((w.syn||[]).join(', '))}"></div>
     <div class="plan-field"><label>반의어</label><div class="wrowin"><input class="wline" data-x="ant" value="${esc((w.ant||[]).join(', '))}"><button type="button" class="btn" data-x="antnone">해당 없음</button></div></div>
     <div class="plan-field"><label>관련 단어 <small>(함께 떠오르는 말)</small></label><input class="wline" data-x="rel" value="${esc((w.rel||[]).join(', '))}" placeholder="예: 유리, 파편"></div>
@@ -291,6 +292,7 @@
   if((b=t.closest('[data-word-open]'))){stop();openPage('word',b.dataset.wordOpen);return}
   if((b=t.closest('[data-wcat-open]'))){stop();openPage('wcat',b.dataset.wcatOpen);return}
   if((b=t.closest('[data-word-new]'))){stop();wordSheet(null,{cat:b.dataset.wordNew||'',term:b.dataset.term||''});return}
+  if((b=t.closest('[data-word-del]'))){stop();load().then(async()=>{const w=cache.words.find(x=>x.id===b.dataset.wordDel);if(!w||!confirm(`'${w.term}' 단어를 삭제할까요?`))return;await R().put({...w,deletedAt:new Date().toISOString()});toast('단어를 삭제했습니다.');window.archiveShow?.('story','words')});return}
   if((b=t.closest('[data-word-edit]'))){stop();load().then(()=>{const w=cache.words.find(x=>x.id===b.dataset.wordEdit);if(w)wordSheet(w)});return}
   if((b=t.closest('[data-wcat-edit]'))){stop();load().then(()=>{const c=cat(b.dataset.wcatEdit);if(c)catSheet(c)});return}
   if((b=t.closest('[data-wcat-new]'))){stop();catSheet(null,b.dataset.wcatNew);return}
