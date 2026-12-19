@@ -1,6 +1,8 @@
 /* people-20261219: Story 영역 4단계 — People(실존 인물 참고 카드)
    - 분야 6개(역사 · 예술·연예 · 스포츠 · 과학·기술 · 기업·경제 · 기타) + 분야마다 하위 분류를 직접 만들기
-   - 문서 링크 저장(나무위키 · 위키백과) · 나무위키 문서 내용 붙여넣기 → 기본 정보 · 개요 · 연표 자동 정리
+   - 문서 링크 저장(나무위키 · 위키백과) · 나무위키 문서 내용 붙여넣기 → 목차마다 블록으로 정리(blocks-20261219)
+     · 한 번에 전체를 붙여도, 목차 하나씩 붙여도 됨 · 같은 제목 블록은 새 내용으로 바뀜 · '[편집]'·각주 번호는 뺌
+     · 내용이 30자(공백 제외)를 넘으면 '[인물명 블록 제목]' 토글로 접어 둠 · 맨 위 프로필 표는 기본 정보로
    - 위키백과 요약 자동 가져오기(위키백과 공개 API, 링크 또는 이름으로)
    - 내가 추가할 내용(성격 · 말투 · 일화 · 참고 포인트 · 기타) · 참고한 캐릭터 연결(캐릭터 페이지에 '참고 인물'로 표시)
    - 사진은 넣지 않고 이름 첫 글자로 표시 */
@@ -29,7 +31,7 @@
  const infoVal=(p,re)=>(p.info||[]).find(i=>re.test(i.k))?.v||'';
  const years=p=>{const y=s=>(/(\d{3,4})년/.exec(s)||/\b(\d{4})\b/.exec(s)||[])[1]||'';const b=y(infoVal(p,/^출생/)),d=y(infoVal(p,/^사망/));return b?(d?`${b}–${d}`:`${b}–`):''};
  const roleOf=p=>infoVal(p,/^(직업|직위|포지션|소속)/).split(/[\n·,]/)[0].trim()||p.desc||'';
- const textOf=p=>[p.alias,p.desc,p.summary,(p.info||[]).map(i=>i.k+' '+i.v).join(' '),(p.timeline||[]).map(t=>t.when+' '+t.text).join(' '),(p.notes||[]).map(n=>n.kind+' '+n.text).join(' '),(p.tags||[]).join(' '),subName(p.sub),fieldName(p.field)].filter(Boolean).join(' ');
+ const textOf=p=>[p.alias,p.desc,p.summary,(p.info||[]).map(i=>i.k+' '+i.v).join(' '),(p.timeline||[]).map(t=>t.when+' '+t.text).join(' '),(p.notes||[]).map(n=>n.kind+' '+n.text).join(' '),(p.blocks||[]).map(b=>b.title+' '+b.text).join(' '),(p.tags||[]).join(' '),subName(p.sub),fieldName(p.field)].filter(Boolean).join(' ');
  async function save(p){p.title=p.name;p.text=textOf(p);await R().put(p);return p}
  const initial=p=>`<span class="ppl-ini">${esc((p.name||'?').trim().slice(0,1))}</span>`;
  /* ── 나무위키 문서 내용 붙여넣기 정리 ── */
@@ -54,6 +56,33 @@
   /* 연표: 줄 앞이 연도 */
   lines.forEach((l,x)=>{if(used.has(x)||out.timeline.length>=40)return;const m=/^(\d{3,4})년(?:\s*\d{1,2}월)?(?:\s*\d{1,2}일)?\s*[,:·\-–|]?\s*(.{2,90})$/.exec(l);if(m&&!/^(생|출생|사망)$/.test(m[2]))out.timeline.push({when:m[1],text:m[2].replace(/\.$/,'')})});
   return out}
+ /* 목차 블록 정리 */
+ const FOOT=/\[(?:\d+|[A-Za-z]|주\s*\d+|각주\s*\d+)\]/g;
+ const HRE=/^(\d+(?:\.\d+)*)\.\s*(.{1,40}?)\s*(\[\s*편집\s*\])?\s*$/;
+ const normT=t=>String(t||'').replace(/\s+/g,'');
+ function parseDoc(text,fallback){
+  const raw=String(text||'').replace(/\r/g,'').split('\n').map(l=>l.replace(/\u00a0/g,' ').replace(FOOT,'').replace(/[ \t]+$/,'').trim());
+  const hasEdit=raw.some(l=>/\[\s*편집\s*\]/.test(l));
+  const heads=[];
+  raw.forEach((l,i)=>{const m=HRE.exec(l);if(!m)return;const title=m[2].trim();if(!title||(/[.!?。]$/.test(title)&&!m[3]))return;
+   if(hasEdit&&!m[3]){let nx='';for(let j=i+1;j<raw.length;j++)if(raw[j]){nx=raw[j];break}if(!/^\[\s*편집\s*\]$/.test(nx))return}
+   heads.push({i,no:m[1],title})});
+  const body=(a,b)=>{const paras=[];let cur=[];for(let x=a;x<b;x++){const l=raw[x].replace(/\[\s*편집\s*\]/g,'').trim();if(!l){if(cur.length){paras.push(cur.join('\n'));cur=[]}continue}if(PNOISE.test(l))continue;cur.push(l)}if(cur.length)paras.push(cur.join('\n'));return paras.join('\n\n')};
+  const out={name:'',alias:'',info:[],blocks:[]};
+  const pre=heads.length?raw.slice(0,heads[0].i).join('\n'):raw.join('\n');
+  const pp=parsePerson(pre);
+  if(heads.length){out.name=pp.name;out.alias=pp.alias;out.info=pp.info;
+   heads.forEach((h,k)=>{const t=body(h.i+1,k+1<heads.length?heads[k+1].i:raw.length);if(t)out.blocks.push({no:h.no,title:h.title,text:t})})}
+  else if(pp.info.length>=2){out.name=pp.name;out.alias=pp.alias;out.info=pp.info}
+  else{const t=body(0,raw.length);if(t)out.blocks.push({no:'',title:String(fallback||'').trim()||'메모',text:t})}
+  return out}
+ const mergeBlocks=(old,add)=>{const res=(old||[]).map(b=>({...b}));add.forEach(n=>{const ex=res.find(b=>normT(b.title)===normT(n.title));if(ex){ex.text=n.text;if(n.no)ex.no=n.no}else res.push({id:uid(),...n})});return res};
+ const noKey=no=>String(no||'').split('.').map(x=>String(x).padStart(4,'0')).join('.');
+ const sortBlocks=l=>[...(l||[])].map((b,i)=>({b,i})).sort((x,y)=>(x.b.no?0:1)-(y.b.no?0:1)||noKey(x.b.no).localeCompare(noKey(y.b.no))||x.i-y.i).map(x=>x.b);
+ const longText=t=>String(t||'').replace(/\s/g,'').length>30;
+ const paras=t=>String(t||'').split(/\n{2,}/).map(x=>`<p>${esc(x).replace(/\n/g,'<br>')}</p>`).join('');
+ const blockHtml=(p,b,del)=>`<div class="panel ppl-blk"><div class="ppl-blk-h"><h5>${esc(b.title)}</h5>${del?`<button type="button" class="cwc-x" data-pblk-del="${esc(b.id)}" aria-label="블록 삭제">×</button>`:''}</div>
+   ${longText(b.text)?`<details class="ppl-tg"><summary>[${esc(p.name)} ${esc(b.title)}]</summary><div class="ppl-blk-x">${paras(b.text)}</div></details>`:`<div class="ppl-blk-x">${paras(b.text)}</div>`}</div>`;
  /* ── 위키백과 요약(공개 API · 브라우저에서 바로) ── */
  async function wikiSummary(title){
   const u='https://ko.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=extracts%7Cdescription&exintro=1&explaintext=1&titles='+encodeURIComponent(title);
@@ -64,7 +93,7 @@
  const ui={q:'',field:'',sub:''};
  const match=(p,q)=>{if(ui.field&&p.field!==ui.field)return false;if(ui.sub&&p.sub!==ui.sub)return false;if(!q)return true;const hay=[p.name,textOf(p)].join(' ').toLowerCase();return q.toLowerCase().split(/\s+/).every(t=>hay.includes(t))};
  const card=p=>{const nN=(p.notes||[]).length,nC=(p.chars||[]).filter(id=>cache.chars.some(c=>c.id===id)).length;
-  return `<button type="button" class="panel ppl-card" data-person-open="${esc(p.id)}">${initial(p)}<span class="ppl-cb"><b>${esc(p.name||'이름 없음')}${p.alias?` <em>${esc(p.alias)}</em>`:''}</b><span>${[fieldName(p.field),subName(p.sub),roleOf(p),years(p)].filter(Boolean).map(esc).join(' · ')||'분야 미정'}</span><em>${[`메모 ${nN}`,nC?`참고 캐릭터 ${nC}`:'',...(p.refs||[]).map(r=>REFN[r.k]||'링크')].filter(Boolean).join(' · ')}</em></span></button>`};
+  return `<button type="button" class="panel ppl-card" data-person-open="${esc(p.id)}">${initial(p)}<span class="ppl-cb"><b>${esc(p.name||'이름 없음')}${p.alias?` <em>${esc(p.alias)}</em>`:''}</b><span>${[fieldName(p.field),subName(p.sub),roleOf(p),years(p)].filter(Boolean).map(esc).join(' · ')||'분야 미정'}</span><em>${[(p.blocks||[]).length?`블록 ${p.blocks.length}`:'',`메모 ${nN}`,nC?`참고 캐릭터 ${nC}`:'',...(p.refs||[]).map(r=>REFN[r.k]||'링크')].filter(Boolean).join(' · ')}</em></span></button>`};
  async function viewPeople(v){await load();
   v.insertAdjacentHTML('beforeend',`<div class="memo-tools"><input id="pplQ" type="search" placeholder="이름 · 직업 · 메모 검색" value="${esc(ui.q)}" autocomplete="off"><button type="button" class="btn primary" data-person-new>＋ 인물</button></div><div id="pplBody"></div>`);
   const body=v.querySelector('#pplBody');
@@ -90,6 +119,9 @@
    <div class="wpage-btns"><button type="button" class="btn" data-person-edit="${esc(p.id)}">편집</button><button type="button" class="btn wdel" data-person-del="${esc(p.id)}">삭제</button></div></div>
    <div class="ppl-grid"><div>
    ${p.summary?`<section class="pday-sec"><div class="pday-h"><h4>개요 ${auto}</h4></div><div class="panel ppl-sum">${esc(p.summary).replace(/\n/g,'<br>')}</div></section>`:''}
+   <section class="pday-sec"><div class="pday-h"><h4>문서 블록 <span>${(p.blocks||[]).length}</span></h4><button type="button" class="btn" data-pblk-open="${esc(p.id)}">📋 목차 붙여넣기</button></div>
+    <div id="pblkPaste"></div>
+    ${sortBlocks(p.blocks).map(b=>blockHtml(p,b,true)).join('')||'<p class="pday-none">나무위키 문서를 목차째 붙여 넣으면 목차마다 블록이 생깁니다. 목차 하나씩 붙여도 됩니다.</p>'}</section>
    <section class="pday-sec"><div class="pday-h"><h4>기본 정보 ${auto}</h4></div><div class="panel">${(p.info||[]).length?`<dl class="ppl-dl">${p.info.map(i=>`<div class="wdl"><dt>${esc(i.k)}</dt><dd>${esc(i.v)}</dd></div>`).join('')}</dl>`:'<p class="pday-none">편집에서 문서 내용을 붙여 넣거나 항목을 직접 추가해 보세요.</p>'}</div></section>
    <section class="pday-sec"><div class="pday-h"><h4>주요 연표 <span>${tl.length}</span></h4></div>
     <div class="panel ppl-tl">${tl.map(t=>`<div class="ppl-tr"><b>${esc(t.when||'—')}</b><span>${esc(t.text)}</span><button type="button" class="cwc-x" data-ptl-del="${esc(t.id)}" aria-label="삭제">×</button></div>`).join('')||'<p class="pday-none">연도와 사건을 순서대로 적어 보세요.</p>'}
@@ -112,19 +144,19 @@
  async function personSheet(p,pre={}){await load();const isNew=!p;
   p=p?JSON.parse(JSON.stringify(p)):{id:uid(),type:'person',name:pre.name||'',alias:'',field:pre.field||'',sub:pre.sub||'',desc:'',summary:'',info:[],timeline:[],notes:[],refs:[],chars:[],tags:[]};
   let url=(p.refs||[]).find(r=>r.k!=='wiki')?.url||(p.refs||[])[0]?.url||'';
-  let pasteOpen=false,parsed=null,pick=new Set(),base=null,noteText='',noteK='성격',wikiBusy=false;
+  let pasteOpen=false,parsed=null,pick=new Set(),base=null,noteText='',noteK='성격',wikiBusy=false,ptitle='';
   const wrap=document.createElement('div');wrap.className='memo-sheet plan-sheet ppl-sheet';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');document.body.append(wrap);document.body.classList.add('memo-open');
   const close=()=>{wrap.remove();document.body.classList.remove('memo-open')};
   const q=s=>wrap.querySelector(`[data-x="${s}"]`);
-  const keep=()=>{if(!q('name'))return;const v=s=>q(s)?.value??'';p.name=v('name').trim();p.alias=v('alias').trim();url=v('url').trim();p.summary=v('summary');p.desc=v('desc').trim();p.tags=list(v('tags'));noteText=v('note');
+  const keep=()=>{if(!q('name'))return;const v=s=>q(s)?.value??'';p.name=v('name').trim();p.alias=v('alias').trim();url=v('url').trim();p.summary=v('summary');p.desc=v('desc').trim();p.tags=list(v('tags'));noteText=v('note');if(q('ptitle'))ptitle=v('ptitle');
    p.info=[...wrap.querySelectorAll('[data-info]')].map(r=>({k:r.querySelector('[data-ik]').value.trim(),v:r.querySelector('[data-iv]').value.trim()})).filter(i=>i.k||i.v);
+   p.blocks=[...wrap.querySelectorAll('[data-blk]')].map(r=>({id:r.dataset.blk,no:r.dataset.no||'',title:r.querySelector('[data-bt]').value.trim(),text:r.querySelector('[data-bx]').value.replace(/\s+$/,'')})).filter(b=>b.title||b.text).map(b=>({...b,title:b.title||'메모'}));
    p.timeline=[...wrap.querySelectorAll('[data-tlr]')].map(r=>({id:r.dataset.tlr,when:r.querySelector('[data-tw]').value.trim(),text:r.querySelector('[data-tt]').value.trim()})).filter(t=>t.when||t.text)};
-  const applyParsed=()=>{if(!parsed||!base)return;p.info=base.info.map(i=>({...i}));p.timeline=base.timeline.map(t=>({...t}));p.summary=base.summary;
+  const applyParsed=()=>{if(!parsed||!base)return;p.info=base.info.map(i=>({...i}));
    parsed.info.forEach(i=>{if(!pick.has('i:'+i.k))return;const ex=p.info.find(x=>x.k===i.k);if(ex)ex.v=i.v;else p.info.push({...i})});
-   if(pick.has('sum')&&parsed.summary)p.summary=parsed.summary;
-   if(pick.has('tl'))parsed.timeline.forEach(t=>{if(!p.timeline.some(x=>x.when===t.when&&x.text===t.text))p.timeline.push({id:uid(),...t})})};
-  const parsedHtml=()=>{if(!parsed)return '';const items=[...parsed.info.map(i=>['i:'+i.k,i.k]),...(parsed.summary?[['sum','개요']]:[]),...(parsed.timeline.length?[['tl','연표 '+parsed.timeline.length]]:[])];
-   return `<div class="wparsed"><b>✨ 문서 내용으로 정리했습니다</b><span>${items.length?'넣을 항목을 고르세요 (누르면 빠짐)':'정리할 항목을 찾지 못했습니다. 문서 맨 위 이름부터 프로필 표까지 복사했는지 확인해 주세요.'}</span>${items.length?`<div class="ppl-chk">${items.map(([k,n])=>`<button type="button" data-x="pick" data-v="${esc(k)}" class="${pick.has(k)?'on':''}">${esc(n)}</button>`).join('')}</div>`:''}</div>`};
+   p.blocks=mergeBlocks(base.blocks,parsed.blocks.filter(b=>pick.has('b:'+b.title)))};
+  const parsedHtml=()=>{if(!parsed)return '';const items=[...parsed.blocks.map(b=>['b:'+b.title,'▤ '+b.title]),...parsed.info.map(i=>['i:'+i.k,i.k])];
+   return `<div class="wparsed"><b>✨ 문서 내용으로 정리했습니다</b><span>${items.length?`목차 블록 ${parsed.blocks.length}개${parsed.info.length?` · 기본 정보 ${parsed.info.length}개`:''} — 넣을 항목을 고르세요 (누르면 빠짐)`:'정리할 내용을 찾지 못했습니다.'}</span>${items.length?`<div class="ppl-chk">${items.map(([k,n])=>`<button type="button" data-x="pick" data-v="${esc(k)}" class="${pick.has(k)?'on':''}">${esc(n)}</button>`).join('')}</div>`:''}</div>`};
   const ch=(x,opts,cur,multi)=>`<div class="plan-chips">${opts.map(([k,n])=>{const on=multi?(cur||[]).includes(k):String(cur??'')===String(k);return `<button type="button" data-x="${x}" data-v="${esc(k)}" class="${on?'on':''}">${esc(n)}</button>`}).join('')}</div>`;
   const draw=()=>{const nameT=(p.name||'').trim();const namu=refKind(url)==='namu'?url:nameT?namuUrl(nameT):'';
    wrap.innerHTML=`<div class="memo-panel plan-panel">
@@ -134,12 +166,13 @@
     <div class="wgrid2"><div class="plan-field"><label>한자 · 영문</label><input class="wline" data-x="alias" value="${esc(p.alias)}" placeholder="예: 李舜臣"></div><div class="plan-field"><label>한 줄 소개</label><input class="wline" data-x="desc" value="${esc(p.desc)}" placeholder="예: 조선 중기의 무신"></div></div>
     <div class="plan-field"><label>문서 링크</label><input class="wline" data-x="url" type="url" inputmode="url" value="${esc(url)}" placeholder="https://namu.wiki/w/…  또는  https://ko.wikipedia.org/wiki/…"></div>
     <div class="ppl-src">${namu?`<a class="ppl-chip b" data-x="namu" href="${esc(namu)}" target="_blank" rel="noopener noreferrer">나무위키에서 열기 ↗</a>`:'<span class="ppl-chip b off">이름을 적으면 나무위키를 열 수 있습니다</span>'}<button type="button" class="ppl-chip b" data-x="wiki" ${wikiBusy?'disabled':''}>${wikiBusy?'가져오는 중…':'위키백과 요약 가져오기'}</button></div>
-    <p class="ppl-cap">나무위키는 링크만 저장됩니다. 문서 내용은 아래에 복사해 붙여 넣으면 기본 정보 · 개요 · 연표로 정리됩니다.</p>
-    <div class="wpaste">${pasteOpen?`<textarea class="wta" data-x-paste rows="5" placeholder="나무위키 문서에서 맨 위 이름부터 프로필 표 · 개요까지 복사해 붙여 넣으세요."></textarea><div class="wpaste-a"><button type="button" class="btn primary" data-x="pasteapply">정리해서 채우기</button><button type="button" class="btn" data-x="pasteclose">닫기</button></div>`:`<button type="button" class="wpaste-btn" data-x="pasteopen">📋 문서 내용 붙여넣기 → 자동 정리</button>`}</div>
+    <p class="ppl-cap">나무위키는 링크만 저장됩니다. 문서 내용을 아래에 붙여 넣으면 목차마다 블록으로 정리됩니다. 전체를 한 번에 붙여도, 목차 하나씩 붙여도 됩니다.</p>
+    <div class="wpaste">${pasteOpen?`<textarea class="wta" data-x-paste rows="5" placeholder="나무위키 문서를 목차째 복사해 붙여 넣으세요. (예: 1. 개요 [편집] …)"></textarea><input class="wline" data-x="ptitle" value="${esc(ptitle)}" placeholder="목차 번호 · 제목 없이 내용만 붙일 때: 블록 제목"><div class="wpaste-a"><button type="button" class="btn primary" data-x="pasteapply">정리해서 채우기</button><button type="button" class="btn" data-x="pasteclose">닫기</button></div>`:`<button type="button" class="wpaste-btn" data-x="pasteopen">📋 문서 내용 붙여넣기 → 자동 정리</button>`}</div>
     ${parsedHtml()}
     <div class="plan-field"><label>분야</label>${ch('field',FIELDS,p.field)}</div>
     ${p.field?`<div class="plan-field"><label>${esc(fieldName(p.field))} 하위 분류 <small>(선택)</small></label><div class="plan-chips">${subsOf(p.field).map(c=>`<button type="button" data-x="sub" data-v="${esc(c.id)}" class="${p.sub===c.id?'on':''}">${esc(c.name)}</button>`).join('')}<button type="button" class="ppl-subadd" data-x="subnew">＋ 새 하위 분류</button></div></div>`:''}
     <div class="plan-field"><label>개요</label><textarea class="wta" data-x="summary" rows="3" placeholder="문서 개요 · 위키백과 요약이 여기에 들어갑니다">${esc(p.summary)}</textarea></div>
+    <div class="plan-field"><label>문서 블록 <small>(목차마다 · 30자가 넘으면 페이지에서 토글로 접힘)</small></label><div class="ppl-rows">${sortBlocks(p.blocks).map(b=>`<div class="ppl-brow" data-blk="${esc(b.id||uid())}" data-no="${esc(b.no||'')}"><div class="ppl-brow-h">${b.no?`<span class="ppl-bno">${esc(b.no)}</span>`:''}<input class="wline" data-bt value="${esc(b.title)}" placeholder="블록 제목" maxlength="40"><button type="button" class="cwc-x" data-x="blkdel" aria-label="블록 삭제">×</button></div><textarea class="wta" data-bx rows="3" placeholder="내용">${esc(b.text)}</textarea></div>`).join('')}<button type="button" class="ppl-subadd" data-x="blkadd">＋ 블록</button></div></div>
     <div class="plan-field"><label>기본 정보</label><div class="ppl-rows">${(p.info||[]).map(i=>`<div class="ppl-row" data-info><input class="wline" data-ik value="${esc(i.k)}" placeholder="항목" maxlength="20"><input class="wline" data-iv value="${esc(i.v)}" placeholder="내용" maxlength="300"><button type="button" class="cwc-x" data-x="rowdel" aria-label="항목 삭제">×</button></div>`).join('')}<button type="button" class="ppl-subadd" data-x="infoadd">＋ 항목</button></div></div>
     <div class="plan-field"><label>주요 연표</label><div class="ppl-rows">${(p.timeline||[]).map(t=>`<div class="ppl-row tl" data-tlr="${esc(t.id||uid())}"><input class="wline" data-tw value="${esc(t.when)}" placeholder="연도" maxlength="20"><input class="wline" data-tt value="${esc(t.text)}" placeholder="사건" maxlength="200"><button type="button" class="cwc-x" data-x="rowdel" aria-label="연표 삭제">×</button></div>`).join('')}<button type="button" class="ppl-subadd" data-x="tladd">＋ 연표</button></div></div>
    </div>
@@ -153,12 +186,14 @@
    <div class="plan-actions"><button type="button" class="btn primary" data-x="save">${isNew?'등록':'저장'}</button></div></div>`};
   const redraw=()=>{const y=wrap.querySelector('.memo-panel')?.scrollTop||0;draw();const pn=wrap.querySelector('.memo-panel');if(pn)pn.scrollTop=y};
   draw();setTimeout(()=>q('name')?.focus(),40);
-  const applyPaste=t=>{const r=parsePerson(t);if(!r.info.length&&!r.summary&&!r.timeline.length&&!r.name){toast('문서 형식을 알아보지 못했습니다.');return false}
+  const applyPaste=t=>{const r=parseDoc(t,ptitle);if(!r.info.length&&!r.blocks.length){toast('붙여 넣은 내용을 알아보지 못했습니다.');return false}
    if(r.name&&!p.name.trim())p.name=r.name;if(r.alias&&!p.alias)p.alias=r.alias;
-   base={info:(p.info||[]).map(i=>({...i})),timeline:(p.timeline||[]).map(t=>({...t})),summary:p.summary||''};parsed=r;
-   pick=new Set([...r.info.map(i=>'i:'+i.k),...(r.summary?['sum']:[]),...(r.timeline.length?['tl']:[])]);applyParsed();
-   if(!url&&p.name)url=namuUrl(p.name);pasteOpen=false;return true};
-  wrap.addEventListener('paste',e=>{if(!e.target.matches('[data-x-paste]'))return;setTimeout(()=>{const t=e.target.value;if(t.trim()){keep();if(applyPaste(t)){redraw();toast('문서 내용으로 정리했습니다. 확인 후 등록해 주세요.')}}},0)});
+   base={info:(p.info||[]).map(i=>({...i})),blocks:(p.blocks||[]).map(b=>({...b}))};parsed=r;
+   pick=new Set([...r.blocks.map(b=>'b:'+b.title),...r.info.map(i=>'i:'+i.k)]);applyParsed();
+   if(!url&&p.name)url=namuUrl(p.name);pasteOpen=false;ptitle='';return true};
+  wrap.addEventListener('paste',e=>{if(!e.target.matches('[data-x-paste]'))return;setTimeout(()=>{const t=e.target.value;if(!t.trim())return;keep();const r=parseDoc(t,ptitle);
+   if(r.blocks.length===1&&!r.blocks[0].no&&!ptitle.trim()){toast('목차 제목이 없는 내용입니다. 블록 제목을 적고 \'정리해서 채우기\'를 눌러 주세요.');q('ptitle')?.focus();return}
+   if(applyPaste(t)){redraw();toast('목차마다 블록으로 정리했습니다. 확인 후 등록해 주세요.')}},0)});
   wrap.addEventListener('input',e=>{if(e.target.matches('[data-x="name"]')){const a=wrap.querySelector('[data-x="namu"]');const t=e.target.value.trim();if(a&&refKind(q('url')?.value||'')!=='namu'&&t)a.href=namuUrl(t)}});
   wrap.addEventListener('click',async e=>{const b=e.target.closest('[data-x]');if(!b||!wrap.contains(b))return;const k=b.dataset.x,v=b.dataset.v;
    if(k==='namu')return;
@@ -172,9 +207,11 @@
    if(k==='char'){p.chars=(p.chars||[]).includes(v)?p.chars.filter(x=>x!==v):[...(p.chars||[]),v];redraw();return}
    if(k==='pasteopen'){pasteOpen=true;redraw();setTimeout(()=>wrap.querySelector('[data-x-paste]')?.focus(),30);return}
    if(k==='pasteclose'){pasteOpen=false;redraw();return}
-   if(k==='pasteapply'){const t=wrap.querySelector('[data-x-paste]')?.value||'';if(!t.trim()){toast('문서 내용을 붙여 넣어 주세요.');return}if(applyPaste(t)){redraw();toast('문서 내용으로 정리했습니다. 확인 후 등록해 주세요.')}return}
+   if(k==='pasteapply'){const t=wrap.querySelector('[data-x-paste]')?.value||'';if(!t.trim()){toast('문서 내용을 붙여 넣어 주세요.');return}if(applyPaste(t)){redraw();toast('목차마다 블록으로 정리했습니다. 확인 후 등록해 주세요.')}return}
    if(k==='pick'){pick.has(v)?pick.delete(v):pick.add(v);applyParsed();redraw();return}
    if(k==='infoadd'){p.info=[...(p.info||[]),{k:'',v:''}];redraw();wrap.querySelector('[data-info]:last-of-type [data-ik]')?.focus();return}
+   if(k==='blkadd'){p.blocks=[...(p.blocks||[]),{id:uid(),no:'',title:'',text:''}];redraw();const r=[...wrap.querySelectorAll('[data-blk]')].find(x=>!x.querySelector('[data-bt]').value);r?.querySelector('[data-bt]')?.focus();return}
+   if(k==='blkdel'){const r=b.closest('[data-blk]');if(r&&(r.querySelector('[data-bx]').value.trim())&&!confirm('이 블록을 삭제할까요?'))return;r?.remove();keep();redraw();return}
    if(k==='tladd'){p.timeline=[...(p.timeline||[]),{id:uid(),when:'',text:''}];redraw();return}
    if(k==='rowdel'){b.closest('.ppl-row')?.remove();keep();redraw();return}
    if(k==='wiki'){const title=wikiTitle(url,p.name);if(!title){toast('이름이나 위키백과 링크를 먼저 적어 주세요.');return}wikiBusy=true;redraw();
@@ -216,12 +253,20 @@
   if((b=t.closest('[data-ptl-add]'))){stop();const w=document.getElementById('ptlWhen'),x=document.getElementById('ptlText');const when=(w?.value||'').trim(),text=(x?.value||'').trim();if(!text){toast('사건 · 내용을 적어 주세요.');x?.focus();return}
    mutate(b.dataset.ptlAdd,p=>{p.timeline=[...(p.timeline||[]),{id:uid(),when,text}]},'연표에 추가했습니다.');return}
   if((b=t.closest('[data-ptl-del]'))){stop();const tid=b.dataset.ptlDel;mutate(curId(),p=>{p.timeline=(p.timeline||[]).filter(x=>x.id!==tid)});return}
+  if((b=t.closest('[data-pblk-open]'))){stop();const box=document.getElementById('pblkPaste');if(!box)return;if(box.innerHTML){box.innerHTML='';return}
+   box.innerHTML=`<div class="panel ppl-bpaste"><textarea id="pblkIn" class="wta" rows="4" placeholder="나무위키에서 목차 하나(또는 여러 개)를 복사해 붙여 넣으세요. 예: 2. 방송 정보 [편집] …"></textarea><input id="pblkTitle" class="wline" placeholder="목차 번호 · 제목 없이 내용만 붙일 때: 블록 제목"><div class="wpaste-a"><button type="button" class="btn primary" data-pblk-add="${esc(b.dataset.pblkOpen)}">블록으로 넣기</button><button type="button" class="btn" data-pblk-close>닫기</button></div></div>`;setTimeout(()=>document.getElementById('pblkIn')?.focus(),30);return}
+  if((b=t.closest('[data-pblk-close]'))){stop();const box=document.getElementById('pblkPaste');if(box)box.innerHTML='';return}
+  if((b=t.closest('[data-pblk-add]'))){stop();const text=document.getElementById('pblkIn')?.value||'',title=document.getElementById('pblkTitle')?.value||'';if(!text.trim()){toast('붙여 넣을 내용을 입력해 주세요.');return}
+   const r=parseDoc(text,title);if(r.blocks.length===1&&!r.blocks[0].no&&!title.trim()){toast('목차 제목이 없는 내용입니다. 블록 제목을 적어 주세요.');document.getElementById('pblkTitle')?.focus();return}
+   if(!r.blocks.length&&!r.info.length){toast('붙여 넣은 내용을 알아보지 못했습니다.');return}
+   mutate(b.dataset.pblkAdd,p=>{p.blocks=mergeBlocks(p.blocks,r.blocks);r.info.forEach(i=>{const ex=(p.info=p.info||[]).find(x=>x.k===i.k);if(ex)ex.v=i.v;else p.info.push({...i})});if(r.alias&&!p.alias)p.alias=r.alias},`블록 ${r.blocks.length}개${r.info.length?` · 기본 정보 ${r.info.length}개`:''}를 넣었습니다.`);return}
+  if((b=t.closest('[data-pblk-del]'))){stop();const bid=b.dataset.pblkDel;if(!confirm('이 블록을 삭제할까요?'))return;mutate(curId(),p=>{p.blocks=(p.blocks||[]).filter(x=>x.id!==bid)},'블록을 삭제했습니다.');return}
   if((b=t.closest('[data-pchar-un]'))){stop();const cid=b.dataset.pcharUn;mutate(curId(),p=>{p.chars=(p.chars||[]).filter(x=>x!==cid)},'연결을 풀었습니다.');return}
   if((b=t.closest('[data-pchar-pick]'))){stop();load().then(()=>{const box=document.getElementById('pcharPick');const p=cache.people.find(x=>x.id===b.dataset.pcharPick);if(!box||!p)return;
    box.innerHTML=cache.chars.length?`<div class="panel ppl-pick"><div class="plan-chips">${cache.chars.map(c=>`<button type="button" data-pchar-tog="${esc(c.id)}" class="${(p.chars||[]).includes(c.id)?'on':''}">${esc(c.name||'이름 없음')}</button>`).join('')}</div></div>`:'<p class="pday-none">Characters에서 캐릭터를 먼저 만들어 주세요.</p>'});return}
   if((b=t.closest('[data-pchar-tog]'))){stop();const cid=b.dataset.pcharTog;mutate(curId(),p=>{p.chars=(p.chars||[]).includes(cid)?p.chars.filter(x=>x!==cid):[...(p.chars||[]),cid]},'참고한 캐릭터를 바꿨습니다.');return}
  });
  window.archiveViews=Object.assign(window.archiveViews||{},{people:viewPeople});
- window.archivePeople={load,personSheet,viewPersonPage,parsePerson,charRefs,people:()=>cache.people};
+ window.archivePeople={load,personSheet,viewPersonPage,parsePerson,parseDoc,charRefs,people:()=>cache.people};
  hookChars();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hookChars);
 })();
