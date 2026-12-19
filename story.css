@@ -121,3 +121,7 @@ p.wdict-ref{margin:0 0 14px}
 .wparsed-g button.on::before{content:'✓ ';color:#12A38A;font-weight:700}
 .wparsed-g i{font-style:normal;color:#8A97B8}
 .memo-tag.rec{background:#FFF1E0;color:#B25A00}
+
+textarea.wline.wmean{display:block;padding:11px 12px;line-height:1.5;resize:none;overflow:hidden;font-family:inherit}
+.wpage-h h3{white-space:pre-line}
+.wparsed-g em small{font-weight:500;color:#8A97B8}
