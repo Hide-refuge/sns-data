@@ -75,3 +75,23 @@
 .ppl-brow{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:14px;background:rgba(255,255,255,.7);border:1px solid #E3EAF6}
 .ppl-brow-h{display:flex;gap:6px;align-items:center}.ppl-brow-h .wline{flex:1;min-width:0;font-weight:700}
 .ppl-bno{flex:0 0 auto;font-size:12px;font-weight:700;color:#1E50E6;background:#EEF3FF;border-radius:8px;padding:3px 8px}
+.ppl-ipaste{display:flex;flex-direction:column;gap:8px}
+.ppl-info{padding:6px 16px!important}
+.ppl-info .wdl:last-child{border-bottom:0}
+/* info-20261219: 휴대폰에서는 기본 정보를 스크랩 이미지처럼 작은 미리보기로 · 누르면 크게 */
+.ppl-ithumb-b{display:none}
+@media (max-width:699px){
+ .ppl-info.has{display:none}
+ .ppl-ithumb-b{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:10px 12px!important;margin:0;border:0;font:inherit;color:inherit;cursor:zoom-in}
+ .ppl-ithumb{flex:0 0 64px;width:64px;height:64px;border-radius:10px;overflow:hidden;background:#fff;border:1px solid rgba(217,222,235,.9);position:relative}
+ .ppl-ithumb-in{position:absolute;left:0;top:0;width:320px;transform:scale(.2);transform-origin:0 0;padding:8px 14px;pointer-events:none}
+ .ppl-ithumb-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+ .ppl-ithumb-t b{font-size:14.5px;color:#16244A}
+ .ppl-ithumb-t span{font-size:12px;color:#5B6B90;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .ppl-ithumb-t em{font-style:normal;font-size:11.5px;color:#1E50E6;font-weight:600}
+}
+.ppl-zoom{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(18,28,58,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.ppl-zoom-p{width:min(560px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;padding:0!important;overflow:hidden;background:rgba(250,252,255,.97)!important}
+.ppl-zoom-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px 6px 18px}
+.ppl-zoom-h b{font-size:17px;color:#16244A}
+.ppl-zoom-b{overflow:auto;padding:0 16px 14px;-webkit-overflow-scrolling:touch}
