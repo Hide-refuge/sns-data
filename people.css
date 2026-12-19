@@ -1,0 +1,61 @@
+/* people-20261219: Story · People(실존 인물) */
+.memo-tools #pplQ{flex:1 1 0;min-width:0;width:auto}
+.ppl-fields{margin:2px 0 10px}
+.ppl-subs{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.9)}
+.ppl-subs-l{font-size:12px;font-weight:700;color:#5B6B90}
+.ppl-subs .plan-chips button{min-height:36px;padding:0 12px;font-size:13px}
+.ppl-subadd{min-height:36px;padding:0 12px;border-radius:999px;border:1px dashed #BFD2FB;background:#fff;color:#1E50E6;font:inherit;font-size:13px;cursor:pointer;align-self:flex-start}
+.ppl-suba{display:flex;gap:8px;flex-wrap:wrap}.ppl-suba .btn{min-height:38px;font-size:13px}
+.btn.wdel{color:#C2334D!important}
+.ppl-card{display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:14px!important;margin:0 0 10px;border:0;cursor:pointer;font:inherit;color:inherit}
+.ppl-ini{flex:0 0 46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#DCE7FF,#F0E6FF);display:flex;align-items:center;justify-content:center;font-weight:700;color:#1E50E6;font-size:18px}
+.ppl-cb{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ppl-cb b{font-size:16px;color:#16244A;overflow-wrap:anywhere}.ppl-cb b em{font-style:normal;font-size:12.5px;color:#8A97B8;font-weight:600}
+.ppl-cb>span{font-size:12.5px;color:#5B6B90}.ppl-cb>em{font-style:normal;font-size:11.5px;color:#8A97B8}
+.ppl-src{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ppl-chip{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 12px;border-radius:999px;background:#E8F7F2;color:#0E7A6C;font:inherit;font-size:12.5px;border:1px solid #BFE8DE;text-decoration:none;cursor:pointer}
+.ppl-chip.wiki,.ppl-chip.b{background:#EEF3FF;color:#1E50E6;border-color:#C9D8FB}
+.ppl-chip.web{background:#F4F6FA;color:#5B6B90;border-color:#DCE3EE}
+.ppl-chip.off{cursor:default;color:#8A97B8;background:#F4F6FA;border-color:#E3E8F0}
+.ppl-chip[disabled]{opacity:.6;cursor:progress}
+.ppl-tag{display:inline-block;padding:3px 10px;border-radius:999px;background:#EEF3FF;color:#1E50E6;font-size:12.5px}
+.ppl-cap{margin:-4px 2px 0;font-size:12px;color:#8A97B8;line-height:1.5}
+.ppl-auto{display:inline-block;margin-left:4px;font-size:11px;font-weight:700;color:#0E7A6C;background:#E3F6F0;border-radius:6px;padding:1px 6px;vertical-align:middle}
+.ppl-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:899px){.ppl-grid{grid-template-columns:minmax(0,1fr);gap:0}}
+.ppl-sum{padding:14px 16px!important;font-size:14px;line-height:1.7;color:#16244A}
+.ppl-dl{margin:0;padding:4px 6px}
+.ppl-tl{display:flex;flex-direction:column;padding:8px 12px!important}
+.ppl-tr{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 2px;border-bottom:1px solid #EDF2FA;font-size:14px;color:#16244A}
+.ppl-tr b{color:#1E50E6;font-weight:700}
+.ppl-tl .ctl-add{margin-top:8px}
+.ppl-note{position:relative;padding:12px 64px 12px 14px;border-radius:14px;background:#fff;border:1px solid #E3EAF6;font-size:14px;line-height:1.6;color:#16244A;margin:0 0 8px}
+.ppl-note small{display:block;color:#8A97B8;font-size:11.5px;margin-top:4px}
+.ppl-note-a{position:absolute;top:8px;right:8px;display:flex;gap:2px}
+.ppl-note-a button{border:0;background:transparent;min-width:28px;min-height:28px;cursor:pointer;color:#8A97B8;font-size:13px}
+.ppl-mine{display:inline-block;font-size:11px;font-weight:700;color:#B4610E;background:#FFF3E2;border-radius:6px;padding:1px 6px;margin-right:6px}
+.ppl-noteadd{display:flex;flex-direction:column;gap:8px;padding:12px!important}
+.ppl-noteadd .plan-chips button{min-height:34px;padding:0 11px;font-size:13px}
+.ppl-noteadd .btn{align-self:flex-end}
+.ppl-cl{position:relative;display:block}.ppl-cl .cwc-x{position:absolute;top:10px;right:10px}
+.ppl-pick{padding:12px!important;margin-top:4px}
+.ppl-refs{display:flex;flex-wrap:wrap;gap:6px}
+.ppl-refs .memo-tag{border:0;cursor:pointer;font:inherit;font-size:13px;min-height:32px}
+/* 등록 창 */
+.ppl-sheet .plan-panel{gap:12px}
+.ppl-sheet .ppl-mine-sec{margin-top:4px;padding-top:12px;border-top:1px dashed #D9E3F4}
+.ppl-chk{display:flex;flex-wrap:wrap;gap:6px}
+.ppl-chk button{font:inherit;font-size:12.5px;min-height:32px;padding:0 10px;border-radius:9px;background:#fff;border:1px solid #D9E3F4;color:#8A97B8;cursor:pointer;text-decoration:line-through}
+.ppl-chk button.on{border-color:#12A38A;color:#16244A;text-decoration:none}
+.ppl-chk button.on::before{content:'✓ ';color:#12A38A;font-weight:700}
+.ppl-rows{display:flex;flex-direction:column;gap:6px}
+.ppl-row{display:grid;grid-template-columns:minmax(70px,.4fr) minmax(0,1fr) auto;gap:6px;align-items:center}
+.ppl-row.tl{grid-template-columns:minmax(64px,.3fr) minmax(0,1fr) auto}
+.ppl-sheet .plan-chips button{min-height:36px;padding:0 12px;font-size:13px}
+.ppl-sheet .plan-actions{position:sticky;bottom:-14px;margin:0 -18px -14px;padding:12px 18px 14px;background:linear-gradient(180deg,rgba(248,251,255,0),rgba(248,251,255,.96) 35%);z-index:2}
+@media (max-width:699px){.ppl-sheet .plan-actions{bottom:calc(-12px - env(safe-area-inset-bottom));margin:0 -14px calc(-12px - env(safe-area-inset-bottom));padding:12px 14px calc(12px + env(safe-area-inset-bottom))}}
+@media (min-width:1024px){.ppl-sheet .memo-panel{width:min(820px,calc(100vw - 60px))}}
+.ppl-charref{margin-top:4px}
+/* Story 탭이 4개가 되면서: 휴대폰 탭 줄은 아이콘을 빼고 한 줄에 · 키가 낮은 PC 화면은 사이드바 간격을 줄여 People까지 보이게 */
+@media (max-width:699px){.area-seg:has(>button:nth-child(4)):not(.area-seg-scrap) button svg{display:none}.area-seg:has(>button:nth-child(4)):not(.area-seg-scrap) button{padding:0 8px;flex:1 1 auto}}
+@media (min-width:1024px) and (max-height:900px){body.area-mode-side .area-side-home,body.area-mode-side .area-side-a{min-height:40px}body.area-mode-side .area-side-sub button{min-height:30px}body.area-mode-side .area-side-sub{padding-bottom:4px}body.area-mode-side .area-side{gap:2px}}
