@@ -148,7 +148,7 @@
   /* PC(1024px 이상): 전체 항목 한 화면(B안) · 휴대폰·태블릿: 1차만 기본, 직전에 펼친 묶음은 기억(A안) */
   const ALL=window.__wordSheetAll??matchMedia('(min-width:1024px)').matches;
   const remembered=(()=>{try{return JSON.parse(localStorage.getItem('archive-word-sections')||'[]')}catch{return []}})();
-  const openSec=new Set(ALL?['s2','s3','s4']:remembered.filter(x=>['s2','s3','s4'].includes(x)));let pickOpen=isNew&&!w.cats.length;let pasteOpen=false,parsed=null,recSet=new Set(),pickS=new Set();
+  const openSec=new Set(ALL?['s2','s3','s4']:remembered.filter(x=>['s2','s3','s4'].includes(x)));let pickOpen=isNew&&!w.cats.length;let pasteOpen=false,parsed=null,recSet=new Set(),pickS=new Set(),pickE=new Map();
   const saveOpen=()=>{if(ALL)return;try{localStorage.setItem('archive-word-sections',JSON.stringify([...openSec]))}catch{}};
   const wrap=document.createElement('div');wrap.className='memo-sheet plan-sheet word-sheet '+(ALL?'mode-all':'mode-fold');wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');document.body.append(wrap);document.body.classList.add('memo-open');
   const close=()=>{wrap.remove();document.body.classList.remove('memo-open')};
@@ -166,16 +166,23 @@
   const parsedHtml=()=>{const p=parsed,ex=p.senses.flatMap(x=>x.ex);const got=[p.pos&&'품사',p.senses.length&&'뜻',p.origin&&'한자',w.example&&'예문',p.syn.length&&`비슷한말 ${p.syn.length}`,p.ant.length&&`반대말 ${p.ant.length}`,p.rel.length&&`관련 단어 ${p.rel.length}`,recSet.size&&`분류 추천 ${recSet.size}`].filter(Boolean);
    return `<div class="wparsed"><b>✨ 사전 내용으로 채웠습니다</b><span>${got.join(' · ')||'채울 항목을 찾지 못했습니다. 표제어부터 복사했는지 확인해 주세요.'}</span>
     ${p.senses.length>1?`<div class="wparsed-g"><em>뜻 고르기 <small>(여러 개 선택 가능)</small></em>${p.senses.map((x,i)=>`<button type="button" data-x="psense" data-v="${i}" class="${pickS.has(i)?'on':''}">「${i+1}」 ${esc(x.def.slice(0,40))}${x.def.length>40?'…':''}</button>`).join('')}</div>`:''}
-    ${ex.length>1?`<div class="wparsed-g"><em>예문 고르기</em>${ex.map((x,i)=>`<button type="button" data-x="pex" data-v="${i}" class="${w.example===x.t?'on':''}">${esc(x.t.slice(0,46))}${x.t.length>46?'…':''}${x.src?` <i>≪${esc(x.src)}≫</i>`:''}</button>`).join('')}</div>`:''}
+    ${(()=>{const multi=pickS.size>1,nums=numS(),list=exAll().filter(x=>pickS.has(x.si));if(!(list.length>1||(multi&&list.length)))return '';
+     return `<div class="wparsed-g"><em>예문 고르기${multi?' <small>(뜻마다 하나씩)</small>':''}</em>${list.map(x=>`<button type="button" data-x="pex" data-v="${x.i}" class="${pickE.get(x.si)===x.ei?'on':''}">${multi?`<b class="wexn">[${nums.get(x.si)}]</b> `:''}${esc(x.t.slice(0,46))}${x.t.length>46?'…':''}${x.src?` <i>≪${esc(x.src)}≫</i>`:''}</button>`).join('')}</div>`})()}
     <small>✨ 표시 분류는 뜻을 보고 자동으로 고른 것입니다. 맞지 않으면 × 로 빼 주세요.</small></div>`};
   const joinS=()=>{const d=[...pickS].sort((a,b)=>a-b).map(i=>parsed.senses[i].def);return d.length>1?d.map((x,n)=>`${n+1}. ${x}`).join('\n'):(d[0]||'')};
-  const fitTa=()=>wrap.querySelectorAll('textarea.wline').forEach(t=>{t.style.height='auto';t.style.height=t.scrollHeight+2+'px'});
+  const fitTa=()=>wrap.querySelectorAll('textarea.wline,textarea.wta').forEach(t=>{t.style.height='auto';t.style.height=t.scrollHeight+2+'px'});
+  const exAll=()=>{let i=0;return parsed.senses.flatMap((s,si)=>s.ex.map((x,ei)=>({...x,si,ei,i:i++})))};
+  const numS=()=>new Map([...pickS].sort((a,b)=>a-b).map((si,n)=>[si,n+1]));
+  const joinE=()=>{const multi=pickS.size>1,nums=numS(),list=exAll().filter(x=>pickS.has(x.si)&&pickE.get(x.si)===x.ei).sort((a,b)=>a.si-b.si);
+   if(!list.length){w.example='';return}
+   if(!multi&&list.length===1){setEx(list[0]);return}
+   w.example=list.map(x=>(multi?`[${nums.get(x.si)}] `:'')+x.t+(x.src?` ≪${x.src}≫`:'')).join('\n');w.srcType='dict';w.srcText=[dictName('stdict')+' 용례',today()].join(' · ')};
   const setEx=x=>{w.example=x.t;w.srcType='dict';w.srcText=[dictName('stdict')+(x.src?' 용례 · '+x.src:''),today()].join(' · ')};
   const applyRec=()=>{const manual=w.cats.filter(id=>!recSet.has(id));if(manual.length){recSet=new Set();return}const r=recommendCats(w);recSet=new Set(r);w.cats=r};
   const applyPaste=t=>{const p=parseDict(t);parsed=p;if(!p.senses.length&&!p.pos&&!p.term){toast('사전 형식을 알아보지 못했습니다.');return}
-   if(p.term&&!w.term.trim())w.term=p.term;pickS=new Set([0]);if(p.senses[0])w.meaning=p.senses[0].def;if(p.pos)w.pos=p.pos;if(p.origin)w.origin=p.origin;
+   if(p.term&&!w.term.trim())w.term=p.term;pickS=new Set([0]);pickE=new Map();if(p.senses[0]?.ex.length)pickE.set(0,0);if(p.senses[0])w.meaning=p.senses[0].def;if(p.pos)w.pos=p.pos;if(p.origin)w.origin=p.origin;
    const mg=(a,b)=>[...new Set([...(a||[]).filter(x=>x!=='해당 없음'),...b])];w.syn=mg(w.syn,p.syn);w.ant=p.ant.length?mg(w.ant,p.ant):w.ant;w.rel=mg(w.rel,p.rel);
-   const ex=p.senses.flatMap(x=>x.ex);if(ex[0])setEx(ex[0]);w.dictRef=(w.dictRef||[]).filter(r=>r.k!=='stdict');w.dictRef.push({k:'stdict',d:today()});
+   const ex=p.senses.flatMap(x=>x.ex);if(pickE.size)joinE();else if(ex[0])setEx(ex[0]);w.dictRef=(w.dictRef||[]).filter(r=>r.k!=='stdict');w.dictRef.push({k:'stdict',d:today()});
    applyRec();pasteOpen=false;openSec.add('s2');pickOpen=false};
   const catField=()=>{const sel=w.cats.map(cat).filter(Boolean);return `<div class="plan-field wcat-field"><label>분류 <small>(여러 개 선택 가능)</small></label><div class="plan-links">${sel.map(c=>`<span class="memo-tag ${recSet.has(c.id)?'rec':''}">${recSet.has(c.id)?'✨ ':''}${esc(catLabel(c))}<button type="button" data-x="uncat" data-v="${esc(c.id)}" aria-label="분류 해제">×</button></span>`).join('')||'<span class="memo-tag-hint">아래에서 분류를 골라 주세요.</span>'}<button type="button" class="wpick-btn" data-x="pick">${pickOpen?'접기 ▲':'분류 고르기 ▼'}</button></div>
      ${pickOpen?`<div class="wpick">${menus().map(m=>`<div class="wpick-m"><span>${esc(m.icon||'')} ${esc(m.name)}</span>${ch('cat',kids(m.id).map(c=>[c.id,catLabel(c)]),w.cats,true)}</div>`).join('')}</div>`:''}</div>`};
@@ -219,7 +226,7 @@
    wrap.querySelectorAll('details.wsec').forEach(d=>d.addEventListener('toggle',()=>{d.open?openSec.add(d.dataset.sec):openSec.delete(d.dataset.sec);saveOpen()}))};
   draw();requestAnimationFrame(fitTa);setTimeout(()=>{fitTa();q('term')?.focus()},40);
   const redraw=()=>{const y=wrap.querySelector('.memo-panel')?.scrollTop||0;draw();fitTa();const p=wrap.querySelector('.memo-panel');if(p)p.scrollTop=y};
-  wrap.addEventListener('input',e=>{if(e.target.matches('textarea.wline'))fitTa()});
+  wrap.addEventListener('input',e=>{if(e.target.matches('textarea.wline,textarea.wta'))fitTa()});
   wrap.addEventListener('focusout',e=>{if(e.target.matches('[data-x="term"]')){w.term=e.target.value.trim();const slot=wrap.querySelector('.wdupe-slot');if(slot)slot.innerHTML=dupeHtml()}});
   wrap.addEventListener('paste',e=>{if(!e.target.matches('[data-x-paste]'))return;setTimeout(()=>{const t=e.target.value;if(t.trim()){keep();applyPaste(t);redraw();toast('사전 내용으로 채웠습니다. 확인 후 등록해 주세요.')}},0)});
   /* 뜻을 직접 적을 때도 분류 추천(직접 고른 분류가 없을 때만) */
@@ -238,8 +245,8 @@
    if(k==='pasteopen'){pasteOpen=true;redraw();setTimeout(()=>wrap.querySelector('[data-x-paste]')?.focus(),30);return}
    if(k==='pasteclose'){pasteOpen=false;redraw();return}
    if(k==='pasteapply'){const t=wrap.querySelector('[data-x-paste]')?.value||'';if(!t.trim()){toast('사전 내용을 붙여 넣어 주세요.');return}applyPaste(t);redraw();toast('사전 내용으로 채웠습니다. 확인 후 등록해 주세요.');return}
-   if(k==='psense'){const i=Number(v);if(pickS.has(i)){if(pickS.size>1)pickS.delete(i)}else pickS.add(i);w.meaning=joinS();applyRec();redraw();return}
-   if(k==='pex'){setEx(parsed.senses.flatMap(x=>x.ex)[Number(v)]);redraw();return}
+   if(k==='psense'){const i=Number(v);if(pickS.has(i)){if(pickS.size>1){pickS.delete(i);pickE.delete(i)}}else{pickS.add(i);if(parsed.senses[i].ex.length&&!pickE.has(i))pickE.set(i,0)}w.meaning=joinS();joinE();applyRec();redraw();return}
+   if(k==='pex'){const x=exAll()[Number(v)];if(pickE.get(x.si)===x.ei)pickE.delete(x.si);else pickE.set(x.si,x.ei);joinE();redraw();return}
    if(k==='undict'){w.dictRef=(w.dictRef||[]).filter((_,i)=>i!==Number(v));redraw();return}
    if(k==='src'){w.srcType=v;redraw();return}
    if(k==='subpick'){w.sub=v;redraw();return}
