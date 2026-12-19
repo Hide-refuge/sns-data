@@ -59,3 +59,19 @@
 /* Story 탭이 4개가 되면서: 휴대폰 탭 줄은 아이콘을 빼고 한 줄에 · 키가 낮은 PC 화면은 사이드바 간격을 줄여 People까지 보이게 */
 @media (max-width:699px){.area-seg:has(>button:nth-child(4)):not(.area-seg-scrap) button svg{display:none}.area-seg:has(>button:nth-child(4)):not(.area-seg-scrap) button{padding:0 8px;flex:1 1 auto}}
 @media (min-width:1024px) and (max-height:900px){body.area-mode-side .area-side-home,body.area-mode-side .area-side-a{min-height:40px}body.area-mode-side .area-side-sub button{min-height:30px}body.area-mode-side .area-side-sub{padding-bottom:4px}body.area-mode-side .area-side{gap:2px}}
+/* blocks-20261219: 목차 블록 */
+.ppl-blk{padding:14px 16px!important;margin:0 0 10px}
+.ppl-blk-h{display:flex;align-items:flex-start;gap:8px}
+.ppl-blk-h h5{flex:1;margin:0 0 6px;font-size:17px;font-weight:700;color:#16244A;line-height:1.4}
+.ppl-blk-x{font-size:14px;line-height:1.75;color:#16244A}
+.ppl-blk-x p{margin:0 0 10px}.ppl-blk-x p:last-child{margin:0}
+.ppl-tg{border-radius:12px;background:rgba(238,243,255,.6);border:1px solid #DCE6FA}
+.ppl-tg summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:42px;padding:0 12px;font-size:13.5px;font-weight:600;color:#1E50E6}
+.ppl-tg summary::-webkit-details-marker{display:none}
+.ppl-tg summary::after{content:'펼치기';margin-left:auto;font-size:12px;font-weight:500;color:#8A97B8}
+.ppl-tg[open] summary::after{content:'접기'}
+.ppl-tg .ppl-blk-x{padding:4px 14px 14px}
+.ppl-bpaste{display:flex;flex-direction:column;gap:8px;padding:12px!important;margin:0 0 10px}
+.ppl-brow{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:14px;background:rgba(255,255,255,.7);border:1px solid #E3EAF6}
+.ppl-brow-h{display:flex;gap:6px;align-items:center}.ppl-brow-h .wline{flex:1;min-width:0;font-weight:700}
+.ppl-bno{flex:0 0 auto;font-size:12px;font-weight:700;color:#1E50E6;background:#EEF3FF;border-radius:8px;padding:3px 8px}
