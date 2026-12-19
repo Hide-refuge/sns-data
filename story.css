@@ -125,3 +125,5 @@ p.wdict-ref{margin:0 0 14px}
 textarea.wline.wmean{display:block;padding:11px 12px;line-height:1.5;resize:none;overflow:hidden;font-family:inherit}
 .wpage-h h3{white-space:pre-line}
 .wparsed-g em small{font-weight:500;color:#8A97B8}
+.wparsed-g .wexn{color:#1E50E6;font-weight:700;font-size:12.5px}
+textarea.wta{overflow:hidden;resize:none}
