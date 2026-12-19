@@ -16,7 +16,13 @@
  const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
  const FIELDS=[['hist','역사'],['art','예술 · 연예'],['sport','스포츠'],['sci','과학 · 기술'],['biz','기업 · 경제'],['etc','기타']];
  const fieldName=k=>(FIELDS.find(f=>f[0]===k)||[,''])[1];
- const KINDS=['성격','말투','일화','참고 포인트','기타'];
+ const KINDS=['성격','말투','일화','참고 포인트','키워드','기타']; /* kw-20261219: 키워드(해시태그) — 기타 앞 */
+ const KW='키워드';
+ const kwList=t=>[...new Set(String(t||'').split(/[\s,，、#]+/).map(x=>x.trim().slice(0,20)).filter(Boolean))];
+ const kwText=t=>kwList(t).map(x=>'#'+x).join(' ');
+ const fmtNote=(kind,t)=>kind===KW?kwText(t):String(t||'').trim();
+ const kwOf=p=>[...new Set([...(p.tags||[]),...(p.notes||[]).filter(n=>n.kind===KW).flatMap(n=>kwList(n.text))])];
+ const notePH=k=>k===KW?'키워드를 쉼표나 띄어쓰기로 구분 (예: 리더, 고독)':'생각날 때마다 바로 적기 (성격 · 말투 · 일화 · 참고 포인트)';
  const REFN={namu:'나무위키',wiki:'위키백과',web:'링크'};
  const refKind=u=>/namu\.wiki/i.test(u)?'namu':/wikipedia\.org/i.test(u)?'wiki':'web';
  const namuUrl=n=>'https://namu.wiki/w/'+String(n||'').trim().replace(/\s/g,'%20').replace(/[?#]/g,encodeURIComponent);
@@ -120,7 +126,7 @@
     <h4 class="memo-h">인물 <span>${ps.length}</span></h4>${ps.length?ps.map(card).join(''):`<div class="panel area-empty"><b>${cache.people.length?'조건에 맞는 인물이 없습니다':'아직 등록한 인물이 없습니다'}</b><p>＋ 인물로 나무위키 · 위키백과 링크를 붙이고, 문서 내용을 붙여 넣으면 기본 정보와 연표가 정리됩니다.</p></div>`}`};
   draw();const inp=v.querySelector('#pplQ');inp.addEventListener('input',()=>{ui.q=inp.value;draw()})}
  /* ── 인물 페이지 ── */
- let noteKind='성격';
+ let noteKind='성격',accOpen=false;
  async function viewPersonPage(v,id){await load();const p=cache.people.find(x=>x.id===id);
   if(!p){window.archiveCrumb?.([['story','Story'],['story/people','People'],['','찾을 수 없음']]);v.innerHTML='<div class="panel area-empty"><b>인물을 찾지 못했습니다</b><p>삭제되었거나 다른 기기에서 아직 동기화되지 않았습니다.</p><button type="button" class="btn" data-area="story/people">People로</button></div>';return}
   window.archiveCrumb?.([['story','Story'],['story/people','People'],['',p.name||'인물']]);
@@ -129,7 +135,7 @@
   const chars=(p.chars||[]).map(id=>cache.chars.find(c=>c.id===id)).filter(Boolean);
   const auto=p.refs?.length?'<span class="ppl-auto">링크 정리</span>':'';
   v.innerHTML=`<div class="wpage-h"><div>${p.field?`<span class="wst big">${esc([fieldName(p.field),subName(p.sub)].filter(Boolean).join(' · '))}</span>`:''}<h2 class="wterm">${esc(p.name)}${p.alias?` <small>${esc(p.alias)}</small>`:''}</h2>${p.desc?`<h3>${esc(p.desc)}</h3>`:''}
-   <div class="ppl-src">${(p.refs||[]).map(r=>`<a class="ppl-chip ${r.k}" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(REFN[r.k]||'링크')}${r.d?' · '+esc(r.d)+' 확인':''} ↗</a>`).join('')}${(p.tags||[]).map(t=>`<span class="ppl-tag">#${esc(t)}</span>`).join('')}</div></div>
+   <div class="ppl-src">${(p.refs||[]).map(r=>`<a class="ppl-chip ${r.k}" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(REFN[r.k]||'링크')}${r.d?' · '+esc(r.d)+' 확인':''} ↗</a>`).join('')}${kwOf(p).map(t=>`<span class="ppl-tag">#${esc(t)}</span>`).join('')}</div></div>
    <div class="wpage-btns"><button type="button" class="btn" data-person-edit="${esc(p.id)}">편집</button><button type="button" class="btn wdel" data-person-del="${esc(p.id)}">삭제</button></div></div>
    <div class="ppl-grid"><div>
    ${p.summary?`<section class="pday-sec"><div class="pday-h"><h4>개요 ${auto}</h4></div><div class="panel ppl-sum">${esc(p.summary).replace(/\n/g,'<br>')}</div></section>`:''}
@@ -145,8 +151,12 @@
     <div class="ctl-add"><input id="ptlWhen" class="wline" placeholder="연도 (예: 1592)" maxlength="20"><input id="ptlText" class="wline" placeholder="사건 · 내용 (Enter)" maxlength="200"><button type="button" class="btn" data-ptl-add="${esc(p.id)}">추가</button></div></div></section>
    </div><div>
    <section class="pday-sec"><div class="pday-h"><h4>내가 추가한 내용 <span>${notes.length}</span></h4></div>
-    ${notes.map(n=>`<div class="ppl-note"><span class="ppl-mine">${esc(n.kind||'기타')}</span>${esc(n.text).replace(/\n/g,'<br>')}<small>${esc(String(n.at||'').slice(5,10))} 추가</small><span class="ppl-note-a"><button type="button" data-pnote-edit="${esc(n.id)}" aria-label="고치기">✎</button><button type="button" data-pnote-del="${esc(n.id)}" aria-label="삭제">🗑</button></span></div>`).join('')}
-    <div class="panel ppl-noteadd"><div class="plan-chips">${KINDS.map(k=>`<button type="button" data-pnk="${esc(k)}" class="${noteKind===k?'on':''}">${esc(k)}</button>`).join('')}</div><textarea id="pnoteIn" class="wta" rows="2" placeholder="생각날 때마다 바로 적기 (성격 · 말투 · 일화 · 참고 포인트)"></textarea><button type="button" class="btn primary" data-pnote-add="${esc(p.id)}">추가</button></div></section>
+    ${notes.map(n=>`<div class="ppl-note ${n.kind===KW?'kw':''}"><span class="ppl-mine">${esc(n.kind||'기타')}</span>${n.kind===KW?kwList(n.text).map(x=>`<span class="ppl-tag">#${esc(x)}</span>`).join(' '):esc(n.text).replace(/\n/g,'<br>')}<small>${esc(String(n.at||'').slice(5,10))} 추가</small><span class="ppl-note-a"><button type="button" data-pnote-edit="${esc(n.id)}" aria-label="고치기">✎</button><button type="button" data-pnote-del="${esc(n.id)}" aria-label="삭제">🗑</button></span></div>`).join('')}
+    <div class="panel ppl-noteadd"><div class="plan-chips">${KINDS.map(k=>`<button type="button" data-pnk="${esc(k)}" class="${noteKind===k?'on':''}">${esc(k)}</button>`).join('')}</div><textarea id="pnoteIn" class="wta" rows="2" placeholder="${esc(notePH(noteKind))}"></textarea><button type="button" class="btn primary" data-pnote-add="${esc(p.id)}">추가</button></div></section>
+   <section class="pday-sec ppl-catsec"><details class="panel ppl-acc" ${accOpen?'open':''}><summary><b>분류</b><span class="ppl-acc-v">${p.field?esc([fieldName(p.field),subName(p.sub)].filter(Boolean).join(' › ')):'선택 안 함'}</span></summary>
+    <div class="ppl-acc-b"><div class="ppl-acc-l">분야</div><div class="plan-chips">${FIELDS.map(([k,n])=>`<button type="button" data-pfield-set="${k}" class="${p.field===k?'on':''}">${esc(n)}</button>`).join('')}</div>
+    ${p.field?`<div class="ppl-acc-l">${esc(fieldName(p.field))} 하위 분류${subsOf(p.field).length?'':' <small>(아직 없음)</small>'}</div><div class="plan-chips">${subsOf(p.field).length?`<button type="button" data-psub-set="" class="${p.sub?'':'on'}">선택 안 함</button>`:''}${subsOf(p.field).map(c=>`<button type="button" data-psub-set="${esc(c.id)}" class="${p.sub===c.id?'on':''}">${esc(c.name)}</button>`).join('')}<button type="button" class="ppl-subadd" data-psub-new="${esc(p.field)}">＋ 새 하위 분류</button></div>`:'<p class="ppl-cap">분야를 고르면 하위 분류가 나타납니다.</p>'}
+    </div></details></section>
    <section class="pday-sec"><div class="pday-h"><h4>참고한 캐릭터 <span>${chars.length}</span></h4><button type="button" class="btn" data-pchar-pick="${esc(p.id)}">＋ 캐릭터 연결</button></div>
     ${chars.map(c=>`<span class="ppl-cl"><button type="button" class="panel ppl-card" data-char-open="${esc(c.id)}"><span class="ppl-ini">${esc((c.name||'?').slice(0,1))}</span><span class="ppl-cb"><b>${esc(c.name)}</b><span>${esc(c.intro||c.role||'')}</span></span></button><button type="button" class="cwc-x" data-pchar-un="${esc(c.id)}" aria-label="연결 해제">×</button></span>`).join('')||'<p class="pday-none">이 인물을 참고한 캐릭터를 연결하면 캐릭터 페이지에도 \'참고 인물\'로 보입니다.</p>'}
     <div id="pcharPick"></div></section>
@@ -196,7 +206,7 @@
    </div>
    <div class="wsec-1 ppl-mine-sec"><div class="wsec-h"><b>2 · 내가 추가할 내용</b><span>성격 · 말투 · 일화 · 참고 포인트</span></div>
     ${ch('nk',KINDS.map(k=>[k,k]),noteK)}
-    <textarea class="wta" data-x="note" rows="2" placeholder="${isNew?'생각나는 내용을 적으면 등록할 때 함께 저장됩니다':'새로 적을 내용 (이미 적은 내용은 인물 페이지에서 고칩니다)'}">${esc(noteText)}</textarea>
+    <textarea class="wta" data-x="note" rows="2" placeholder="${noteK===KW?esc(notePH(KW)):isNew?'생각나는 내용을 적으면 등록할 때 함께 저장됩니다':'새로 적을 내용 (이미 적은 내용은 인물 페이지에서 고칩니다)'}">${esc(noteText)}</textarea>
     ${(p.notes||[]).length?`<p class="memo-tag-hint">이미 적은 내용 ${p.notes.length}개</p>`:''}
     <div class="plan-field"><label>참고할 캐릭터 연결</label>${cache.chars.length?ch('char',cache.chars.map(c=>[c.id,c.name||'이름 없음']),p.chars,true):'<p class="pday-none">Characters에서 캐릭터를 만들면 여기서 연결할 수 있습니다.</p>'}</div>
     <div class="plan-field"><label>태그 <small>(쉼표로 구분)</small></label><input class="wline" data-x="tags" value="${esc((p.tags||[]).join(', '))}" placeholder="예: 리더, 고독"></div>
@@ -248,7 +258,7 @@
     let refs=(p.refs||[]).filter(r=>r.k==='wiki');
     if(url){const kk=refKind(url),prev=(p.refs||[]).find(r=>r.url===url);if(kk==='wiki')refs=[];refs.push({k:kk,url,d:prev?.d||today()})}
     p.refs=refs.sort((a,b)=>(a.k==='namu'?0:a.k==='wiki'?1:2)-(b.k==='namu'?0:b.k==='wiki'?1:2));
-    if(noteText.trim())p.notes=[...(p.notes||[]),{id:uid(),kind:noteK,text:noteText.trim(),at:new Date().toISOString()}];
+    if(fmtNote(noteK,noteText))p.notes=[...(p.notes||[]),{id:uid(),kind:noteK,text:fmtNote(noteK,noteText),at:new Date().toISOString()}];
     p.timeline=(p.timeline||[]).map(t=>({id:t.id||uid(),when:t.when,text:t.text}));
     await save(p);close();toast(isNew?`'${p.name}' 등록했습니다.`:'저장했습니다.');openPage(p.id);return}
   })}
@@ -268,10 +278,10 @@
   if((b=t.closest('[data-pcat-rename]'))){stop();load().then(async()=>{const c=cache.cats.find(x=>x.id===b.dataset.pcatRename);if(!c)return;const n=prompt('하위 분류 이름 바꾸기',c.name);if(!n||!n.trim())return;await R().put({...c,name:n.trim().slice(0,30),title:n.trim()});toast('이름을 바꿨습니다.');refresh()});return}
   if((b=t.closest('[data-pcat-del]'))){stop();load().then(async()=>{const c=cache.cats.find(x=>x.id===b.dataset.pcatDel);if(!c)return;const n=cache.people.filter(p=>p.sub===c.id);if(!confirm(`'${c.name}' 하위 분류를 삭제할까요?${n.length?`\n이 분류의 인물 ${n.length}명은 지워지지 않고 '${fieldName(c.field)}'에 그대로 남습니다.`:''}`))return;
    for(const p of n){p.sub='';await save(p)}await R().put({...c,deletedAt:new Date().toISOString()});ui.sub='';toast('하위 분류를 삭제했습니다.');refresh()});return}
-  if((b=t.closest('[data-pnk]'))){stop();noteKind=b.dataset.pnk;document.querySelectorAll('[data-pnk]').forEach(x=>x.classList.toggle('on',x.dataset.pnk===noteKind));return}
+  if((b=t.closest('[data-pnk]'))){stop();noteKind=b.dataset.pnk;document.querySelectorAll('[data-pnk]').forEach(x=>x.classList.toggle('on',x.dataset.pnk===noteKind));const ta=document.getElementById('pnoteIn');if(ta)ta.placeholder=notePH(noteKind);return}
   if((b=t.closest('[data-pnote-add]'))){stop();const inp=document.getElementById('pnoteIn');const text=(inp?.value||'').trim();if(!text){toast('적을 내용을 입력해 주세요.');inp?.focus();return}
-   mutate(b.dataset.pnoteAdd,p=>{p.notes=[...(p.notes||[]),{id:uid(),kind:noteKind,text,at:new Date().toISOString()}]},'내가 추가한 내용에 적었습니다.');return}
-  if((b=t.closest('[data-pnote-edit]'))){stop();const nid=b.dataset.pnoteEdit;load().then(()=>{const p=cache.people.find(x=>x.id===curId()),n=p?.notes?.find(x=>x.id===nid);if(!n)return;const v=prompt(`${n.kind} 고치기`,n.text);if(v==null||!v.trim())return;mutate(p.id,pp=>{pp.notes.find(x=>x.id===nid).text=v.trim()},'고쳤습니다.')});return}
+   const nt=fmtNote(noteKind,text);if(!nt){toast('키워드를 적어 주세요.');inp?.focus();return}mutate(b.dataset.pnoteAdd,p=>{p.notes=[...(p.notes||[]),{id:uid(),kind:noteKind,text:nt,at:new Date().toISOString()}]},noteKind===KW?`키워드 ${kwList(nt).length}개를 넣었습니다.`:'내가 추가한 내용에 적었습니다.');return}
+  if((b=t.closest('[data-pnote-edit]'))){stop();const nid=b.dataset.pnoteEdit;load().then(()=>{const p=cache.people.find(x=>x.id===curId()),n=p?.notes?.find(x=>x.id===nid);if(!n)return;const v=prompt(`${n.kind} 고치기`,n.text);if(v==null||!fmtNote(n.kind,v))return;mutate(p.id,pp=>{pp.notes.find(x=>x.id===nid).text=fmtNote(n.kind,v)},'고쳤습니다.')});return}
   if((b=t.closest('[data-pnote-del]'))){stop();const nid=b.dataset.pnoteDel;if(!confirm('이 내용을 삭제할까요?'))return;mutate(curId(),p=>{p.notes=(p.notes||[]).filter(x=>x.id!==nid)},'삭제했습니다.');return}
   if((b=t.closest('[data-ptl-add]'))){stop();const w=document.getElementById('ptlWhen'),x=document.getElementById('ptlText');const when=(w?.value||'').trim(),text=(x?.value||'').trim();if(!text){toast('사건 · 내용을 적어 주세요.');x?.focus();return}
    mutate(b.dataset.ptlAdd,p=>{p.timeline=[...(p.timeline||[]),{id:uid(),when,text}]},'연표에 추가했습니다.');return}
@@ -283,6 +293,11 @@
    const r=parseDoc(text,title);if(r.blocks.length===1&&!r.blocks[0].no&&!title.trim()){toast('목차 제목이 없는 내용입니다. 블록 제목을 적어 주세요.');document.getElementById('pblkTitle')?.focus();return}
    if(!r.blocks.length&&!r.info.length){toast('붙여 넣은 내용을 알아보지 못했습니다.');return}
    mutate(b.dataset.pblkAdd,p=>{p.blocks=mergeBlocks(p.blocks,r.blocks);r.info.forEach(i=>{const ex=(p.info=p.info||[]).find(x=>x.k===i.k);if(ex)ex.v=i.v;else p.info.push({...i})});if(r.alias&&!p.alias)p.alias=r.alias},`블록 ${r.blocks.length}개${r.info.length?` · 기본 정보 ${r.info.length}개`:''}를 넣었습니다.`);return}
+  if(t.closest('.ppl-acc>summary')){accOpen=!t.closest('.ppl-acc').open;return}
+  if((b=t.closest('[data-pfield-set]'))){stop();const f=b.dataset.pfieldSet;accOpen=true;mutate(curId(),p=>{if(p.field===f)return false;p.field=f;if(!cache.cats.some(c=>c.id===p.sub&&c.field===f))p.sub=''},`분야를 '${fieldName(f)}'(으)로 바꿨습니다.`);return}
+  if((b=t.closest('[data-psub-set]'))){stop();const sid=b.dataset.psubSet;accOpen=true;mutate(curId(),p=>{if(p.sub===sid)return false;p.sub=sid},sid?`하위 분류를 '${subName(sid)}'(으)로 정했습니다.`:'하위 분류를 비웠습니다.');return}
+  if((b=t.closest('[data-psub-new]'))){stop();const f=b.dataset.psubNew;const n=prompt(`'${fieldName(f)}' 아래에 만들 하위 분류 이름`);if(!n||!n.trim())return;accOpen=true;
+   load().then(async()=>{const c={id:uid(),type:'pcat',field:f,name:n.trim().slice(0,30),order:subsOf(f).length,title:n.trim()};await R().put(c);await mutate(curId(),p=>{p.sub=c.id},`하위 분류 '${c.name}'을(를) 만들고 정했습니다.`)});return}
   if((b=t.closest('[data-pinfo-zoom]'))){stop();const src=document.querySelector('#view .ppl-info');if(!src)return;
    const z=document.createElement('div');z.className='ppl-zoom';z.setAttribute('role','dialog');z.setAttribute('aria-modal','true');z.setAttribute('aria-label','기본 정보');
    z.innerHTML=`<div class="ppl-zoom-p panel"><div class="ppl-zoom-h"><b>기본 정보</b><button type="button" class="memo-x" data-pzoom-x aria-label="닫기">✕</button></div><div class="ppl-zoom-b">${src.innerHTML}</div></div>`;
