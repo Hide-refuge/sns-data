@@ -44,11 +44,11 @@
  const bare=t=>String(t||'').replace(/\([^)]*\)/g,'').replace(/[-^]/g,'').replace(/\d+$/,'').trim();
  function parseDict(text){
   /* 화면 버튼·안내 글자, 글머리표(◆ 등)는 건너뜀 · 발음·활용은 채우지 않음 · 문형【…】은 뜻에서 뺌 */
-  const NOISE=/^(사전 내려받기|목록으로 보기|내용으로 보기|확대하기|축소하기|인쇄하기|내 단어장|내가 살펴본 단어|일러두기|도움말|국립국어원 발음 듣기|발음 듣기)$/;
+  const NOISE=/^(사전 내려받기|목록으로 보기|내용으로 보기|확대하기|축소하기|인쇄하기|내 단어장|내가 살펴본 단어|일러두기|도움말|국립국어원 발음 듣기|발음 듣기|편집 이력|편집 이력 보기|공유하기|오류 신고)$/;
   const lines=String(text||'').split(/\r?\n/).map(l=>l.replace(/\u00a0/g,' ').replace(/^[◆◇•·▪■□○●*-]+\s*/,'').trim()).filter(l=>l&&!/^\[설명/.test(l)&&!NOISE.test(l)&&!/정보를 보완하시려면/.test(l));
   const pat=t=>String(t||'').replace(/^(\s*【[^】]*】)+\s*/,'').trim();
   const out={term:'',no:'',origin:'',pos:'',senses:[],syn:[],ant:[],rel:[]};let cur=null,stop=false;
-  const sense=()=>{cur={def:'',ex:[]};out.senses.push(cur);return cur};
+  let gpos='';const sense=()=>{cur={def:'',ex:[],pos:gpos};out.senses.push(cur);return cur};
   const head=/^([가-힣ㆍ\-\^ ]+?)(\d*)\s*(?:\(([^)]+)\))?\s*$/;
   lines.forEach((l,i)=>{let m;
    if(i===0&&(m=head.exec(l))){out.term=bare(m[1]);out.no=m[2]||'';out.origin=m[3]||'';return}
@@ -57,7 +57,8 @@
    if(/^발음(\s|\[|$)/.test(l)||/^\[[^\]]*\]?$/.test(l)||l===']')return;
    if(/^(활용|관용구|속담|어원|규범 정보|역사 정보|다중 매체)/.test(l)){stop=true;return}
    if(/^(【[^】]*】\s*)+$/.test(l))return;
-   if((m=/^「([가-힣 ]+)」\s*(.*)$/.exec(l))&&POSMAP[m[1]]){out.pos=POSMAP[m[1]];stop=false;cur=null;l=pat(m[2]);if(!l)return}
+   if((m=/^「[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩ]+」\s*(.*)$/.exec(l))){stop=false;cur=null;l=m[1];if(!l)return}
+   if((m=/^「([가-힣 ]+)」\s*(.*)$/.exec(l))&&POSMAP[m[1]]){gpos=POSMAP[m[1]];if(!out.pos)out.pos=gpos;stop=false;cur=null;l=pat(m[2]);if(!l)return}
    if((m=/^「(\d+)」\s*(.*)$/.exec(l))){stop=false;sense();l=pat(m[2]);if(!l)return}
    if(stop)return;
    if(!cur)sense();
@@ -165,7 +166,7 @@
   const dictHtml=()=>`${dictLinks(w.term.trim(),'sheet')}${(w.dictRef||[]).length?`<div class="wdict-ref">${w.dictRef.map((r,i)=>`<span class="memo-tag">📖 ${esc(dictName(r.k))}에서 확인 · ${esc(r.d)}<button type="button" data-x="undict" data-v="${i}" aria-label="확인 표시 지우기">×</button></span>`).join('')}</div>`:'<p class="wdict-tip">사전에서 뜻을 확인한 뒤 붙여 넣으면, 어느 사전에서 확인했는지 자동으로 남습니다.</p>'}`;
   const parsedHtml=()=>{const p=parsed,ex=p.senses.flatMap(x=>x.ex);const got=[p.pos&&'품사',p.senses.length&&'뜻',p.origin&&'한자',w.example&&'예문',p.syn.length&&`비슷한말 ${p.syn.length}`,p.ant.length&&`반대말 ${p.ant.length}`,p.rel.length&&`관련 단어 ${p.rel.length}`,recSet.size&&`분류 추천 ${recSet.size}`].filter(Boolean);
    return `<div class="wparsed"><b>✨ 사전 내용으로 채웠습니다</b><span>${got.join(' · ')||'채울 항목을 찾지 못했습니다. 표제어부터 복사했는지 확인해 주세요.'}</span>
-    ${p.senses.length>1?`<div class="wparsed-g"><em>뜻 고르기 <small>(여러 개 선택 가능)</small></em>${p.senses.map((x,i)=>`<button type="button" data-x="psense" data-v="${i}" class="${pickS.has(i)?'on':''}">「${i+1}」 ${esc(x.def.slice(0,40))}${x.def.length>40?'…':''}</button>`).join('')}</div>`:''}
+    ${p.senses.length>1?`<div class="wparsed-g"><em>뜻 고르기 <small>(여러 개 선택 가능)</small></em>${p.senses.map((x,i)=>`<button type="button" data-x="psense" data-v="${i}" class="${pickS.has(i)?'on':''}">「${i+1}」 ${new Set(p.senses.map(y=>y.pos)).size>1&&x.pos?`<b class="wexn">${esc(x.pos)}</b> `:''}${esc(x.def.slice(0,40))}${x.def.length>40?'…':''}</button>`).join('')}</div>`:''}
     ${(()=>{const multi=pickS.size>1,nums=numS(),list=exAll().filter(x=>pickS.has(x.si));if(!(list.length>1||(multi&&list.length)))return '';
      return `<div class="wparsed-g"><em>예문 고르기${multi?' <small>(뜻마다 하나씩)</small>':''}</em>${list.map(x=>`<button type="button" data-x="pex" data-v="${x.i}" class="${pickE.get(x.si)===x.ei?'on':''}">${multi?`<b class="wexn">[${nums.get(x.si)}]</b> `:''}${esc(x.t.slice(0,46))}${x.t.length>46?'…':''}${x.src?` <i>≪${esc(x.src)}≫</i>`:''}</button>`).join('')}</div>`})()}
     <small>✨ 표시 분류는 뜻을 보고 자동으로 고른 것입니다. 맞지 않으면 × 로 빼 주세요.</small></div>`};
@@ -189,18 +190,18 @@
   const draw=()=>{const sel=w.cats.map(cat).filter(Boolean),hints=[...new Set(sel.flatMap(c=>list(c.hint||'')))].slice(0,16);
    wrap.innerHTML=`<div class="memo-panel plan-panel">
    <div class="memo-top"><button type="button" class="memo-x" data-x="close" aria-label="닫기">✕</button><span class="memo-kind">단어</span><span class="memo-state"></span>${isNew?'':'<button type="button" class="memo-ic danger" data-x="del" aria-label="삭제">🗑</button>'}</div>
-   <div class="wsec-1"><div class="wsec-h"><b>1차 · 수집할 때</b><span>표제어 · 뜻 · 분류 · 예문 · 출처</span></div>
+   <div class="wsec-1"><div class="wsec-h"><b>1차 · 수집할 때</b><span>표제어 · 뜻 · 품사 · 분류 · 예문 · 출처</span></div>
     <input class="memo-title" data-x="term" placeholder="표제어 (기본형)" maxlength="60" value="${esc(w.term)}" autocomplete="off">
     <textarea class="wline wmean" data-x="meaning" placeholder="뜻 요약 · 이 문맥에서의 뜻" maxlength="800" rows="${Math.max(1,String(w.meaning||'').split('\n').length)}">${esc(w.meaning)}</textarea>
     <div class="wdupe-slot">${dupeHtml()}</div>
     <div class="wdict-slot">${dictHtml()}</div>
     <div class="wpaste">${pasteOpen?`<textarea class="wta" data-x-paste rows="5" placeholder="사전 화면에서 단어 부분(표제어부터 예문 · 비슷한말까지)을 복사해 붙여 넣으세요."></textarea><div class="wpaste-a"><button type="button" class="btn primary" data-x="pasteapply">정리해서 채우기</button><button type="button" class="btn" data-x="pasteclose">닫기</button></div>`:`<button type="button" class="wpaste-btn" data-x="pasteopen">📋 사전 내용 붙여넣기 → 자동 채우기</button>`}${parsed?parsedHtml():''}</div>
+    <div class="plan-field"><label>품사</label>${ch('pos',POS,w.pos)}</div>
     ${catField()}
     <div class="plan-field"><label>예문</label><textarea class="wta" data-x="example" rows="2" placeholder="예문 (원문 인용은 따옴표로)">${esc(w.example)}</textarea>
      <div class="wsrc">${ch('src',SRC,w.srcType||'own')}<input class="wline" data-x="srcText" placeholder="${esc(SRC_PH[w.srcType||'own'])}" value="${esc(w.srcText||'')}"></div></div></div>
-   ${sec('s2','2차 · 표현을 비교할 때','소분류 · 품사 · 유의어 · 뉘앙스',`
+   ${sec('s2','2차 · 표현을 비교할 때','소분류 · 한자 · 유의어 · 뉘앙스',`
     <div class="plan-field"><label>소분류</label><input class="wline" data-x="sub" value="${esc(w.sub||'')}" placeholder="예: 그리움">${hints.length?`<div class="plan-chips wsugg">${hints.map(h=>`<button type="button" data-x="subpick" data-v="${esc(h)}">${esc(h)}</button>`).join('')}</div>`:''}</div>
-    <div class="plan-field"><label>품사 <small>(확인한 값만)</small></label>${ch('pos',POS,w.pos)}</div>
     <div class="plan-field"><label>한자 · 원어</label><input class="wline" data-x="origin" value="${esc(w.origin||'')}"></div>
     <div class="plan-field"><label>유의어 <small>(쉼표로 구분)</small></label><input class="wline" data-x="syn" value="${esc((w.syn||[]).join(', '))}"></div>
     <div class="plan-field"><label>반의어</label><div class="wrowin"><input class="wline" data-x="ant" value="${esc((w.ant||[]).join(', '))}"><button type="button" class="btn" data-x="antnone">해당 없음</button></div></div>
@@ -245,7 +246,7 @@
    if(k==='pasteopen'){pasteOpen=true;redraw();setTimeout(()=>wrap.querySelector('[data-x-paste]')?.focus(),30);return}
    if(k==='pasteclose'){pasteOpen=false;redraw();return}
    if(k==='pasteapply'){const t=wrap.querySelector('[data-x-paste]')?.value||'';if(!t.trim()){toast('사전 내용을 붙여 넣어 주세요.');return}applyPaste(t);redraw();toast('사전 내용으로 채웠습니다. 확인 후 등록해 주세요.');return}
-   if(k==='psense'){const i=Number(v);if(pickS.has(i)){if(pickS.size>1){pickS.delete(i);pickE.delete(i)}}else{pickS.add(i);if(parsed.senses[i].ex.length&&!pickE.has(i))pickE.set(i,0)}w.meaning=joinS();joinE();applyRec();redraw();return}
+   if(k==='psense'){const i=Number(v);if(pickS.has(i)){if(pickS.size>1){pickS.delete(i);pickE.delete(i)}}else{pickS.add(i);if(parsed.senses[i].ex.length&&!pickE.has(i))pickE.set(i,0)}w.meaning=joinS();joinE();const fp=parsed.senses[Math.min(...pickS)]?.pos;if(fp)w.pos=fp;applyRec();redraw();return}
    if(k==='pex'){const x=exAll()[Number(v)];if(pickE.get(x.si)===x.ei)pickE.delete(x.si);else pickE.set(x.si,x.ei);joinE();redraw();return}
    if(k==='undict'){w.dictRef=(w.dictRef||[]).filter((_,i)=>i!==Number(v));redraw();return}
    if(k==='src'){w.srcType=v;redraw();return}
