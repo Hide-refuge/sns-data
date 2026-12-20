@@ -2,7 +2,8 @@
    - 간단 서식 편집기(굵게·목록·체크리스트·사진·폰트)
    - 작성한 글을 선택해 '카드 블록'으로 만들기 (이동·색·아이콘·폰트·브레인스토밍으로 보내기·해제·삭제)
    - #단어 → 키워드 자동 인식, 키워드 추천
-   - Brainstorm: 주제별 카드 묶음 */
+   - Brainstorm: 주제별 카드 묶음
+   - mfolder-20261220: 메모 · 브레인스토밍 폴더(따로 · 하위 폴더 1단계 · 이모지 · 색 · 이름 · 순서 · 삭제), 중요도 별점 5단계, 제목 아래 키워드 칸 */
 (()=>{
  if(window.SCRAP_GUEST_MODE)return;
  const R=()=>window.archiveRecords;
@@ -13,6 +14,21 @@
  const WEATHER=[['sun','☀️','맑음'],['partly','⛅','구름 조금'],['cloud','☁️','흐림'],['rain','🌧️','비'],['snow','❄️','눈']];
  const todayStr=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
  const ICONS=['💡','📌','⭐','✅','❗','📝','🎯','📚','💬','🔖','🌱','🧩'];
+ /* ── 폴더 (mfolder-20261220) ── */
+ const FEMO=['📁','📂','💼','📝','💡','📚','🎯','⭐','🌱','🧩','🎨','✈️','🏠','💬','🔖','📌'];
+ const HEXC=/^#[0-9a-f]{6}$/i,FDEF='#5B8DEF';
+ let folders=[];
+ async function loadFolders(){folders=(await R().all('mfolder')).sort((a,b)=>(a.order||0)-(b.order||0)||String(a.name).localeCompare(String(b.name),'ko'));return folders}
+ const fOf=id=>folders.find(f=>f.id===id);
+ const fRoots=sc=>folders.filter(f=>f.scope===sc&&!f.parent);
+ const fKids=id=>folders.filter(f=>f.parent===id);
+ const fColor=f=>HEXC.test(f?.color||'')?f.color:FDEF;
+ const fLabel=f=>f?`${f.emoji||'📁'} ${f.name}`:'';
+ const fPath=f=>{if(!f)return '';const p=f.parent&&fOf(f.parent);return p?`${fLabel(p)} › ${fLabel(f)}`:fLabel(f)};
+ const inFolder=(r,id)=>id===''?true:id==='__none'?!(r.folder&&fOf(r.folder)):r.folder===id||fKids(id).some(k=>k.id===r.folder);
+ const stars=n=>n>0?`<i class="memo-stars" aria-label="중요도 ${n}">${'★'.repeat(n)}<s>${'★'.repeat(5-n)}</s></i>`:'';
+ const SORTK='memo-sort';let sortBy=(()=>{try{return localStorage.getItem(SORTK)||'recent'}catch{return 'recent'}})();
+ const sortList=l=>sortBy==='stars'?[...l].sort((a,b)=>(b.stars||0)-(a.stars||0)||String(b.updatedAt).localeCompare(String(a.updatedAt))):l;
  /* ── 폰트 목록 (사이트에 등록된 글꼴) ── */
  let FONTS=[{id:'',name:'기본 글꼴',family:''}];const loaded=new Set();
  fetch('./guest-fonts.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{if(!d?.fonts)return;
@@ -42,22 +58,30 @@
  const fmt=s=>{const d=new Date(s);if(isNaN(d))return '';const t=new Date();return d.toDateString()===t.toDateString()?d.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}):`${d.getMonth()+1}. ${d.getDate()}.`};
  const snippet=r=>esc(String(r.text||'').replace(/\s+/g,' ').slice(0,90));
  const card=r=>`<button type="button" class="memo-card" data-memo-open="${esc(r.id)}" data-color="${esc(r.color||'')}">
-   <span class="memo-card-t">${r.pinned?'<i class="memo-pin" aria-label="고정">📌</i>':''}${r.icon?`<i>${esc(r.icon)}</i>`:''}${esc(r.title||'제목 없음')}</span>
+   ${stars(r.stars||0)}<span class="memo-card-t">${r.pinned?'<i class="memo-pin" aria-label="고정">📌</i>':''}${r.icon?`<i>${esc(r.icon)}</i>`:''}${esc(r.title||'제목 없음')}</span>
    ${r.text?`<span class="memo-card-s">${snippet(r)}</span>`:''}
-   <span class="memo-card-m">${(r.tags||[]).slice(0,4).map(t=>`<em>#${esc(t)}</em>`).join('')}<b>${r.type==='idea'&&r.sourceId?'메모에서 · ':''}${fmt(r.updatedAt)}</b></span></button>`;
- let memoQ='',ideaTopic='';
- async function viewMemo(v){const list=(await R().all('memo')).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
-  const q=memoQ.trim().toLowerCase();const shown=q?list.filter(r=>[r.title,r.text,(r.tags||[]).join(' ')].join(' ').toLowerCase().includes(q)):list;
+   <span class="memo-card-m">${showF&&r.folder&&fOf(r.folder)?`<em class="memo-cf" style="--fc:${fColor(fOf(r.folder))}">${esc(fLabel(fOf(r.folder)))}</em>`:''}${(r.tags||[]).slice(0,4).map(t=>`<em>#${esc(t)}</em>`).join('')}<b>${r.type==='idea'&&r.sourceId?'메모에서 · ':''}${fmt(r.updatedAt)}</b></span></button>`;
+ let memoQ='',ideaTopic='',memoFolder='',ideaFolder='',showF=true;
+ /* 폴더 줄: 전체 · 폴더(하위 포함 개수) · 폴더 없음 · ＋ 폴더 · 관리 / 고른 폴더에 하위 폴더가 있으면 둘째 줄 */
+ function folderBar(sc,list,cur){const cnt=id=>list.filter(r=>inFolder(r,id)).length;const roots=fRoots(sc);
+  const curF=fOf(cur),top=curF?(curF.parent||curF.id):cur;const kids=top&&fOf(top)?fKids(top):[];const none=cnt('__none');
+  const chip=(id,label,n,f)=>`<button type="button" data-mf-go="${sc}:${esc(id)}" class="mf-chip ${cur===id||(!f&&false)?'on':''} ${f&&top===f.id&&cur!==id?'part':''}" ${f?`style="--fc:${fColor(f)}"`:''}>${label}${n!=null?` <span>${n}</span>`:''}</button>`;
+  return `<div class="mf-bar"><div class="mf-row">${chip('','전체',null)}${roots.map(f=>chip(f.id,`${esc(f.emoji||'📁')} ${esc(f.name)}`,cnt(f.id),f)).join('')}${none&&roots.length?chip('__none','폴더 없음',none):''}<button type="button" class="mf-add" data-mf-new="${sc}">＋ 폴더</button>${roots.length?`<button type="button" class="mf-manage" data-mf-manage="${sc}" aria-label="폴더 관리">⚙ 관리</button>`:''}</div>
+   ${kids.length?`<div class="mf-row mf-sub">${chip(top,`${esc(fOf(top).emoji||'📁')} ${esc(fOf(top).name)} 전체`,cnt(top),fOf(top))}${kids.map(f=>chip(f.id,`${esc(f.emoji||'📁')} ${esc(f.name)}`,cnt(f.id),f)).join('')}</div>`:''}</div>`}
+ const sortBar=()=>`<div class="ppl-sort mf-sort" role="group" aria-label="정렬"><button type="button" data-mf-sort="recent" class="${sortBy==='recent'?'on':''}">최근 순</button><button type="button" data-mf-sort="stars" class="${sortBy==='stars'?'on':''}">중요도 순</button></div>`;
+ async function viewMemo(v){await loadFolders();if(memoFolder&&memoFolder!=='__none'&&!fOf(memoFolder))memoFolder='';showF=!memoFolder;const list=(await R().all('memo')).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
+  const q=memoQ.trim().toLowerCase();const inF=list.filter(r=>inFolder(r,memoFolder));const shown=sortList(q?inF.filter(r=>[r.title,r.text,(r.tags||[]).join(' ')].join(' ').toLowerCase().includes(q)):inF);
   const pin=shown.filter(r=>r.pinned),rest=shown.filter(r=>!r.pinned);
-  v.insertAdjacentHTML('beforeend',`<div class="memo-tools"><input id="memoSearch" type="search" placeholder="메모 검색 · 제목 · 내용 · #키워드" value="${esc(memoQ)}" autocomplete="off"><button type="button" class="btn primary" data-memo-new="memo">＋ 새 메모</button></div>
-  <div id="memoListBody">${!list.length?emptyBox('memo'):!shown.length?'<p class="memo-none">찾는 메모가 없습니다.</p>':`${pin.length?`<h4 class="memo-h">📌 고정</h4><div class="memo-grid">${pin.map(card).join('')}</div>`:''}${rest.length?`<h4 class="memo-h">${pin.length?'최근':'전체 메모'} <span>${rest.length}</span></h4><div class="memo-grid">${rest.map(card).join('')}</div>`:''}`}</div>`);
+  v.insertAdjacentHTML('beforeend',`<div class="memo-tools"><input id="memoSearch" type="search" placeholder="메모 검색 · 제목 · 내용 · #키워드" value="${esc(memoQ)}" autocomplete="off"><button type="button" class="btn primary" data-memo-new="memo">＋ 새 메모</button></div>${folderBar('memo',list,memoFolder)}${list.length?sortBar():''}
+  <div id="memoListBody">${!list.length?emptyBox('memo'):!shown.length?`<p class="memo-none">${q?'찾는 메모가 없습니다.':'이 폴더에 메모가 없습니다.'}</p>`:`${pin.length?`<h4 class="memo-h">📌 고정</h4><div class="memo-grid">${pin.map(card).join('')}</div>`:''}${rest.length?`<h4 class="memo-h">${pin.length?'최근':'전체 메모'} <span>${rest.length}</span></h4><div class="memo-grid">${rest.map(card).join('')}</div>`:''}`}</div>`);
   const s=document.getElementById('memoSearch');s.addEventListener('input',()=>{memoQ=s.value;clearTimeout(s._t);s._t=setTimeout(()=>window.archiveShow?.('records','memo'),250)});if(memoQ){s.focus();s.setSelectionRange(s.value.length,s.value.length)}}
- async function viewIdea(v){const list=(await R().all('idea')).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
+ async function viewIdea(v){await loadFolders();if(ideaFolder&&ideaFolder!=='__none'&&!fOf(ideaFolder))ideaFolder='';showF=!ideaFolder;
+  const all=(await R().all('idea')).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));const list=sortList(all.filter(r=>inFolder(r,ideaFolder)));
   const topics=[...new Set(list.map(r=>r.topic||'미분류'))].sort((a,b)=>a==='미분류'?1:b==='미분류'?-1:a.localeCompare(b,'ko'));
   if(ideaTopic&&!topics.includes(ideaTopic))ideaTopic='';
   const groups=(ideaTopic?[ideaTopic]:topics).map(t=>[t,list.filter(r=>(r.topic||'미분류')===t)]);
-  v.insertAdjacentHTML('beforeend',`<div class="memo-tools"><div class="idea-topics">${['',...topics].map(t=>`<button type="button" data-idea-topic="${esc(t)}" class="${t===ideaTopic?'on':''}">${t?esc(t):'전체'}${t?` <span>${list.filter(r=>(r.topic||'미분류')===t).length}</span>`:''}</button>`).join('')}</div><button type="button" class="btn primary" data-memo-new="idea">＋ 아이디어</button></div>
-  ${!list.length?emptyBox('idea'):groups.map(([t,rs])=>`<section class="idea-group"><h4 class="memo-h">${esc(t)} <span>${rs.length}</span></h4><div class="memo-grid">${rs.map(card).join('')}</div></section>`).join('')}`)}
+  v.insertAdjacentHTML('beforeend',`${folderBar('idea',all,ideaFolder)}<div class="memo-tools"><div class="idea-topics">${['',...topics].map(t=>`<button type="button" data-idea-topic="${esc(t)}" class="${t===ideaTopic?'on':''}">${t?esc(t):'전체'}${t?` <span>${list.filter(r=>(r.topic||'미분류')===t).length}</span>`:''}</button>`).join('')}</div><button type="button" class="btn primary" data-memo-new="idea">＋ 아이디어</button></div>
+  ${all.length?sortBar():''}${!all.length?emptyBox('idea'):!list.length?'<p class="memo-none">이 폴더에 아이디어가 없습니다.</p>':groups.map(([t,rs])=>`<section class="idea-group"><h4 class="memo-h">${esc(t)} <span>${rs.length}</span></h4><div class="memo-grid">${rs.map(card).join('')}</div></section>`).join('')}`)}
  const emptyBox=k=>`<div class="panel area-empty"><b>${k==='memo'?'아직 메모가 없습니다':'아직 아이디어가 없습니다'}</b><p>${k==='memo'?'＋ 버튼으로 바로 적어 보세요. 글 일부를 선택해 카드 블록으로 만들 수도 있습니다.':'메모 속 카드 블록을 보내거나 ＋ 아이디어로 직접 추가하세요. 주제별로 모아 보여 줍니다.'}</p></div>`;
  document.addEventListener('click',e=>{const t=e.target.closest('[data-idea-topic]');if(t){ideaTopic=t.dataset.ideaTopic;window.archiveShow?.('records','idea')}});
  /* ── 편집기 ── */
@@ -76,6 +100,10 @@
    <div class="memo-pop memo-colors" hidden>${COLORS.map(([k,c])=>`<button type="button" data-m="setcolor" data-v="${k}" style="background:${c}" aria-label="${k}"></button>`).join('')}<button type="button" data-m="setcolor" data-v="" aria-label="색 없음">∅</button></div>
    <input class="memo-title" placeholder="제목" maxlength="120" value="${esc(cur?.title||'')}">
    ${type==='diary'?`<div class="diary-row"><input type="date" class="diary-date" value="${esc(dv.date||todayStr())}" aria-label="일기 날짜"><div class="diary-pick" data-pick="mood" role="radiogroup" aria-label="기분">${MOODS.map((m,i)=>`<button type="button" data-m="mood" data-v="${i+1}" class="${Number(dv.mood)===i+1?'on':''}" aria-label="${m[1]}">${m[0]}</button>`).join('')}</div><div class="diary-pick" data-pick="weather" role="radiogroup" aria-label="날씨">${WEATHER.map(([k,e,n])=>`<button type="button" data-m="weather" data-v="${k}" class="${dv.weather===k?'on':''}" aria-label="${n}">${e}</button>`).join('')}</div></div>`:''}
+   ${type==='diary'?'':`<div class="memo-meta">
+    <div class="memo-mrow"><label>폴더</label><select class="memo-folder" aria-label="폴더"></select></div>
+    <div class="memo-mrow"><label>중요도</label><div class="memo-starpick" role="radiogroup" aria-label="중요도">${[1,2,3,4,5].map(n=>`<button type="button" data-m="star" data-v="${n}" class="${(cur?.stars||0)>=n?'on':''}" aria-label="별 ${n}개">★</button>`).join('')}<span class="memo-starn">${cur?.stars?cur.stars+' / 5':'선택 안 함'}</span></div></div>
+    <div class="memo-mrow memo-kwrow"><label>키워드</label><div class="memo-kwbox"><div class="memo-tags"></div><input class="memo-kwin" placeholder="키워드 적고 Enter" maxlength="30" autocomplete="off" enterkeyhint="done"></div></div></div>`}
    <div class="memo-topic-row" ${type==='idea'?'':'hidden'}><label>주제</label><input class="memo-topic" list="memoTopicList" placeholder="예: 사이트 개편, 여행" value="${esc(cur?.topic||'')}"><datalist id="memoTopicList"></datalist></div>
    <div class="memo-tb" role="toolbar" aria-label="서식">
     <button type="button" data-m="bold" title="굵게"><b>B</b></button>
@@ -86,7 +114,7 @@
     <button type="button" class="memo-blockify" data-m="blockify" title="선택한 글을 카드 블록으로">▣ 블록으로</button>
     <input type="file" accept="image/*" class="memo-file" hidden></div>
    <div class="memo-body" contenteditable="true" spellcheck="false" data-placeholder="여기에 자유롭게 적어 보세요. 글을 선택한 뒤 「▣ 블록으로」를 누르면 카드 블록이 됩니다. #키워드 를 쓰면 자동으로 키워드가 됩니다.">${clean(cur?.html||'')}</div>
-   <div class="memo-kw"><div class="memo-tags"></div><button type="button" class="memo-suggest" data-m="suggest"># 키워드 추천</button><div class="memo-sugs"></div></div>
+   <div class="memo-kw">${type==='diary'?'<div class="memo-tags"></div>':''}<button type="button" class="memo-suggest" data-m="suggest"># 키워드 추천</button><div class="memo-sugs"></div></div>
    <div class="memo-btb" hidden>
     <button type="button" data-b="up" title="위로">↑</button><button type="button" data-b="down" title="아래로">↓</button>
     <button type="button" data-b="color" title="색">🎨</button><button type="button" data-b="icon" title="아이콘">😀</button>
@@ -98,6 +126,7 @@
   </div>`;
   document.body.append(sheet);document.body.classList.add('memo-open');
   const body=q('.memo-body');applyFont();body.querySelectorAll('.mblk').forEach(decorate);refreshTags();
+  if(type!=='diary'){const pf=cur?cur.folder:(dv.folder!=null?dv.folder:(type==='idea'?ideaFolder:memoFolder));loadFolders().then(()=>fillFolders(type,pf&&pf!=='__none'?pf:''))}
   R().all('idea').then(l=>{q('#memoTopicList').innerHTML=[...new Set(l.map(r=>r.topic).filter(Boolean))].map(t=>`<option value="${esc(t)}">`).join('')});
   if(!cur)setTimeout(()=>q('.memo-title').focus(),50);
   wire()}
@@ -130,14 +159,19 @@
   const tags=[...new Set([...hashTags(text),...suggest(text,[]).slice(0,3)])].slice(0,6);
   const idea={id:b.dataset.sent||uidM(),type:'idea',title,html,text,tags,topic:q('.memo-title').value.trim()||'미분류',color:b.dataset.color||'',icon:b.dataset.icon||'',font:b.dataset.font||'',sourceId:cur.id};
   await R().put(idea);b.dataset.sent=idea.id;decorate(b);changed();flash('Brainstorm에 카드로 보냈습니다. (주제: '+idea.topic+')')}
+ function fillFolders(type,sel){const s=q('.memo-folder');if(!s)return;const sc=type==='idea'?'idea':'memo';const opts=[['','폴더 없음']];
+  fRoots(sc).forEach(f=>{opts.push([f.id,fLabel(f)]);fKids(f.id).forEach(k=>opts.push([k.id,'　└ '+fLabel(k)]))});
+  if(sel&&!opts.some(o=>o[0]===sel))sel='';s.innerHTML=opts.map(([id,n])=>`<option value="${esc(id)}" ${id===sel?'selected':''}>${esc(n)}</option>`).join('')}
+ const curStars=()=>{const p=q('.memo-starpick');if(!p)return 0;const on=[...p.querySelectorAll('[data-m="star"].on')];return on.length?Number(on.pop().dataset.v):0};
  function flash(t){const s=q('.memo-state');s.textContent=t;s.classList.add('note');clearTimeout(s._t);s._t=setTimeout(()=>{s.classList.remove('note');s.textContent=dirty?'저장 중…':'저장됨'},2600)}
  function refreshTags(){const text=textOf(q('.memo-body').innerHTML);const hs=hashTags(text);const all=[...new Set([...hs,...manualTags])];
-  q('.memo-tags').innerHTML=all.map(t=>`<span class="memo-tag ${hs.includes(t)?'hash':''}">#${esc(t)}${hs.includes(t)?'':`<button type="button" data-m="untag" data-v="${esc(t)}" aria-label="키워드 삭제">×</button>`}</span>`).join('')||'<span class="memo-tag-hint">#단어 를 쓰면 키워드가 됩니다</span>';return all}
+  q('.memo-tags').innerHTML=all.map(t=>`<span class="memo-tag ${hs.includes(t)?'hash':''}">#${esc(t)}${hs.includes(t)?'':`<button type="button" data-m="untag" data-v="${esc(t)}" aria-label="키워드 삭제">×</button>`}</span>`).join('')||(q('.memo-kwin')?'':'<span class="memo-tag-hint">#단어 를 쓰면 키워드가 됩니다</span>');return all}
  function changed(){dirty=true;q('.memo-state').textContent='저장 중…';refreshTags();clearTimeout(saveT);saveT=setTimeout(save,600)}
  async function save(){clearTimeout(saveT);if(!sheet)return;const body=q('.memo-body');const html=clean(body.innerHTML),text=textOf(html),title=q('.memo-title').value.trim();
   if(!cur&&!title&&!text&&!body.querySelector('img')){dirty=false;return}
   const tags=[...new Set([...hashTags(text),...manualTags])];
   const rec={...(cur||{id:uidM()}),type:curType(),title,html,text,tags,manualTags,font:q('[data-m="font"]').value,topic:curType()==='idea'?(q('.memo-topic').value.trim()||'미분류'):(cur?.topic||'')};
+  if(rec.type!=='diary'&&q('.memo-folder')){rec.folder=q('.memo-folder').value||'';rec.stars=curStars()}
   if(rec.type==='diary'){rec.date=q('.diary-date').value||todayStr();rec.mood=Number(q('[data-m="mood"].on')?.dataset.v)||0;rec.weather=q('[data-m="weather"].on')?.dataset.v||''}
   cur=await R().put(rec);dirty=false;if(!q('.memo-state').classList.contains('note'))q('.memo-state').textContent='저장됨'}
  async function ensureSaved(){if(!cur||dirty){if(!q('.memo-title').value.trim())q('.memo-title').value=textOf(q('.memo-body').innerHTML).split('\n')[0].slice(0,40)||'새 메모';await save()}}
@@ -150,7 +184,8 @@
    if(m){const k=m.dataset.m;
     if(k==='close')return close();
     if(k==='mood'||k==='weather'){const was=m.classList.contains('on');m.parentElement.querySelectorAll('.on').forEach(x=>x.classList.remove('on'));if(!was)m.classList.add('on');changed();return}
-    if(k==='type'){q('.memo-type .on')?.classList.remove('on');m.classList.add('on');q('.memo-topic-row').hidden=m.dataset.v!=='idea';changed();return}
+    if(k==='type'){q('.memo-type .on')?.classList.remove('on');m.classList.add('on');q('.memo-topic-row').hidden=m.dataset.v!=='idea';fillFolders(m.dataset.v,'');changed();return}
+    if(k==='star'){const n=Number(m.dataset.v),now=curStars(),v2=now===n?0:n;q('.memo-starpick').querySelectorAll('[data-m="star"]').forEach(b=>b.classList.toggle('on',Number(b.dataset.v)<=v2));q('.memo-starn').textContent=v2?v2+' / 5':'선택 안 함';changed();return}
     if(k==='pin'){await ensureSaved();cur.pinned=!cur.pinned;m.classList.toggle('on',cur.pinned);cur=await R().put(cur);flash(cur.pinned?'목록 위에 고정했습니다.':'고정을 풀었습니다.');return}
     if(k==='color'){const p=q('.memo-colors');p.hidden=!p.hidden;return}
     if(k==='setcolor'){await ensureSaved();cur.color=m.dataset.v;cur=await R().put(cur);q('.memo-colors').hidden=true;q('.memo-panel').dataset.color=cur.color;return}
@@ -181,16 +216,74 @@
   sheet.addEventListener('change',e=>{if(e.target.matches('[data-m="font"]')){applyFont();changed()}
    if(e.target.matches('[data-b="font"]')&&activeB){activeB.dataset.font=e.target.value;decorate(activeB);changed()}
    if(e.target.matches('.memo-file')){insertImage(e.target.files[0]);e.target.value=''}});
-  body.addEventListener('input',changed);q('.memo-title').addEventListener('input',changed);q('.diary-date')?.addEventListener('change',changed);q('.memo-topic').addEventListener('input',changed);
+  body.addEventListener('input',changed);q('.memo-title').addEventListener('input',changed);q('.memo-folder')?.addEventListener('change',changed);
+  const kwi=q('.memo-kwin');if(kwi){const add=()=>{const ws=kwi.value.split(/[,，#\s]+/).map(x=>x.trim()).filter(Boolean);if(!ws.length)return false;ws.forEach(w=>{if(!manualTags.some(t=>t.toLowerCase()===w.toLowerCase()))manualTags.push(w.slice(0,30))});kwi.value='';changed();return true};
+   kwi.addEventListener('keydown',e=>{if(e.isComposing)return;if(e.key==='Enter'||e.key===','){if(kwi.value.trim()){e.preventDefault();e.stopPropagation();add()}else if(e.key==='Enter')e.preventDefault()}else if(e.key==='Backspace'&&!kwi.value&&manualTags.length){manualTags.pop();changed()}});
+   kwi.addEventListener('input',()=>{if(/[,，]$/.test(kwi.value))add()});kwi.addEventListener('blur',add)}q('.diary-date')?.addEventListener('change',changed);q('.memo-topic').addEventListener('input',changed);
   const pick=()=>{if(!sheet)return;const sel=getSelection(),n=sel.anchorNode;
    q('.memo-blockify').classList.toggle('ready',!!n&&!sel.isCollapsed&&body.contains(n));
    if(!n||!body.contains(n))return; /* 도구 막대를 누른 경우 등: 선택한 블록 유지 */
    const b=(n.nodeType===1?n:n.parentElement)?.closest?.('.mblk');focusBlock(b&&body.contains(b)?b:null)};
   document.addEventListener('selectionchange',pick);body.addEventListener('click',e=>{const b=e.target.closest('.mblk');if(b)focusBlock(b)});
   sheet.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
+ /* ── 폴더 만들기 · 고치기 · 관리 (mfolder-20261220) ── */
+ const SCN=sc=>sc==='idea'?'브레인스토밍':'메모';
+ function fsheet(html){const w=document.createElement('div');w.className='memo-sheet plan-sheet mf-sheet';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');
+  w.innerHTML=`<div class="memo-panel plan-panel">${html}</div>`;document.body.append(w);document.body.classList.add('memo-open');
+  const close=()=>{w.remove();if(!document.querySelector('.memo-sheet'))document.body.classList.remove('memo-open')};
+  w.addEventListener('click',e=>{if(e.target===w||e.target.closest('[data-mf-x]'))close()});w.addEventListener('keydown',e=>{if(e.key==='Escape')close()});return [w,close]}
+ async function folderSheet(sc,f,preParent=''){await loadFolders();const isNew=!f;const kids=f?fKids(f.id):[];
+  const cur0={name:f?.name||'',emoji:f?.emoji||'📁',color:fColor(f),parent:f?(f.parent||''):(preParent||'')};
+  const parents=fRoots(sc).filter(x=>!f||x.id!==f.id);
+  const [w,close]=fsheet(`<div class="memo-top"><button type="button" class="memo-x" data-mf-x aria-label="닫기">✕</button><span class="memo-kind">${SCN(sc)} 폴더 ${isNew?'만들기':'고치기'}</span><span class="memo-state"></span></div>
+   <div class="mf-prev" style="--fc:${cur0.color}"><span data-mfp-e>${esc(cur0.emoji)}</span><b data-mfp-n>${esc(cur0.name||'새 폴더')}</b></div>
+   <div class="plan-field"><label>폴더 이름</label><input class="wline" data-mf-name maxlength="30" value="${esc(cur0.name)}" placeholder="예: 업무, 소설 아이디어" autocomplete="off"></div>
+   <div class="plan-field"><label>위치</label>${kids.length?`<p class="pday-none">하위 폴더가 ${kids.length}개 있어 맨 위 폴더로만 둘 수 있습니다.</p>`:`<div class="plan-chips">${[['','맨 위 폴더'],...parents.map(x=>[x.id,fLabel(x)+' 안에'])].map(([id,n])=>`<button type="button" data-mf-par="${esc(id)}" class="${cur0.parent===id?'on':''}">${esc(n)}</button>`).join('')}</div>`}</div>
+   <div class="field plan-field mf-emo"><label>폴더 아이콘 (이모지 선택)</label><div class="folder-emoji-options">${FEMO.map(e=>`<button type="button" class="btn ${e===cur0.emoji?'selected':''}" data-emoji="${e}">${e}</button>`).join('')}</div><input type="hidden" name="icon" value="${esc(cur0.emoji)}"></div>
+   <div class="plan-field"><label>폴더 색 (색상표 또는 HEX 코드)</label><div class="folder-color-picker"><input type="color" data-mf-cpick value="${esc(cur0.color.toLowerCase())}" aria-label="색상표에서 고르기"><input type="text" data-mf-ctext maxlength="7" value="${esc(cur0.color.toUpperCase())}" placeholder="#000000" aria-label="HEX 색상 코드" autocomplete="off"></div></div>
+   <div class="plan-actions">${isNew?'':'<button type="button" class="btn mf-del" data-mf-del>폴더 삭제</button>'}<button type="button" class="btn primary" data-mf-save>${isNew?'만들기':'저장'}</button></div>`);
+  const qq=x=>w.querySelector(x);let parent=cur0.parent,color=cur0.color;
+  const prev=()=>{qq('.mf-prev').style.setProperty('--fc',color);qq('[data-mfp-n]').textContent=qq('[data-mf-name]').value.trim()||'새 폴더';qq('[data-mfp-e]').textContent=qq('input[name="icon"]').value||'📁'};
+  qq('[data-mf-name]').addEventListener('input',prev);
+  new MutationObserver(prev).observe(qq('.mf-emo'),{subtree:true,childList:true,characterData:true,attributes:true});
+  const pick=qq('[data-mf-cpick]'),txt=qq('[data-mf-ctext]');
+  pick.addEventListener('input',()=>{color=pick.value.toUpperCase();txt.value=color;prev()});
+  txt.addEventListener('input',()=>{let t=txt.value.trim();if(t&&t[0]!=='#')t='#'+t;if(HEXC.test(t)){color=t.toUpperCase();pick.value=color.toLowerCase();prev()}});
+  w.addEventListener('click',async e=>{const b=e.target.closest('[data-mf-par],[data-mf-save],[data-mf-del],[data-emoji]');if(!b)return;
+   if(b.dataset.emoji&&b.closest('.folder-emoji-options')){qq('input[name="icon"]').value=b.dataset.emoji;const se=w.querySelector('.cbh-emoji-selected');if(se)se.textContent=b.dataset.emoji;w.querySelectorAll('.folder-emoji-options [data-emoji]').forEach(x=>x.classList.toggle('selected',x===b));prev();return}
+   if(b.hasAttribute('data-mf-par')){parent=b.dataset.mfPar;w.querySelectorAll('[data-mf-par]').forEach(x=>x.classList.toggle('on',x===b));return}
+   if(b.hasAttribute('data-mf-save')){const name=qq('[data-mf-name]').value.trim();if(!name){qq('.memo-state').textContent='폴더 이름을 적어 주세요.';qq('[data-mf-name]').focus();return}
+    const emoji=qq('input[name="icon"]').value||'📁';const sib=folders.filter(x=>x.scope===sc&&(x.parent||'')===parent&&(!f||x.id!==f.id));
+    const rec={...(f||{id:uidM(),type:'mfolder',scope:sc}),name,title:name,emoji,color,parent,order:f&&(f.parent||'')===parent?f.order:(sib.reduce((m,x)=>Math.max(m,x.order||0),0)+1)};
+    await R().put(rec);close();if(isNew){if(sc==='idea'){ideaFolder=rec.id;ideaTopic=''}else memoFolder=rec.id}window.archiveRefresh?.();document.dispatchEvent(new CustomEvent('mf-changed'));return}
+   if(b.hasAttribute('data-mf-del')){const ids=[f.id,...kids.map(k=>k.id)];const recs=(await R().all(sc)).filter(r=>ids.includes(r.folder));
+    if(!confirm(`'${f.name}' 폴더를 지울까요?${kids.length?`\n하위 폴더 ${kids.length}개도 함께 지워집니다.`:''}${recs.length?`\n안의 ${SCN(sc)} ${recs.length}개는 '폴더 없음'으로 옮겨집니다. (${SCN(sc)}는 지워지지 않습니다)`:''}`))return;
+    for(const r of recs){r.folder='';await R().put(r)}for(const id of ids)await R().remove(id);
+    if(ids.includes(sc==='idea'?ideaFolder:memoFolder)){if(sc==='idea')ideaFolder='';else memoFolder=''}
+    close();window.archiveRefresh?.();document.dispatchEvent(new CustomEvent('mf-changed'));return}});
+  setTimeout(()=>qq('[data-mf-name]')?.focus(),40)}
+ async function manageSheet(sc){await loadFolders();
+  const row=(f,sub)=>{const sibs=folders.filter(x=>x.scope===sc&&(x.parent||'')===(f.parent||''));const i=sibs.indexOf(f);
+   return `<div class="mf-mrow ${sub?'sub':''}" style="--fc:${fColor(f)}"><span class="mf-mname">${sub?'└ ':''}${esc(f.emoji||'📁')} ${esc(f.name)}</span><span class="mf-mact"><button type="button" data-mf-mv="${esc(f.id)}" data-d="-1" ${i<=0?'disabled':''} aria-label="위로">↑</button><button type="button" data-mf-mv="${esc(f.id)}" data-d="1" ${i>=sibs.length-1?'disabled':''} aria-label="아래로">↓</button><button type="button" data-mf-edit="${esc(f.id)}">고치기</button>${sub?'':`<button type="button" data-mf-sub="${esc(f.id)}">＋ 하위</button>`}</span></div>`};
+  const body=()=>fRoots(sc).map(f=>row(f,false)+fKids(f.id).map(k=>row(k,true)).join('')).join('')||'<p class="pday-none">아직 폴더가 없습니다.</p>';
+  const [w,close]=fsheet(`<div class="memo-top"><button type="button" class="memo-x" data-mf-x aria-label="닫기">✕</button><span class="memo-kind">${SCN(sc)} 폴더 관리</span><span class="memo-state"></span></div>
+   <div class="mf-mlist">${body()}</div><div class="plan-actions"><button type="button" class="btn primary" data-mf-new2>＋ 새 폴더</button></div>`);
+  const redraw=async()=>{await loadFolders();w.querySelector('.mf-mlist').innerHTML=body()};
+  document.addEventListener('mf-changed',redraw);const obs=new MutationObserver(()=>{if(!w.isConnected){document.removeEventListener('mf-changed',redraw);obs.disconnect()}});obs.observe(document.body,{childList:true});
+  w.addEventListener('click',async e=>{const b=e.target.closest('[data-mf-mv],[data-mf-edit],[data-mf-sub],[data-mf-new2]');if(!b)return;
+   if(b.dataset.mfMv){const f=fOf(b.dataset.mfMv);const sibs=folders.filter(x=>x.scope===sc&&(x.parent||'')===(f.parent||''));const i=sibs.indexOf(f),j=i+Number(b.dataset.d);if(j<0||j>=sibs.length)return;
+    [sibs[i],sibs[j]]=[sibs[j],sibs[i]];for(let k=0;k<sibs.length;k++){if(sibs[k].order!==k+1){sibs[k].order=k+1;await R().put(sibs[k])}}await redraw();window.archiveRefresh?.();return}
+   if(b.dataset.mfEdit){folderSheet(sc,fOf(b.dataset.mfEdit));return}
+   if(b.dataset.mfSub){folderSheet(sc,null,b.dataset.mfSub);return}
+   if(b.hasAttribute('data-mf-new2')){folderSheet(sc,null);return}})}
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-mf-go],[data-mf-new],[data-mf-manage],[data-mf-sort]');if(!b||b.closest('.memo-sheet'))return;e.preventDefault();
+  if(b.dataset.mfGo!=null){const [sc,id]=[b.dataset.mfGo.slice(0,b.dataset.mfGo.indexOf(':')),b.dataset.mfGo.slice(b.dataset.mfGo.indexOf(':')+1)];if(sc==='idea'){ideaFolder=id;ideaTopic=''}else memoFolder=id;window.archiveShow?.('records',sc);return}
+  if(b.dataset.mfNew){folderSheet(b.dataset.mfNew,null);return}
+  if(b.dataset.mfManage){manageSheet(b.dataset.mfManage);return}
+  if(b.dataset.mfSort){sortBy=b.dataset.mfSort;try{localStorage.setItem(SORTK,sortBy)}catch{}window.archiveRefresh?.();return}});
  /* ── 연결: 영역 화면 · ＋ 버튼 · 홈 ── */
  document.addEventListener('click',async e=>{const o=e.target.closest('[data-memo-open]');if(o){e.preventDefault();const list=await R().all();const r=list.find(x=>x.id===o.dataset.memoOpen);if(r){openType=r.type;open(r)}return}
   const n=e.target.closest('[data-memo-new]');if(n){e.preventDefault();openType=n.dataset.memoNew||'memo';open(null)}},true);
  window.archiveViews=Object.assign(window.archiveViews||{},{memo:viewMemo,idea:viewIdea});
- window.archiveMemo={MOODS,WEATHER,todayStr,open,recent:async n=>(await R().all()).filter(r=>r.type==='memo'||r.type==='idea').sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt))).slice(0,n),clean,textOf,hashTags,suggest};
+ window.archiveMemo={MOODS,WEATHER,todayStr,open,folderSheet,manageSheet,loadFolders,recent:async n=>(await R().all()).filter(r=>r.type==='memo'||r.type==='idea').sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt))).slice(0,n),clean,textOf,hashTags,suggest};
 })();
