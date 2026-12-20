@@ -94,3 +94,50 @@ ul.mchk>li[data-done="1"]::before{background:#1E50E6;border-color:#1E50E6;box-sh
  .memo-btb .memo-pop{position:fixed;left:14px;right:14px;bottom:calc(84px + env(safe-area-inset-bottom))}
  .memo-title{font-size:21px}
 }
+/* mfolder-20261220: 메모 · 브레인스토밍 폴더 · 중요도 별점 · 키워드 칸 */
+.mf-bar{margin:0 0 12px;display:flex;flex-direction:column;gap:8px}
+.mf-row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px;align-items:center}
+.mf-row::-webkit-scrollbar{display:none}
+.mf-chip,.mf-add,.mf-manage{flex:0 0 auto;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.62);font:inherit;font-size:14px;color:#33446E;cursor:pointer;white-space:nowrap}
+.mf-chip[style]{border:1.5px solid var(--fc);box-shadow:inset 4px 0 0 var(--fc)}
+.mf-chip span{font-size:12px;opacity:.75}
+.mf-chip.on{background:#1E50E6;color:#fff;border-color:#1E50E6;box-shadow:none}
+.mf-chip[style].on{background:var(--fc);border-color:var(--fc)}
+.mf-chip.part{background:#fff;font-weight:600}
+.mf-add{border:1.5px dashed #9FB4E8;background:#F5F8FF;color:#1E50E6;font-weight:600}
+.mf-manage{color:#5B6B90}
+.mf-sub{padding-left:14px;position:relative}.mf-sub::before{content:'└';position:absolute;left:2px;top:50%;transform:translateY(-50%);color:#9AA6C3}
+.mf-sub .mf-chip{min-height:34px;font-size:13px}
+.mf-sort{margin:0 0 12px}
+.memo-stars{display:block;font-style:normal;font-size:13px;letter-spacing:1px;color:#F2A60C;line-height:1;margin:0 0 4px}
+.memo-stars s{text-decoration:none;color:rgba(22,36,74,.14)}
+.memo-card-m .memo-cf{color:#16244A;background:#fff;border:1px solid var(--fc);box-shadow:inset 3px 0 0 var(--fc)}
+/* 편집기: 폴더 · 중요도 · 키워드 */
+.memo-meta{display:flex;flex-direction:column;gap:8px;padding:2px 0 4px}
+.memo-mrow{display:flex;align-items:center;gap:10px;min-width:0}
+.memo-mrow>label{flex:0 0 52px;font-size:13px;color:#5B6B90;font-weight:600}
+.memo-folder{flex:1;min-width:0;min-height:40px;padding:0 12px;border-radius:12px;border:1px solid #D9E3F4;background:#fff;font:inherit;font-size:14px;color:#16244A}
+.memo-starpick{display:flex;align-items:center;gap:2px}
+.memo-starpick button{width:34px;height:34px;border:0;background:none;font-size:24px;line-height:1;color:#D5DCEA;cursor:pointer;padding:0;transition:transform .12s}
+.memo-starpick button.on{color:#F2A60C}.memo-starpick button:active{transform:scale(1.2)}
+.memo-starn{margin-left:8px;font-size:12.5px;color:#8A97B8}
+.memo-kwbox{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:40px;padding:4px 8px;border-radius:12px;border:1px solid #D9E3F4;background:#fff}
+.memo-kwbox .memo-tags{display:contents}
+.memo-kwbox .memo-kwin{flex:1 1 120px;min-width:100px;border:0!important;outline:0;background:none!important;box-shadow:none!important;padding:0 4px!important;font:inherit;font-size:14px;min-height:30px!important;height:30px;color:#16244A;border-radius:0!important}
+.memo-kwrow{align-items:flex-start}.memo-kwrow>label{padding-top:11px}
+/* 폴더 만들기 · 관리 */
+.mf-prev{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;padding:8px 16px 8px 12px;border-radius:999px;background:#fff;border:1.5px solid var(--fc);box-shadow:inset 5px 0 0 var(--fc);font-size:15px}
+.mf-prev span{font-size:20px}
+.mf-sheet .folder-color-picker{display:flex;gap:10px;align-items:center;max-width:320px}
+.mf-sheet .folder-color-picker input[type=text]{flex:1;min-width:0;text-transform:uppercase}
+.mf-sheet .folder-emoji-options{display:flex;flex-wrap:wrap;gap:5px}
+.mf-sheet .folder-emoji-options button{font-size:22px;min-width:44px}
+.mf-sheet .folder-emoji-options button.selected{background:#edf0ff;border-color:#465cc7}
+.mf-del{color:#C0392B;margin-right:auto}
+.mf-mlist{display:flex;flex-direction:column;gap:6px}
+.mf-mrow{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid #E6ECF6;box-shadow:inset 4px 0 0 var(--fc)}
+.mf-mrow.sub{margin-left:22px}
+.mf-mname{flex:1;min-width:0;font-size:14.5px;color:#16244A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mf-mact{display:flex;gap:4px;flex:0 0 auto}
+.mf-mact button{min-height:32px;padding:0 10px;border-radius:999px;border:1px solid #D9E3F4;background:#F7F9FD;font:inherit;font-size:12.5px;color:#33446E;cursor:pointer}
+.mf-mact button:disabled{opacity:.35;cursor:default}
