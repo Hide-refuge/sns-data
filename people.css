@@ -137,3 +137,11 @@
 .ppl-dn-b em{font-style:normal;font-size:11.5px;color:#8A97B8;margin-left:2px}
 .ppl-dn-t{font-size:14px;line-height:1.55;overflow-wrap:anywhere}
 .ppl-draft-a{display:flex;justify-content:flex-end}
+/* icon-20261220: 인물 아이콘 이미지 */
+img.ppl-ini{object-fit:cover;padding:0;display:block}
+.ppl-ini.mid{flex:0 0 64px;width:64px;height:64px;border-radius:18px;font-size:24px}
+.ppl-ini.big{flex:0 0 56px;width:56px;height:56px;border-radius:16px;font-size:22px}
+.ppl-hd{display:flex;align-items:center;gap:12px;margin:4px 0 2px}.ppl-hd h2{margin:0}
+.ppl-iconrow{display:flex;align-items:center;gap:12px}
+.ppl-iconb{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ppl-iconb .ppl-cap{flex-basis:100%;margin:0}
+.ppl-file{cursor:pointer}

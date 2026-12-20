@@ -18,6 +18,7 @@
  const W=1200,H=820,NW=96;
  const COLORS=['#4F7BFF','#FF7A45','#12A38A','#9B5DE5','#E8A33A','#E2557A','#3A9BD9'];
  const colorOf=s=>{let h=0;for(const c of String(s||''))h=(h*31+c.charCodeAt(0))>>>0;return COLORS[h%COLORS.length]};
+ const pav=p=>p.icon?`<img class="rav rpav" src="${esc(p.icon)}" alt="">`:`<span class="rav rpav">${esc((p.name||'?').trim().slice(0,1))}</span>`;
  const avatar=c=>c.cover?`<img class="rav" src="${esc(c.cover)}" alt="">`:`<span class="rav" style="background:${colorOf(c.name)}">${esc((c.name||'?').trim().slice(0,1))}</span>`;
  const cmpWhen=(a,b)=>String(a.when||'').localeCompare(String(b.when||''),'ko',{numeric:true})||String(a.at||'').localeCompare(String(b.at||''));
  /* ── 데이터 ── */
@@ -81,7 +82,7 @@
     ${links.map(l=>{const p=pos(l.a),q=pos(l.b);const last=[...(l.events||[])].sort(cmpWhen).pop();return `<button type="button" class="rlabel" data-rlink="${esc(l.id)}" style="left:${(p.x+q.x)/2}px;top:${(p.y+q.y)/2}px;--c:${tColor(l.rtype)}">${esc(l.rtype||'관계')}${last&&(last.kw||[])[0]?` · ${esc(last.kw[0])}`:''}${(l.events||[]).length?`<i>${l.events.length}</i>`:''}</button>`}).join('')}
     ${(b.notes||[]).map(n=>`<div class="rnote" data-rnote="${esc(n.id)}" style="left:${n.x}px;top:${n.y}px"><p>${esc(n.text).replace(/\n/g,'<br>')}</p></div>`).join('')}
     ${nodes.map(n=>{const c=ch(n.cid);return `<div class="rnode ${view.linking===c.id?'sel':''}" data-rnode="${esc(c.id)}" style="left:${n.x}px;top:${n.y}px">${avatar(c)}<b>${esc(c.name)}</b>${c.role?`<em>${esc(c.role)}</em>`:''}</div>`}).join('')}
-    ${ppl.map(pn=>`<div class="rpnode" data-rperson="${esc(pn.pid)}" style="left:${pn.x}px;top:${pn.y}px"><span class="rav rpav">${esc((pn.p.name||'?').trim().slice(0,1))}</span><b>${esc(pn.p.name)}</b><em>참고 인물</em></div>`).join('')}
+    ${ppl.map(pn=>`<div class="rpnode" data-rperson="${esc(pn.pid)}" style="left:${pn.x}px;top:${pn.y}px">${pav(pn.p)}<b>${esc(pn.p.name)}</b><em>참고 인물</em></div>`).join('')}
    </div></div>
    <section class="pday-sec"><div class="pday-h"><h4>관계 · 감정선 <span>${links.length}</span></h4></div>
     ${links.length?`<div class="rlist">${links.map(l=>{const A=ch(l.a),B=ch(l.b),arrow={ab:'→',ba:'←',both:'↔',none:'—'}[l.dir||'none'];const ev=[...(l.events||[])].sort(cmpWhen);
@@ -113,7 +114,7 @@
   const wrap=document.createElement('div');wrap.className='memo-sheet plan-sheet';wrap.setAttribute('role','dialog');document.body.append(wrap);document.body.classList.add('memo-open');
   const close=()=>{wrap.remove();document.body.classList.remove('memo-open')};
   wrap.innerHTML=`<div class="memo-panel plan-panel"><div class="memo-top"><button type="button" class="memo-x" data-o="close" aria-label="닫기">✕</button><span class="memo-kind">참고 인물</span><span class="memo-state"></span></div>
-   <div class="ropen"><span class="rav rpav">${esc((p.name||'?').slice(0,1))}</span><div><b>${esc(p.name)}</b>${p.alias?` <em>${esc(p.alias)}</em>`:''}<p>${esc(p.desc||'')}</p></div></div>
+   <div class="ropen">${pav(p)}<div><b>${esc(p.name)}</b>${p.alias?` <em>${esc(p.alias)}</em>`:''}<p>${esc(p.desc||'')}</p></div></div>
    <h4 class="memo-h">이 배치판에서 참고한 캐릭터 <span>${cs.length}</span></h4>${cs.map(c=>`<div class="area-row"><span class="area-row-t">${esc(c.name)}</span><span class="area-row-m">${esc(c.role||'')}</span></div>`).join('')}
    <div class="plan-actions ropen-a"><button type="button" class="btn" data-o="hide">배치판에서 숨기기</button><button type="button" class="btn primary" data-o="page">인물 페이지</button></div></div>`;
   wrap.addEventListener('click',async e=>{const x=e.target.closest('[data-o]');if(!x)return;const k=x.dataset.o;if(k==='close')return close();

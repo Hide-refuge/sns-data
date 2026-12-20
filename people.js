@@ -3,6 +3,7 @@
    - 문서 링크 저장(나무위키 · 위키백과) · 나무위키 문서 내용 붙여넣기 → 목차마다 블록으로 정리(blocks-20261219)
      · 한 번에 전체를 붙여도, 목차 하나씩 붙여도 됨 · 같은 제목 블록은 새 내용으로 바뀜 · '[편집]'·각주 번호는 뺌
      · 내용이 30자(공백 제외)를 넘으면 '[인물명 블록 제목]' 토글로 접어 둠 · 맨 위 프로필 표는 기본 정보로
+   - 아이콘(icon-20261220): 인물 아이콘 이미지 등록 → 목록 · 인물 페이지 · 관계도 · 키워드 페이지의 첫 글자 자리에 표시
    - 연결(link-20261220): 캐릭터 페이지 '＋ 참고 인물' · '이 인물로 캐릭터 만들기'(메모를 종류별로 나눠 새 캐릭터 초안) · 관계도 점선 표시는 rel.js
    - 다듬기(tidy-20261220): 같은 제목 블록 붙일 때 '바꾸기 / 따로 추가' · 블록 순서 바꾸기 · 모두 펼치기/접기 · 목록 정렬(이름 · 최근 수정 · 분야별) · 표 속 소제목 줄 건너뛰기
    - 기본 정보 표 붙여넣기(info-20261219): '항목(탭)내용' 줄 → 왼쪽은 항목, 오른쪽은 내용 칸 · 각주 번호 제외 · 같은 항목은 새 내용으로
@@ -42,7 +43,11 @@
  const roleOf=p=>infoVal(p,/^(직업|직위|포지션|소속)/).split(/[\n·,]/)[0].trim()||p.desc||'';
  const textOf=p=>[p.alias,p.desc,p.summary,(p.info||[]).map(i=>i.k+' '+i.v).join(' '),(p.timeline||[]).map(t=>t.when+' '+t.text).join(' '),(p.notes||[]).map(n=>n.kind+' '+n.text).join(' '),(p.blocks||[]).map(b=>b.title+' '+b.text).join(' '),(p.tags||[]).join(' '),subName(p.sub),fieldName(p.field)].filter(Boolean).join(' ');
  async function save(p){p.title=p.name;p.text=textOf(p);await R().put(p);return p}
- const initial=p=>`<span class="ppl-ini">${esc((p.name||'?').trim().slice(0,1))}</span>`;
+ const initial=(p,cls='')=>p.icon?`<img class="ppl-ini ppl-img ${cls}" src="${esc(p.icon)}" alt="">`:`<span class="ppl-ini ${cls}">${esc((p.name||'?').trim().slice(0,1))}</span>`;
+ /* 아이콘 이미지: 가운데를 정사각형으로 잘라 256px JPEG로 줄여 저장 */
+ function squareIcon(file,size=256){return new Promise((ok,no)=>{if(!/^image\//.test(file?.type||''))return no(Error('이미지 파일만 올릴 수 있습니다.'));const img=new Image(),url=URL.createObjectURL(file);
+  img.onload=()=>{const s=Math.min(img.width,img.height),cv=document.createElement('canvas');cv.width=cv.height=size;const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,size,size);cx.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,size,size);URL.revokeObjectURL(url);ok(cv.toDataURL('image/jpeg',.85))};
+  img.onerror=()=>{URL.revokeObjectURL(url);no(Error('이미지를 읽지 못했습니다.'))};img.src=url})}
  /* ── 나무위키 문서 내용 붙여넣기 정리 ── */
  const KEYS=['본명','이름','출생','사망','국적','본관','시호','묘호','호','자','능묘','묘소','재위','전임','후임','왕조','부모','아버지','어머니','배우자','자녀','형제자매','가족','학력','종교','직업','직위','관직','소속','소속사','소속팀','데뷔','활동 기간','활동','포지션','등번호','신체','신장','체중','혈액형','MBTI','별명','병역','상훈','장르','레이블','경력','고향','거주지','성별','서명','링크','팬덤'];
  const KEYRE=new RegExp('^('+KEYS.map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?:\\s*[\\t:：|]\\s*|\\s+|$)(.*)$');
@@ -147,7 +152,7 @@
   const notes=[...(p.notes||[])].sort((a,b)=>String(a.at).localeCompare(String(b.at)));
   const chars=(p.chars||[]).map(id=>cache.chars.find(c=>c.id===id)).filter(Boolean);
   const auto=p.refs?.length?'<span class="ppl-auto">링크 정리</span>':'';
-  v.innerHTML=`<div class="wpage-h"><div>${p.field?`<span class="wst big">${esc([fieldName(p.field),subName(p.sub)].filter(Boolean).join(' · '))}</span>`:''}<h2 class="wterm">${esc(p.name)}${p.alias?` <small>${esc(p.alias)}</small>`:''}</h2>${p.desc?`<h3>${esc(p.desc)}</h3>`:''}
+  v.innerHTML=`<div class="wpage-h"><div>${p.field?`<span class="wst big">${esc([fieldName(p.field),subName(p.sub)].filter(Boolean).join(' · '))}</span>`:''}<div class="ppl-hd">${initial(p,'big')}<h2 class="wterm">${esc(p.name)}${p.alias?` <small>${esc(p.alias)}</small>`:''}</h2></div>${p.desc?`<h3>${esc(p.desc)}</h3>`:''}
    <div class="ppl-src">${(p.refs||[]).map(r=>`<a class="ppl-chip ${r.k}" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(REFN[r.k]||'링크')}${r.d?' · '+esc(r.d)+' 확인':''} ↗</a>`).join('')}${kwOf(p).map(t=>`<span class="ppl-tag">#${esc(t)}</span>`).join('')}</div></div>
    <div class="wpage-btns"><button type="button" class="btn" data-person-edit="${esc(p.id)}">편집</button><button type="button" class="btn wdel" data-person-del="${esc(p.id)}">삭제</button></div></div>
    <div class="ppl-grid"><div>
@@ -232,6 +237,7 @@
    wrap.innerHTML=`<div class="memo-panel plan-panel">
    <div class="memo-top"><button type="button" class="memo-x" data-x="close" aria-label="닫기">✕</button><span class="memo-kind">실존 인물</span><span class="memo-state"></span>${isNew?'':'<button type="button" class="memo-ic danger wdel-top" data-x="del" aria-label="인물 삭제">🗑 삭제</button>'}</div>
    <div class="wsec-1"><div class="wsec-h"><b>1 · 링크로 가져오기</b><span>나무위키 · 위키백과 주소</span></div>
+    <div class="ppl-iconrow">${initial(p,'mid')}<div class="ppl-iconb"><label class="btn ppl-file">아이콘 이미지<input type="file" accept="image/*" data-x-icon hidden></label>${p.icon?'<button type="button" class="btn" data-x="unicon">지우기</button>':''}<span class="ppl-cap">목록 · 관계도의 첫 글자 자리에 보입니다</span></div></div>
     <input class="memo-title" data-x="name" placeholder="이름" maxlength="60" value="${esc(p.name)}" autocomplete="off">
     <div class="wgrid2"><div class="plan-field"><label>한자 · 영문</label><input class="wline" data-x="alias" value="${esc(p.alias)}" placeholder="예: 李舜臣"></div><div class="plan-field"><label>한 줄 소개</label><input class="wline" data-x="desc" value="${esc(p.desc)}" placeholder="예: 조선 중기의 무신"></div></div>
     <div class="plan-field"><label>문서 링크</label><input class="wline" data-x="url" type="url" inputmode="url" value="${esc(url)}" placeholder="https://namu.wiki/w/…  또는  https://ko.wikipedia.org/wiki/…"></div>
@@ -267,6 +273,7 @@
    if(applyPaste(t)){redraw();toast('목차마다 블록으로 정리했습니다. 확인 후 등록해 주세요.')}},0)});
   const applyInfo=t=>{const r=parseInfo(t);if(!r.length){toast('항목을 알아보지 못했습니다. \'항목(탭)내용\' 형식인지 확인해 주세요.');return false}p.info=mergeInfo(p.info,r);ipasteOpen=false;toast(`기본 정보 ${r.length}개를 넣었습니다.`);return true};
   wrap.addEventListener('paste',e=>{if(!e.target.matches('[data-x-ipaste]'))return;setTimeout(()=>{const t=e.target.value;if(!t.trim())return;keep();if(applyInfo(t))redraw()},0)});
+  wrap.addEventListener('change',async e=>{if(!e.target.matches('[data-x-icon]'))return;const f=e.target.files?.[0];if(!f)return;keep();try{p.icon=await squareIcon(f);redraw();toast('아이콘 이미지를 넣었습니다. 저장하면 반영됩니다.')}catch(err){toast(err.message)}});
   wrap.addEventListener('input',e=>{if(e.target.matches('[data-x="name"]')){const a=wrap.querySelector('[data-x="namu"]');const t=e.target.value.trim();if(a&&refKind(q('url')?.value||'')!=='namu'&&t)a.href=namuUrl(t)}});
   wrap.addEventListener('click',async e=>{const b=e.target.closest('[data-x]');if(!b||!wrap.contains(b))return;const k=b.dataset.x,v=b.dataset.v;
    if(k==='namu')return;
@@ -287,6 +294,7 @@
    if(k==='ipasteopen'){ipasteOpen=true;redraw();setTimeout(()=>wrap.querySelector('[data-x-ipaste]')?.focus(),30);return}
    if(k==='ipasteclose'){ipasteOpen=false;redraw();return}
    if(k==='ipasteapply'){const t=wrap.querySelector('[data-x-ipaste]')?.value||'';if(!t.trim()){toast('표 내용을 붙여 넣어 주세요.');return}if(applyInfo(t))redraw();return}
+   if(k==='unicon'){p.icon='';redraw();return}
    if(k==='blkadd'){p.blocks=[...(p.blocks||[]),{id:uid(),no:'',title:'',text:''}];redraw();const r=[...wrap.querySelectorAll('[data-blk]')].find(x=>!x.querySelector('[data-bt]').value);r?.querySelector('[data-bt]')?.focus();return}
    if(k==='blkdel'){const r=b.closest('[data-blk]');if(r&&(r.querySelector('[data-bx]').value.trim())&&!confirm('이 블록을 삭제할까요?'))return;r?.remove();keep();redraw();return}
    if(k==='tladd'){p.timeline=[...(p.timeline||[]),{id:uid(),when:'',text:''}];redraw();return}
