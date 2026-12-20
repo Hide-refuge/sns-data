@@ -87,3 +87,5 @@
 .rpnode em{font-style:normal;font-size:10px;font-weight:700;color:#7C8DB5}
 .rl-ref{stroke:#9AABD6;stroke-width:2;stroke-dasharray:6 6;fill:none}
 .ropen .rpav{flex:0 0 56px}
+/* icon-20261220 */
+img.rpav{object-fit:cover;padding:0;background:#fff}

@@ -28,6 +28,7 @@
  const subOf=(r,via)=>{if(r.type==='word')return r.meaning||'';if(r.type==='person')return [r.desc,via].filter(Boolean).join(' · ');if(r.type==='character')return [r.role,via].filter(Boolean).join(' · ');return String(r.text||'').replace(/\s+/g,' ').slice(0,60)};
  const openAttr=r=>r.type==='person'?`data-person-open="${esc(r.id)}"`:r.type==='character'?`data-char-open="${esc(r.id)}"`:r.type==='word'?`data-word-open="${esc(r.id)}"`:`data-memo-open="${esc(r.id)}"`;
  const ini=r=>esc(String(titleOf(r)||'?').trim().slice(0,1));
+ const icOf=x=>{const img=x.r.type==='person'?x.r.icon:x.r.type==='character'?x.r.cover:'';return img?`<img class="kw-ic ${x.g} kw-img" src="${esc(img)}" alt="">`:`<span class="kw-ic ${x.g}">${ini(x.r)}</span>`};
  const badge=(r,via)=>r.type==='person'?'인물':r.type==='character'?'캐릭터':r.type==='word'?'단어':via==='브레인스토밍'?'브레인스토밍':'메모';
  /* ── 이동 ── */
  function openKw(t){const st=window.archiveArea;if(!st)return;st.item=t==='*'?'*':norm(t);window.archiveShow?.('kw')}
@@ -40,7 +41,7 @@
   const items=[...e.items.values()];const cnt=g=>items.filter(x=>x.g===g).length;if(ui.filter&&!cnt(ui.filter))ui.filter='';
   const rel=new Map();items.forEach(x=>{for(const [k2,e2] of idx){if(k2!==e.k&&e2.items.has(x.r.id))rel.set(k2,(rel.get(k2)||0)+1)}});
   const relTop=[...rel.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10);
-  const row=x=>`<button type="button" class="panel kw-row" ${openAttr(x.r)}><span class="kw-ic ${x.g}">${ini(x.r)}</span><span class="kw-row-b"><b>${esc(titleOf(x.r))}</b><span>${esc(subOf(x.r,x.via))}</span></span><em>${esc(badge(x.r,x.via))}</em></button>`;
+  const row=x=>`<button type="button" class="panel kw-row" ${openAttr(x.r)}>${icOf(x)}<span class="kw-row-b"><b>${esc(titleOf(x.r))}</b><span>${esc(subOf(x.r,x.via))}</span></span><em>${esc(badge(x.r,x.via))}</em></button>`;
   v.innerHTML=`<div class="wpage-h"><div><span class="wst big">키워드</span><h2 class="wterm">#${esc(e.label)}</h2><h3>기록 ${items.length}개 · ${GROUPS.filter(([g])=>cnt(g)).map(([g,n])=>`${n} ${cnt(g)}`).join(' · ')}</h3></div></div>
    <div class="plan-chips kw-f"><button type="button" data-kwf="" class="${ui.filter?'':'on'}">전체 ${items.length}</button>${GROUPS.filter(([g])=>cnt(g)).map(([g,n])=>`<button type="button" data-kwf="${g}" class="${ui.filter===g?'on':''}">${n} ${cnt(g)}</button>`).join('')}</div>
    ${GROUPS.filter(([g])=>cnt(g)&&(!ui.filter||ui.filter===g)).map(([g,n])=>`<h4 class="memo-h">${n} <span>${cnt(g)}</span></h4>${items.filter(x=>x.g===g).sort((a,b)=>String(b.r.updatedAt||'').localeCompare(String(a.r.updatedAt||''))).map(row).join('')}`).join('')}
