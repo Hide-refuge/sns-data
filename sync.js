@@ -389,6 +389,7 @@ async function reload(){
   if(dirty){const done=await enqueue(uploadPending);if(done)msg('Google Drive 업로드 완료 · '+new Date().toLocaleTimeString('ko-KR'))}
   else{await download();msg('Google Drive 최신 데이터 확인 완료 · '+new Date().toLocaleTimeString('ko-KR'))}
   await window.scrapRefresh?.();await window.scrapFontCloudRefresh?.();syncState();
+  window.scrapDriveCopy?.(clone(snapshot),request); /* drivecopy-20261220: 내 드라이브에 보이는 사본 저장(실패해도 동기화에는 영향 없음) */
  }catch(e){msg('동기화 중단: '+errorText(e));alert('동기화 중단: '+errorText(e)+'\n로컬 변경 사항은 유지됩니다.')}
  finally{busy=false}
 }
@@ -436,7 +437,7 @@ async function importMigration(event){
 }
 function draw(){const root=$('syncControls');if(!root)return;
  if(!cfg.clientId){root.innerHTML='<p class="warning">Google OAuth 클라이언트 ID 설정이 없습니다.</p>';return}
- if(sync.active){root.innerHTML='<div class="actions"><button class="btn" id="syncNow">지금 동기화</button><button class="btn" id="migrateLocal">이 기기 로컬 자료 복사</button><button class="btn" id="importMigration">통합 JSON 복원</button><input type="file" id="migrationFile" accept=".json,application/json" style="display:none"><button class="btn" id="syncLogout">Google 로그아웃</button></div><p class="hint">Drive의 앱 전용 숨김 저장소에 저장합니다. 다른 기기의 수정이 있다면 작업 전 지금 동기화를 누르세요. 기존 Supabase는 삭제하지 않았습니다.</p>';
+ if(sync.active){root.innerHTML='<div class="actions"><button class="btn" id="syncNow">지금 동기화</button><button class="btn" id="migrateLocal">이 기기 로컬 자료 복사</button><button class="btn" id="importMigration">통합 JSON 복원</button><input type="file" id="migrationFile" accept=".json,application/json" style="display:none"><button class="btn" id="syncLogout">Google 로그아웃</button></div><p class="hint">Drive의 앱 전용 숨김 저장소에 저장하고, 동기화할 때마다 내 드라이브 「Curated by Hide 백업」 폴더에 보이는 사본(최근 30일)을 남깁니다. 다른 기기의 수정이 있다면 작업 전 지금 동기화를 누르세요. 기존 Supabase는 삭제하지 않았습니다.</p>';
  $('syncNow').onclick=reload;$('migrateLocal').onclick=migrateLocal;$('importMigration').onclick=()=>$('migrationFile').click();$('migrationFile').onchange=importMigration;$('syncLogout').onclick=()=>{setLoggedOutHere(true);clearSessionToken();token='';sync.active=false;loaded=false;remoteId=null;revision=null;draw();syncState();msg('로그아웃 상태 · 마지막 Drive 사본 표시(있는 경우, 읽기 전용)');window.scrapRefresh?.();window.scrapFontCloudRefresh?.()};
  }else{root.innerHTML='<div class="actions"><button class="btn primary" id="googleLogin">Google 계정으로 로그인</button></div><p class="hint">저장용 Google 계정으로 로그인하세요.<br>최초 로그인 시 Drive 권한을 승인해야 합니다.</p>';
  $('googleLogin').onclick=()=>{
