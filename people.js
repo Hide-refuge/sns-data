@@ -3,6 +3,7 @@
    - 문서 링크 저장(나무위키 · 위키백과) · 나무위키 문서 내용 붙여넣기 → 목차마다 블록으로 정리(blocks-20261219)
      · 한 번에 전체를 붙여도, 목차 하나씩 붙여도 됨 · 같은 제목 블록은 새 내용으로 바뀜 · '[편집]'·각주 번호는 뺌
      · 내용이 30자(공백 제외)를 넘으면 '[인물명 블록 제목]' 토글로 접어 둠 · 맨 위 프로필 표는 기본 정보로
+   - 연결(link-20261220): 캐릭터 페이지 '＋ 참고 인물' · '이 인물로 캐릭터 만들기'(메모를 종류별로 나눠 새 캐릭터 초안) · 관계도 점선 표시는 rel.js
    - 다듬기(tidy-20261220): 같은 제목 블록 붙일 때 '바꾸기 / 따로 추가' · 블록 순서 바꾸기 · 모두 펼치기/접기 · 목록 정렬(이름 · 최근 수정 · 분야별) · 표 속 소제목 줄 건너뛰기
    - 기본 정보 표 붙여넣기(info-20261219): '항목(탭)내용' 줄 → 왼쪽은 항목, 오른쪽은 내용 칸 · 각주 번호 제외 · 같은 항목은 새 내용으로
    - 위키백과 요약 자동 가져오기(위키백과 공개 API, 링크 또는 이름으로)
@@ -169,15 +170,43 @@
     <div class="ppl-acc-b"><div class="ppl-acc-l">분야</div><div class="plan-chips">${FIELDS.map(([k,n])=>`<button type="button" data-pfield-set="${k}" class="${p.field===k?'on':''}">${esc(n)}</button>`).join('')}</div>
     ${p.field?`<div class="ppl-acc-l">${esc(fieldName(p.field))} 하위 분류${subsOf(p.field).length?'':' <small>(아직 없음)</small>'}</div><div class="plan-chips">${subsOf(p.field).length?`<button type="button" data-psub-set="" class="${p.sub?'':'on'}">선택 안 함</button>`:''}${subsOf(p.field).map(c=>`<button type="button" data-psub-set="${esc(c.id)}" class="${p.sub===c.id?'on':''}">${esc(c.name)}</button>`).join('')}<button type="button" class="ppl-subadd" data-psub-new="${esc(p.field)}">＋ 새 하위 분류</button></div>`:'<p class="ppl-cap">분야를 고르면 하위 분류가 나타납니다.</p>'}
     </div></details></section>
-   <section class="pday-sec"><div class="pday-h"><h4>참고한 캐릭터 <span>${chars.length}</span></h4><button type="button" class="btn" data-pchar-pick="${esc(p.id)}">＋ 캐릭터 연결</button></div>
+   <section class="pday-sec"><div class="pday-h"><h4>참고한 캐릭터 <span>${chars.length}</span></h4><span class="ppl-hbtns"><button type="button" class="btn" data-pdraft="${esc(p.id)}">✨ 이 인물로 캐릭터 만들기</button><button type="button" class="btn" data-pchar-pick="${esc(p.id)}">＋ 캐릭터 연결</button></span></div>
     ${chars.map(c=>`<span class="ppl-cl"><button type="button" class="panel ppl-card" data-char-open="${esc(c.id)}"><span class="ppl-ini">${esc((c.name||'?').slice(0,1))}</span><span class="ppl-cb"><b>${esc(c.name)}</b><span>${esc(c.intro||c.role||'')}</span></span></button><button type="button" class="cwc-x" data-pchar-un="${esc(c.id)}" aria-label="연결 해제">×</button></span>`).join('')||'<p class="pday-none">이 인물을 참고한 캐릭터를 연결하면 캐릭터 페이지에도 \'참고 인물\'로 보입니다.</p>'}
     <div id="pcharPick"></div></section>
    </div></div>`;
   const tin=v.querySelector('#ptlText');tin?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();v.querySelector('[data-ptl-add]')?.click()}})}
  /* 캐릭터 페이지에 '참고 인물' 붙이기 */
- function charRefs(v,cid){const ps=cache.people.filter(p=>(p.chars||[]).includes(cid));if(!ps.length)return;
-  const html=`<section class="pday-sec ppl-charref"><div class="pday-h"><h4>참고 인물 <span>${ps.length}</span></h4></div><div class="ppl-refs">${ps.map(p=>`<button type="button" class="memo-tag" data-person-open="${esc(p.id)}">${esc(p.name)}${roleOf(p)?' · '+esc(roleOf(p)):''}</button>`).join('')}</div></section>`;
-  const head=v.querySelector('.chead');if(head)head.insertAdjacentHTML('afterend',html);else v.insertAdjacentHTML('afterbegin',html)}
+ function charRefs(v,cid){if(!v.querySelector('.chead'))return;const ps=cache.people.filter(p=>(p.chars||[]).includes(cid));
+  const html=`<section class="pday-sec ppl-charref"><div class="pday-h"><h4>참고 인물 <span>${ps.length}</span></h4><button type="button" class="btn" data-pref-pick="${esc(cid)}">＋ 참고 인물</button></div>
+   <div class="ppl-refs">${ps.map(p=>`<span class="ppl-refc"><button type="button" class="memo-tag" data-person-open="${esc(p.id)}">👤 ${esc(p.name)}${roleOf(p)?' · '+esc(roleOf(p)):''}</button><button type="button" class="cwc-x" data-pref-un="${esc(p.id)}" data-cid="${esc(cid)}" aria-label="연결 해제">×</button></span>`).join('')||'<p class="pday-none">이 캐릭터를 만들 때 참고한 실존 인물을 연결해 보세요.</p>'}</div><div id="prefPick"></div></section>`;
+  v.querySelector('.chead').insertAdjacentHTML('afterend',html)}
+ const refsOf=cid=>cache.people.filter(p=>(p.chars||[]).includes(cid)).map(p=>p.id);
+ async function setCharRefs(cid,pids){await load();const want=new Set(pids||[]);for(const p of cache.people){const has=(p.chars||[]).includes(cid);if(has===want.has(p.id))continue;p.chars=has?p.chars.filter(x=>x!==cid):[...(p.chars||[]),cid];await save(p)}}
+ const drawPick=(cid,q='')=>{const box=document.getElementById('prefPick');if(!box)return;const t=q.trim().toLowerCase();const l=cache.people.filter(p=>!t||[p.name,p.alias,textOf(p)].join(' ').toLowerCase().includes(t)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko'));
+  const list=box.querySelector('.ppl-pick-l');const html=l.map(p=>`<button type="button" data-pref-tog="${esc(p.id)}" data-cid="${esc(cid)}" class="${(p.chars||[]).includes(cid)?'on':''}">👤 ${esc(p.name)}${roleOf(p)?` <small>${esc(roleOf(p))}</small>`:''}</button>`).join('')||'<p class="pday-none">맞는 인물이 없습니다.</p>';
+  if(list){list.innerHTML=html;return}
+  box.innerHTML=cache.people.length?`<div class="panel ppl-pick"><input id="prefQ" class="wline" type="search" placeholder="인물 이름 · 직업 검색" autocomplete="off"><div class="plan-chips ppl-pick-l">${html}</div></div>`:'<p class="pday-none">People에서 실존 인물을 먼저 등록해 주세요.</p>';
+  box.querySelector('#prefQ')?.addEventListener('input',e=>drawPick(cid,e.target.value))};
+ /* 이 인물로 캐릭터 만들기: 고른 메모를 종류별로 나눠 새 캐릭터 초안 */
+ function draftSheet(p){const notes=[...(p.notes||[])].sort((a,b)=>String(a.at).localeCompare(String(b.at)));const pick=new Set(notes.map(n=>n.id));
+  const DEST={'성격':'성격 칸','말투':'말투 칸','키워드':'키워드 칸','일화':'기타 참고','참고 포인트':'기타 참고','기타':'기타 참고'};
+  const wrap=document.createElement('div');wrap.className='memo-sheet plan-sheet ppl-sheet ppl-draft';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');document.body.append(wrap);document.body.classList.add('memo-open');
+  const close=()=>{wrap.remove();document.body.classList.remove('memo-open')};
+  const draw=()=>{wrap.innerHTML=`<div class="memo-panel plan-panel"><div class="memo-top"><button type="button" class="memo-x" data-d="close" aria-label="닫기">✕</button><span class="memo-kind">캐릭터 초안 만들기</span><span class="memo-state"></span></div>
+   <p class="ppl-cap">'${esc(p.name)}'의 메모 중 가져올 것을 고르세요. 다음 단계에서 캐릭터 이름을 적고 만들면, 이 인물과 자동으로 연결됩니다.</p>
+   <div class="ppl-draft-l">${notes.map(n=>`<button type="button" class="ppl-dn ${pick.has(n.id)?'on':''}" data-d="tog" data-v="${esc(n.id)}"><span class="ppl-dchk" aria-hidden="true">${pick.has(n.id)?'✓':''}</span><span class="ppl-dn-b"><span><span class="ppl-mine">${esc(n.kind||'기타')}</span><em>→ ${esc(DEST[n.kind]||'기타 참고')}</em></span><span class="ppl-dn-t">${esc(n.text)}</span></span></button>`).join('')||'<p class="pday-none">내가 추가한 내용이 없습니다. 빈 캐릭터 카드로 만들고 인물과 연결합니다.</p>'}</div>
+   ${notes.length?`<div class="ppl-draft-a"><button type="button" class="btn" data-d="all">${pick.size===notes.length?'모두 빼기':'모두 고르기'}</button></div>`:''}
+   ${(p.refs||[]).length?'<p class="ppl-cap">문서 링크(나무위키 · 위키백과)는 캐릭터의 링크 칸에 함께 넣습니다.</p>':''}
+   <div class="plan-actions"><button type="button" class="btn primary" data-d="next">다음: 캐릭터 카드 만들기</button></div></div>`};
+  draw();
+  wrap.addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;e.preventDefault();const k=b.dataset.d;
+   if(k==='close'){close();return}
+   if(k==='tog'){pick.has(b.dataset.v)?pick.delete(b.dataset.v):pick.add(b.dataset.v);draw();return}
+   if(k==='all'){if(pick.size===notes.length)pick.clear();else notes.forEach(n=>pick.add(n.id));draw();return}
+   if(k==='next'){const sel=notes.filter(n=>pick.has(n.id));const by=kind=>sel.filter(n=>n.kind===kind).map(n=>n.text);
+    const secMemos={'성격':by('성격').join('\n'),'말투':by('말투').join('\n'),'키워드':[...new Set(by(KW).flatMap(kwList))].map(x=>'#'+x).join(' ')};
+    const pre={secMemos,notes:sel.filter(n=>!['성격','말투',KW].includes(n.kind)).map(n=>`[${p.name} · ${n.kind||'기타'}] ${n.text}`),links:(p.refs||[]).map(r=>({label:`${p.name} · ${REFN[r.k]||'링크'}`,url:r.url})),prefs:[p.id]};
+    close();window.archiveChars?.charSheet(null,pre);return}})}
  const hookChars=()=>{const C=window.archiveChars;if(!C||C.__ppl)return;const orig=C.viewCharPage;C.viewCharPage=async(v,id)=>{await orig(v,id);try{await load();charRefs(v,id)}catch{}};C.__ppl=true};
  /* ── 등록 · 편집 창 ── */
  async function personSheet(p,pre={}){await load();const isNew=!p;
@@ -333,12 +362,16 @@
   if((b=t.closest('[data-pinfo-add]'))){stop();const text=document.getElementById('pinfoIn')?.value||'';if(!text.trim()){toast('표 내용을 붙여 넣어 주세요.');return}const r=parseInfo(text);if(!r.length){toast('항목을 알아보지 못했습니다. \'항목(탭)내용\' 형식인지 확인해 주세요.');return}
    mutate(b.dataset.pinfoAdd,p=>{p.info=mergeInfo(p.info,r)},`기본 정보 ${r.length}개를 넣었습니다.`);return}
   if((b=t.closest('[data-pblk-del]'))){stop();const bid=b.dataset.pblkDel;if(!confirm('이 블록을 삭제할까요?'))return;mutate(curId(),p=>{p.blocks=(p.blocks||[]).filter(x=>x.id!==bid)},'블록을 삭제했습니다.');return}
+  if((b=t.closest('[data-pdraft]'))){stop();load().then(()=>{const p=cache.people.find(x=>x.id===b.dataset.pdraft);if(p)draftSheet(p)});return}
+  if((b=t.closest('[data-pref-pick]'))){stop();const box=document.getElementById('prefPick');if(box&&box.innerHTML){box.innerHTML='';return}load().then(()=>{drawPick(b.dataset.prefPick);document.getElementById('prefQ')?.focus()});return}
+  if((b=t.closest('[data-pref-tog]'))){stop();const pid=b.dataset.prefTog,cid=b.dataset.cid;load().then(async()=>{const p=cache.people.find(x=>x.id===pid);if(!p)return;const has=(p.chars||[]).includes(cid);p.chars=has?p.chars.filter(x=>x!==cid):[...(p.chars||[]),cid];await save(p);toast(has?`'${p.name}' 연결을 풀었습니다.`:`'${p.name}'을(를) 참고 인물로 연결했습니다.`);refresh()});return}
+  if((b=t.closest('[data-pref-un]'))){stop();const pid=b.dataset.prefUn,cid=b.dataset.cid;load().then(async()=>{const p=cache.people.find(x=>x.id===pid);if(!p)return;p.chars=(p.chars||[]).filter(x=>x!==cid);await save(p);toast('연결을 풀었습니다.');refresh()});return}
   if((b=t.closest('[data-pchar-un]'))){stop();const cid=b.dataset.pcharUn;mutate(curId(),p=>{p.chars=(p.chars||[]).filter(x=>x!==cid)},'연결을 풀었습니다.');return}
   if((b=t.closest('[data-pchar-pick]'))){stop();load().then(()=>{const box=document.getElementById('pcharPick');const p=cache.people.find(x=>x.id===b.dataset.pcharPick);if(!box||!p)return;
    box.innerHTML=cache.chars.length?`<div class="panel ppl-pick"><div class="plan-chips">${cache.chars.map(c=>`<button type="button" data-pchar-tog="${esc(c.id)}" class="${(p.chars||[]).includes(c.id)?'on':''}">${esc(c.name||'이름 없음')}</button>`).join('')}</div></div>`:'<p class="pday-none">Characters에서 캐릭터를 먼저 만들어 주세요.</p>'});return}
   if((b=t.closest('[data-pchar-tog]'))){stop();const cid=b.dataset.pcharTog;mutate(curId(),p=>{p.chars=(p.chars||[]).includes(cid)?p.chars.filter(x=>x!==cid):[...(p.chars||[]),cid]},'참고한 캐릭터를 바꿨습니다.');return}
  });
  window.archiveViews=Object.assign(window.archiveViews||{},{people:viewPeople});
- window.archivePeople={load,personSheet,viewPersonPage,parsePerson,parseDoc,parseInfo,charRefs,people:()=>cache.people};
+ window.archivePeople={load,personSheet,viewPersonPage,parsePerson,parseDoc,parseInfo,charRefs,refsOf,setCharRefs,draftSheet,people:()=>cache.people};
  hookChars();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hookChars);
 })();

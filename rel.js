@@ -4,7 +4,8 @@
    - 연결선: 관계 유형 · 방향 · 사건 일지(시점 · 사건 · 감정 키워드 · 강도 1~5) · 자유 메모
    - 감정선: 사건 일지의 강도를 시점 순 그래프 + 키워드로 표시
    - Diary · Memo에서 두 인물이 함께 나오는 기록의 감정 단어(Words 감정·정서 · 심리·내면)를 후보로 제시, 골라서 추가
-   - 연결선은 인물 사이에 하나로 저장되어 어느 배치판에서나 같은 관계로 보임 */
+   - 연결선은 인물 사이에 하나로 저장되어 어느 배치판에서나 같은 관계로 보임
+   - link-20261220: People의 참고 인물을 연결된 캐릭터가 있는 배치판에 점선 테두리로 자동 표시 · 캐릭터와 '참고' 점선 · 끌어서 옮기기 · 배치판에서 숨기기 */
 (()=>{
  if(window.SCRAP_GUEST_MODE)return;
  const R=()=>window.archiveRecords;
@@ -26,7 +27,7 @@
   const boards=[...saved];works.forEach(w=>{const id='rbw-'+hash(w);if(!boards.some(b=>b.id===id))boards.push({id,type:'relation',kind:'board',name:w,work:w,nodes:[],notes:[],hidden:[],virtual:true})});
   const words=all.filter(r=>r.type==='word');
   const emo=words.filter(w=>(w.cats||[]).some(id=>id==='wc-01'||id==='wc-02')||w.intensity);
-  cache={chars,boards:boards.sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko')),links:rel.filter(r=>r.kind==='link'),recs:all.filter(r=>r.type==='memo'||r.type==='diary'),emo,words};return cache}
+  cache={chars,boards:boards.sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko')),links:rel.filter(r=>r.kind==='link'),recs:all.filter(r=>r.type==='memo'||r.type==='diary'),emo,words,people:all.filter(r=>r.type==='person')};return cache}
  const ch=id=>cache.chars.find(c=>c.id===id);
  const linkOf=(a,b)=>cache.links.find(l=>(l.a===a&&l.b===b)||(l.a===b&&l.b===a));
  /* 배치판 인물: 저장된 위치 + 작품 키워드 인물 자동 추가 */
@@ -34,10 +35,15 @@
   if(b.work)cache.chars.filter(c=>(c.works||[]).includes(b.work)&&!hid.has(c.id)&&!nodes.some(n=>n.cid===c.id)).forEach(c=>nodes.push({cid:c.id,auto:true}));
   const free=nodes.filter(n=>n.x==null),k=free.length;free.forEach((n,i)=>{const t=(i/Math.max(1,k))*Math.PI*2-Math.PI/2,r=Math.min(W,H)*0.32;n.x=Math.round(W/2+r*Math.cos(t)-NW/2);n.y=Math.round(H/2+r*Math.sin(t)-NW/2)});
   return nodes}
+ /* 참고 인물(People): 배치판 캐릭터와 연결된 인물만 · 숨긴 인물 제외 · 위치는 저장값, 없으면 첫 연결 캐릭터 오른쪽 위 */
+ function boardPeople(b,nodes){const ids=new Set(nodes.map(n=>n.cid)),hid=new Set(b.phide||[]),saved=b.pnodes||[];const used={};
+  return (cache.people||[]).filter(p=>!hid.has(p.id)&&(p.chars||[]).some(c=>ids.has(c))).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko')).map(p=>{const cs=(p.chars||[]).filter(c=>ids.has(c));const sv=saved.find(x=>x.pid===p.id);
+   if(sv)return {pid:p.id,p,cs,x:sv.x,y:sv.y};const n=nodes.find(x=>x.cid===cs[0]);const k=used[cs[0]]=(used[cs[0]]||0)+1;
+   return {pid:p.id,p,cs,x:Math.max(0,Math.min(W-NW,n.x+NW+44+(k-1)*16)),y:Math.max(0,Math.min(H-NW-24,n.y-70+(k-1)*100))}})}
  function toast(t){let el=document.getElementById('planToast');if(!el){el=document.createElement('div');el.id='planToast';el.className='plan-toast';el.setAttribute('aria-live','polite');document.body.append(el)}
   el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2600)}
  const refresh=()=>window.archiveRefresh?.();
- async function saveBoard(b,nodes){const rec={id:b.id,type:'relation',kind:'board',name:b.name,work:b.work||'',nodes:(nodes||b.nodes||[]).map(n=>({cid:n.cid,x:Math.round(n.x),y:Math.round(n.y)})),notes:b.notes||[],hidden:b.hidden||[],title:b.name,text:(b.notes||[]).map(n=>n.text).join(' ')};
+ async function saveBoard(b,nodes){const rec={id:b.id,type:'relation',kind:'board',name:b.name,work:b.work||'',nodes:(nodes||b.nodes||[]).map(n=>({cid:n.cid,x:Math.round(n.x),y:Math.round(n.y)})),notes:b.notes||[],hidden:b.hidden||[],pnodes:(b.pnodes||[]).map(n=>({pid:n.pid,x:Math.round(n.x),y:Math.round(n.y)})),phide:b.phide||[],title:b.name,text:(b.notes||[]).map(n=>n.text).join(' ')};
   if(b.createdAt)rec.createdAt=b.createdAt;await R().put(rec);Object.assign(b,rec,{virtual:false});return b}
  async function saveLink(l){l.type='relation';l.kind='link';l.text=[l.memo,(l.events||[]).map(e=>e.text+' '+(e.kw||[]).join(' ')).join(' ')].filter(Boolean).join(' ');await R().put(l);return l}
  /* 감정선 그래프 */
@@ -58,27 +64,29 @@
  async function viewBoardPage(v,id){await load();const b=cache.boards.find(x=>x.id===id);
   if(!b){window.archiveCrumb?.([['story','Story'],['story/relations','Relations'],['','찾을 수 없음']]);v.innerHTML='<div class="panel area-empty"><b>배치판을 찾지 못했습니다</b><p>작품 키워드가 바뀌었거나 삭제되었습니다.</p><button type="button" class="btn" data-area="story/relations">Relations로</button></div>';return}
   window.archiveCrumb?.([['story','Story'],['story/relations','Relations'],['',b.name]]);
-  const nodes=boardNodes(b),ids=new Set(nodes.map(n=>n.cid)),links=cache.links.filter(l=>ids.has(l.a)&&ids.has(l.b));
+  const nodes=boardNodes(b),ids=new Set(nodes.map(n=>n.cid)),links=cache.links.filter(l=>ids.has(l.a)&&ids.has(l.b)),ppl=boardPeople(b,nodes);
   const z0=view.zoom||fitZoom(v),inv=invOf(z0);
   const pos=id=>{const n=nodes.find(x=>x.cid===id);return {x:n.x+NW/2,y:n.y+32}};
   v.innerHTML=`<div class="wpage-h"><div><span class="wst big">${b.work?'작품 배치판':'배치판'}${b.virtual?' · 자동':''}</span><h2>${b.work?'📖 ':''}${esc(b.name)}</h2><h3>인물 ${nodes.length}명 · 관계 ${links.length}개</h3></div>${b.virtual?'':`<button type="button" class="btn" data-rboard-edit="${esc(b.id)}">편집</button>`}</div>
    <div class="rtools"><div class="wtoggle" role="group" aria-label="배치판 도구"><button type="button" data-rmode="move" class="${view.mode==='move'?'on':''}">✋ 옮기기</button><button type="button" data-rmode="link" class="${view.mode==='link'?'on':''}">🔗 연결</button></div>
-    <button type="button" class="btn" data-rnode-add="${esc(b.id)}">＋ 인물</button><button type="button" class="btn" data-rnote-add="${esc(b.id)}">＋ 메모</button>
+    <button type="button" class="btn" data-rnode-add="${esc(b.id)}">＋ 인물</button><button type="button" class="btn" data-rnote-add="${esc(b.id)}">＋ 메모</button>${(b.phide||[]).length?`<button type="button" class="btn" data-rpunhide="${esc(b.id)}">숨긴 참고 인물 ${b.phide.length}명 다시 보기</button>`:''}
     <span class="rzoom"><button type="button" data-rzoom="-1" aria-label="축소">−</button><button type="button" data-rzoom="0" aria-label="화면에 맞추기">맞춤</button><button type="button" data-rzoom="1" aria-label="확대">＋</button></span></div>
    ${view.mode==='link'?`<p class="rhint">${view.linking?`<b>${esc(ch(view.linking)?.name||'')}</b>와(과) 연결할 인물을 누르세요.`:'연결할 두 인물을 차례로 누르세요. 이미 있는 연결선을 누르면 관계를 고칠 수 있습니다.'}</p>`:''}
    <div class="rwrap" id="rWrap"><div class="rstage" id="rStage" style="width:${W}px;height:${H}px">
     <svg class="rlines" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>${TYPES.concat([['x','#7C8DB5']]).map(([t,c],i)=>`<marker id="rm${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('')}</defs>
+     ${ppl.flatMap(pn=>pn.cs.map(cid=>{const p={x:pn.x+NW/2,y:pn.y+32},q=pos(cid);return `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" class="rl-ref"/>`})).join('')}
      ${links.map(l=>{const p=pos(l.a),q=pos(l.b),dx=q.x-p.x,dy=q.y-p.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,o=NW/2+4;const oo=(36)*inv;const x1=p.x+ux*oo,y1=p.y+uy*oo,x2=q.x-ux*oo,y2=q.y-uy*oo;
       const mi=Math.max(0,TYPES.findIndex(t=>t[0]===l.rtype));const mk=TYPES.some(t=>t[0]===l.rtype)?mi:TYPES.length;const c=tColor(l.rtype);
       return `<g class="rline" data-rlink="${esc(l.id)}"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="rl-hit"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" class="rl" ${['ab','both'].includes(l.dir)?`marker-end="url(#rm${mk})"`:''} ${['ba','both'].includes(l.dir)?`marker-start="url(#rm${mk})"`:''}/></g>`}).join('')}</svg>
     ${links.map(l=>{const p=pos(l.a),q=pos(l.b);const last=[...(l.events||[])].sort(cmpWhen).pop();return `<button type="button" class="rlabel" data-rlink="${esc(l.id)}" style="left:${(p.x+q.x)/2}px;top:${(p.y+q.y)/2}px;--c:${tColor(l.rtype)}">${esc(l.rtype||'관계')}${last&&(last.kw||[])[0]?` · ${esc(last.kw[0])}`:''}${(l.events||[]).length?`<i>${l.events.length}</i>`:''}</button>`}).join('')}
     ${(b.notes||[]).map(n=>`<div class="rnote" data-rnote="${esc(n.id)}" style="left:${n.x}px;top:${n.y}px"><p>${esc(n.text).replace(/\n/g,'<br>')}</p></div>`).join('')}
     ${nodes.map(n=>{const c=ch(n.cid);return `<div class="rnode ${view.linking===c.id?'sel':''}" data-rnode="${esc(c.id)}" style="left:${n.x}px;top:${n.y}px">${avatar(c)}<b>${esc(c.name)}</b>${c.role?`<em>${esc(c.role)}</em>`:''}</div>`}).join('')}
+    ${ppl.map(pn=>`<div class="rpnode" data-rperson="${esc(pn.pid)}" style="left:${pn.x}px;top:${pn.y}px"><span class="rav rpav">${esc((pn.p.name||'?').trim().slice(0,1))}</span><b>${esc(pn.p.name)}</b><em>참고 인물</em></div>`).join('')}
    </div></div>
    <section class="pday-sec"><div class="pday-h"><h4>관계 · 감정선 <span>${links.length}</span></h4></div>
     ${links.length?`<div class="rlist">${links.map(l=>{const A=ch(l.a),B=ch(l.b),arrow={ab:'→',ba:'←',both:'↔',none:'—'}[l.dir||'none'];const ev=[...(l.events||[])].sort(cmpWhen);
      return `<button type="button" class="panel rlcard" data-rlink="${esc(l.id)}"><span class="rlcard-t"><b>${esc(A?.name)}</b> <i>${arrow}</i> <b>${esc(B?.name)}</b><em style="--c:${tColor(l.rtype)}">${esc(l.rtype||'관계 미정')}</em></span>${graph(l.events,280,42,true)}<span class="rlcard-m">${ev.length?ev.map(e=>(e.kw||[])[0]).filter(Boolean).slice(-4).join(' → ')||`사건 ${ev.length}개`:'사건 일지 없음'}</span></button>`}).join('')}</div>`:'<p class="pday-none">연결 모드에서 두 인물을 차례로 누르면 연결선이 생깁니다.</p>'}</section>`;
-  setupStage(v,b,nodes)}
+  b._ppl=ppl;setupStage(v,b,nodes)}
  /* 화면에 맞춘 배율 — 휴대폰은 너무 작아지지 않게 0.5 이상(좌우로 밀어서 보기), 인물·라벨은 배율의 역수만큼 키워 읽기 쉽게 */
  function fitZoom(wrap){const w=(wrap.clientWidth||360)-4;return Math.min(1,Math.max(w<700?.5:.35,w/W))}
  const invOf=z=>Math.min(1.7,Math.max(1,1/z));
@@ -87,19 +95,30 @@
    if(view.centered!==b.id+'|'+z){view.centered=b.id+'|'+z;wrap.scrollLeft=Math.max(0,(W*z-wrap.clientWidth)/2)}};apply();
   let drag=null;
   const z=()=>Number(stage.dataset.z)||1;
-  stage.addEventListener('pointerdown',e=>{const el=e.target.closest('.rnode,.rnote');if(!el||view.mode!=='move')return;e.preventDefault();el.setPointerCapture(e.pointerId);
-   drag={el,id:el.dataset.rnode||el.dataset.rnote,note:!!el.dataset.rnote,sx:e.clientX,sy:e.clientY,ox:parseFloat(el.style.left),oy:parseFloat(el.style.top),moved:false}});
+  stage.addEventListener('pointerdown',e=>{const el=e.target.closest('.rnode,.rnote,.rpnode');if(!el||(view.mode!=='move'&&!el.dataset.rperson))return;e.preventDefault();el.setPointerCapture(e.pointerId);
+   drag={el,id:el.dataset.rnode||el.dataset.rnote||el.dataset.rperson,note:!!el.dataset.rnote,person:!!el.dataset.rperson,sx:e.clientX,sy:e.clientY,ox:parseFloat(el.style.left),oy:parseFloat(el.style.top),moved:false}});
   stage.addEventListener('pointermove',e=>{if(!drag)return;const dx=(e.clientX-drag.sx)/z(),dy=(e.clientY-drag.sy)/z();if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;
    const x=Math.max(0,Math.min(W-(drag.note?150:NW),drag.ox+dx)),y=Math.max(0,Math.min(H-(drag.note?60:NW+24),drag.oy+dy));drag.el.style.left=x+'px';drag.el.style.top=y+'px'});
   const end=async()=>{if(!drag)return;const d=drag;drag=null;if(!d.moved){d.el.dispatchEvent(new CustomEvent('rtap',{bubbles:true}));return}
    const x=parseFloat(d.el.style.left),y=parseFloat(d.el.style.top);
-   if(d.note){const n=(b.notes||[]).find(n=>n.id===d.id);if(n){n.x=Math.round(x);n.y=Math.round(y)}await saveBoard(b,nodes)}
+   if(d.person){b.pnodes=[...(b.pnodes||[]).filter(n=>n.pid!==d.id),{pid:d.id,x,y}];await saveBoard(b,nodes)}
+   else if(d.note){const n=(b.notes||[]).find(n=>n.id===d.id);if(n){n.x=Math.round(x);n.y=Math.round(y)}await saveBoard(b,nodes)}
    else{const n=nodes.find(n=>n.cid===d.id);if(n){n.x=x;n.y=y}await saveBoard(b,nodes)}refresh()};
   stage.addEventListener('pointerup',end);stage.addEventListener('pointercancel',()=>{drag=null});
-  stage.addEventListener('rtap',e=>{const n=e.target.closest('.rnode,.rnote');if(n?.dataset.rnode)openChar(n.dataset.rnode,b);else if(n?.dataset.rnote)noteSheet(b,n.dataset.rnote,nodes)});
+  stage.addEventListener('rtap',e=>{const n=e.target.closest('.rnode,.rnote,.rpnode');if(n?.dataset.rperson)openPerson(n.dataset.rperson,b,nodes);else if(n?.dataset.rnode)openChar(n.dataset.rnode,b);else if(n?.dataset.rnote)noteSheet(b,n.dataset.rnote,nodes)});
   wrap.addEventListener('click',async e=>{if(view.mode!=='link')return;const n=e.target.closest('.rnode');if(!n)return;e.preventDefault();e.stopPropagation();const id=n.dataset.rnode;
    if(!view.linking){view.linking=id;refresh();return}if(view.linking===id){view.linking=null;refresh();return}
    const a=view.linking;view.linking=null;let l=linkOf(a,id);if(!l){l=await saveLink({id:uid(),a,b:id,rtype:'',dir:'both',memo:'',events:[]});cache.links.push(l)}refresh();linkSheet(l.id)})}
+ function openPerson(pid,b,nodes){const p=(cache.people||[]).find(x=>x.id===pid);if(!p)return;const ids=new Set(nodes.map(n=>n.cid));const cs=(p.chars||[]).map(ch).filter(c=>c&&ids.has(c.id));
+  const wrap=document.createElement('div');wrap.className='memo-sheet plan-sheet';wrap.setAttribute('role','dialog');document.body.append(wrap);document.body.classList.add('memo-open');
+  const close=()=>{wrap.remove();document.body.classList.remove('memo-open')};
+  wrap.innerHTML=`<div class="memo-panel plan-panel"><div class="memo-top"><button type="button" class="memo-x" data-o="close" aria-label="닫기">✕</button><span class="memo-kind">참고 인물</span><span class="memo-state"></span></div>
+   <div class="ropen"><span class="rav rpav">${esc((p.name||'?').slice(0,1))}</span><div><b>${esc(p.name)}</b>${p.alias?` <em>${esc(p.alias)}</em>`:''}<p>${esc(p.desc||'')}</p></div></div>
+   <h4 class="memo-h">이 배치판에서 참고한 캐릭터 <span>${cs.length}</span></h4>${cs.map(c=>`<div class="area-row"><span class="area-row-t">${esc(c.name)}</span><span class="area-row-m">${esc(c.role||'')}</span></div>`).join('')}
+   <div class="plan-actions ropen-a"><button type="button" class="btn" data-o="hide">배치판에서 숨기기</button><button type="button" class="btn primary" data-o="page">인물 페이지</button></div></div>`;
+  wrap.addEventListener('click',async e=>{const x=e.target.closest('[data-o]');if(!x)return;const k=x.dataset.o;if(k==='close')return close();
+   if(k==='page'){close();const st=window.archiveArea;st.item=pid;window.archiveShow?.('person');return}
+   if(k==='hide'){b.phide=[...new Set([...(b.phide||[]),pid])];b.pnodes=(b.pnodes||[]).filter(n=>n.pid!==pid);await saveBoard(b,nodes);close();toast('배치판에서 숨겼습니다. 인물과 연결은 그대로입니다.');refresh()}})}
  function openChar(cid,b){const c=ch(cid);if(!c)return;
   const wrap=document.createElement('div');wrap.className='memo-sheet plan-sheet';wrap.setAttribute('role','dialog');document.body.append(wrap);document.body.classList.add('memo-open');
   const close=()=>{wrap.remove();document.body.classList.remove('memo-open')};const ls=cache.links.filter(l=>l.a===cid||l.b===cid);
@@ -194,6 +213,7 @@
   if((b=t.closest('[data-rmode]'))){stop();view.mode=b.dataset.rmode;view.linking=null;refresh();return}
   if((b=t.closest('[data-rzoom]'))){stop();const wrap=document.getElementById('rWrap');const cur=view.zoom||fitZoom(wrap);const d=Number(b.dataset.rzoom);view.zoom=d===0?0:Math.max(.35,Math.min(1.6,+(cur+d*.15).toFixed(2)));refresh();return}
   if((b=t.closest('[data-rnode-add]'))){stop();addNodes(b.dataset.rnodeAdd);return}
+  if((b=t.closest('[data-rpunhide]'))){stop();load().then(async()=>{const x=cache.boards.find(y=>y.id===b.dataset.rpunhide);if(!x)return;x.phide=[];await saveBoard(x,boardNodes(x));toast('숨긴 참고 인물을 다시 보이게 했습니다.');refresh()});return}
   if((b=t.closest('[data-rnote-add]'))){stop();load().then(()=>{const x=cache.boards.find(y=>y.id===b.dataset.rnoteAdd);if(x)noteSheet(x,null)});return}
   if((b=t.closest('[data-rlink]'))){if(b.closest('.memo-sheet'))return;stop();linkSheet(b.dataset.rlink);return}
  },true);

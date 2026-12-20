@@ -97,3 +97,6 @@
 .cpick.on b::before{content:'✓ ';color:#1E50E6}
 .cpick-new{border:1px dashed #BFD2FB;border-radius:12px;background:rgba(255,255,255,.6);color:#1E50E6;font:inherit;font-size:14px;min-height:46px;cursor:pointer}
 .memo-tools #charQ{flex:1 1 0;min-width:0;width:auto}
+/* link-20261220 */
+.csec-memo{white-space:normal}
+.csec-medit{display:flex;flex-direction:column;gap:6px;margin-top:8px}

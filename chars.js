@@ -3,7 +3,8 @@
    - 항목 칸: 칸마다 Words 단어 카드를 분류에 상관없이 추가(칸 이름·추가·삭제 자유)
    - 배경 이야기(연표) · 기타 참고(메모장처럼 바로 적는 아이디어)
    - 첨부: 사진(대표 이미지 + 여러 장) · 메모 연결 · 링크
-   - 작품 구분 없이 두고, 작품명 키워드를 붙이면 그 이름으로 묶음이 생김 */
+   - 작품 구분 없이 두고, 작품명 키워드를 붙이면 그 이름으로 묶음이 생김
+   - link-20261220: 편집 창에 '참고 인물'(People) 고르기 · 칸 메모 적기/고치기(📝) · People에서 넘긴 초안으로 새 캐릭터 만들기 */
 (()=>{
  if(window.SCRAP_GUEST_MODE)return;
  const R=()=>window.archiveRecords;
@@ -62,8 +63,8 @@
     <div class="wtags">${(c.works||[]).map(w=>`<button type="button" class="memo-tag" data-cwork-go="${esc(w)}">📖 ${esc(w)}</button>`).join('')}</div></div>
     <button type="button" class="btn" data-char-edit="${esc(c.id)}">편집</button></div>
    <section class="pday-sec"><div class="pday-h"><h4>항목 칸 <span>${secs.length}</span></h4><button type="button" class="btn" data-csec-add="${esc(c.id)}">＋ 칸 추가</button></div>
-    <div class="csecs">${secs.map(s=>`<div class="panel csec"><div class="csec-h"><b>${esc(s.title)}</b><span class="csec-n">${(s.words||[]).length}</span><button type="button" class="csec-e" data-csec-rename="${esc(s.id)}" aria-label="칸 이름 바꾸기">✎</button><button type="button" class="csec-e" data-csec-del="${esc(s.id)}" aria-label="칸 삭제">🗑</button></div>
-     <div class="cwcs">${(s.words||[]).map(id=>wcard(word(id),s.id)).join('')}<button type="button" class="cwc-add" data-csec-pick="${esc(s.id)}">＋ 단어 카드</button></div>${s.memo?`<p class="csec-memo">${esc(s.memo)}</p>`:''}</div>`).join('')||'<p class="pday-none">칸을 추가해 단어 카드를 모아 보세요.</p>'}</div></section>
+    <div class="csecs">${secs.map(s=>`<div class="panel csec"><div class="csec-h"><b>${esc(s.title)}</b><span class="csec-n">${(s.words||[]).length}</span><button type="button" class="csec-e" data-csec-memo="${esc(s.id)}" aria-label="칸 메모 적기">📝</button><button type="button" class="csec-e" data-csec-rename="${esc(s.id)}" aria-label="칸 이름 바꾸기">✎</button><button type="button" class="csec-e" data-csec-del="${esc(s.id)}" aria-label="칸 삭제">🗑</button></div>
+     <div class="cwcs">${(s.words||[]).map(id=>wcard(word(id),s.id)).join('')}<button type="button" class="cwc-add" data-csec-pick="${esc(s.id)}">＋ 단어 카드</button></div><div class="csec-mslot" data-csec-mslot="${esc(s.id)}">${s.memo?`<p class="csec-memo">${esc(s.memo).replace(/\n/g,'<br>')}</p>`:''}</div></div>`).join('')||'<p class="pday-none">칸을 추가해 단어 카드를 모아 보세요.</p>'}</div></section>
    <section class="pday-sec"><div class="pday-h"><h4>욕망 · 결핍 · 비밀</h4></div><div class="panel cfields">${field('desire','욕망 · 원하는 것',c.desire)}${field('lack','결핍',c.lack)}${field('secret','비밀',c.secret)}</div></section>
    <section class="pday-sec"><div class="pday-h"><h4>배경 이야기 (연표) <span>${tl.length}</span></h4></div>
     <div class="panel ctl">${tl.map(t=>`<div class="ctl-r"><span class="ctl-w">${esc(t.when||'—')}</span><p>${esc(t.text)}</p><button type="button" class="cwc-x" data-ctl-del="${esc(t.id)}" aria-label="삭제">×</button></div>`).join('')||'<p class="pday-none">시점과 사건을 순서대로 적어 보세요.</p>'}
@@ -89,8 +90,12 @@
    const have=new Set(c.memos||[]);mr.innerHTML=cache.memos.filter(m=>!have.has(m.id)&&[m.title,m.text].join(' ').toLowerCase().includes(q)).slice(0,8).map(m=>`<button type="button" data-cmemo-add="${esc(m.id)}">메모 · ${esc(m.title||'제목 없는 메모')}</button>`).join('')||'<span class="memo-tag-hint">찾는 메모가 없습니다.</span>'})}
  function shrink(dataUrl){return new Promise(ok=>{const img=new Image();img.onload=()=>{const k=Math.min(1,480/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);ok(cv.toDataURL('image/jpeg',.82))};img.onerror=()=>ok(dataUrl);img.src=dataUrl})}
  /* ── 기본 정보 편집 창 ── */
- async function charSheet(c){await load();const isNew=!c;
+ async function charSheet(c,pre){await load();const isNew=!c;const P=window.archivePeople;try{await P?.load?.()}catch{}
   c=c?JSON.parse(JSON.stringify(c)):{id:uid(),type:'character',name:'',alias:'',age:'',gender:'',role:'',intro:'',line:'',desire:'',lack:'',secret:'',works:ui.work&&ui.work!=='__none'?[ui.work]:[],secs:DEFAULT_SECS.map(t=>({id:uid(),title:t,words:[]})),timeline:[],notes:[],photos:[],memos:[],links:[]};
+  if(isNew&&pre){Object.entries(pre.secMemos||{}).forEach(([t,m])=>{if(!m)return;let sec=c.secs.find(x=>x.title===t);if(!sec){sec={id:uid(),title:t,words:[]};c.secs.push(sec)}sec.memo=m});
+   c.notes=(pre.notes||[]).map(n=>({id:uid(),text:n,at:new Date().toISOString()}));c.links=pre.links||[];if(pre.intro)c.intro=pre.intro}
+  const people=(P?.people?.()||[]).slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko'));
+  let prefs=new Set([...(P?.refsOf?.(c.id)||[]),...((pre&&pre.prefs)||[])]);
   const wrap=document.createElement('div');wrap.className='memo-sheet plan-sheet char-sheet';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');document.body.append(wrap);document.body.classList.add('memo-open');
   const close=()=>{wrap.remove();document.body.classList.remove('memo-open')};
   const q=s=>wrap.querySelector(`[data-c="${s}"]`);
@@ -107,6 +112,7 @@
     <div class="plan-field"><label>대표 대사</label><input class="wline" data-c="line" value="${esc(c.line)}" maxlength="160"></div>
     <div class="plan-field"><label>욕망 · 원하는 것 <small>(내세우는 이유와 실제로 원하는 것을 나눠 적어 보세요)</small></label><textarea class="wta" data-c="desire" rows="2">${esc(c.desire)}</textarea></div>
     <div class="wgrid2"><div class="plan-field"><label>결핍</label><textarea class="wta" data-c="lack" rows="2">${esc(c.lack)}</textarea></div><div class="plan-field"><label>비밀</label><textarea class="wta" data-c="secret" rows="2">${esc(c.secret)}</textarea></div></div>
+    <div class="plan-field"><label>참고 인물 <small>(People의 실존 인물)</small></label>${people.length?`<div class="plan-chips">${people.map(p=>`<button type="button" data-ck="pref" data-v="${esc(p.id)}" class="${prefs.has(p.id)?'on':''}">👤 ${esc(p.name)}</button>`).join('')}</div>`:'<p class="pday-none">People에서 실존 인물을 등록하면 여기서 연결할 수 있습니다.</p>'}</div>
     <div class="plan-field"><label>작품 키워드 <small>(붙이면 작품별 묶음이 생깁니다)</small></label><div class="plan-chips">${ws.map(w=>`<button type="button" data-ck="work" data-v="${esc(w)}" class="${c.works.includes(w)?'on':''}">📖 ${esc(w)}</button>`).join('')}</div><input class="wtag-add" data-c="workIn" placeholder="+ 새 작품명 (Enter)"></div>
     <div class="plan-actions"><button type="button" class="btn primary" data-ck="save">${isNew?'만들기':'저장'}</button></div></div>`};
   draw();setTimeout(()=>q('name')?.focus(),40);
@@ -119,9 +125,10 @@
    if(k==='role'){c.role=c.role===v?'':v;redraw();return}
    if(k==='work'){c.works=c.works.includes(v)?c.works.filter(x=>x!==v):[...c.works,v];redraw();return}
    if(k==='uncover'){c.cover='';redraw();return}
+   if(k==='pref'){prefs.has(v)?prefs.delete(v):prefs.add(v);redraw();return}
    if(k==='del'){if(!confirm(`'${c.name}' 캐릭터를 삭제할까요?`))return;c.deletedAt=new Date().toISOString();await R().put(c);close();toast('캐릭터를 삭제했습니다.');window.archiveShow?.('story','characters');return}
    if(k==='save'){const wi=q('workIn');if(wi&&wi.value.trim()&&!c.works.includes(wi.value.trim()))c.works.push(wi.value.trim());c.name=c.name.trim();if(!c.name){q('name').focus();toast('이름을 적어 주세요.');return}
-    await save(c);close();toast(isNew?`'${c.name}' 캐릭터를 만들었습니다.`:'저장했습니다.');if(isNew)openPage(c.id);else refresh()}});
+    await save(c);try{await P?.setCharRefs?.(c.id,[...prefs])}catch{}close();toast(isNew?`'${c.name}' 캐릭터를 만들었습니다.`:'저장했습니다.');if(isNew)openPage(c.id);else refresh()}});
  }
  /* ── 단어 카드 고르기 ── */
  async function pickWords(cid,sid){await load();const c=cache.chars.find(x=>x.id===cid),s=(c?.secs||[]).find(x=>x.id===sid);if(!s)return;
@@ -159,6 +166,9 @@
   if((b=t.closest('[data-csec-pick]'))){stop();pickWords(curId(),b.dataset.csecPick);return}
   if((b=t.closest('[data-csec-unword]'))){stop();const sid=b.dataset.csecUnword,v=b.dataset.v;mutate(curId(),c=>{const s=c.secs.find(x=>x.id===sid);s.words=s.words.filter(x=>x!==v)});return}
   if((b=t.closest('[data-csec-add]'))){stop();const n=prompt('새 칸 이름','');if(!n||!n.trim())return;mutate(b.dataset.csecAdd,c=>{c.secs=[...(c.secs||[]),{id:uid(),title:n.trim(),words:[]}]},'칸을 추가했습니다.');return}
+  if((b=t.closest('[data-csec-memo]'))){stop();const sid=b.dataset.csecMemo;const slot=document.querySelector(`[data-csec-mslot="${CSS.escape(sid)}"]`);if(!slot)return;if(slot.querySelector('textarea')){slot.innerHTML='';refresh();return}
+   load().then(()=>{const c=cache.chars.find(x=>x.id===curId()),sec=c?.secs.find(x=>x.id===sid);if(!sec)return;slot.innerHTML=`<div class="csec-medit"><textarea class="wta" rows="3" placeholder="이 칸에 대한 메모 (예: 성격 · 말투 설명)">${esc(sec.memo||'')}</textarea><div class="wpaste-a"><button type="button" class="btn primary" data-csec-msave="${esc(sid)}">저장</button></div></div>`;slot.querySelector('textarea').focus()});return}
+  if((b=t.closest('[data-csec-msave]'))){stop();const sid=b.dataset.csecMsave;const v=b.closest('.csec-medit')?.querySelector('textarea')?.value||'';mutate(curId(),c=>{const sec=c.secs.find(x=>x.id===sid);if(sec)sec.memo=v.trim()},'칸 메모를 저장했습니다.');return}
   if((b=t.closest('[data-csec-rename]'))){stop();const sid=b.dataset.csecRename;load().then(()=>{const c=cache.chars.find(x=>x.id===curId()),s=c?.secs.find(x=>x.id===sid);if(!s)return;const n=prompt('칸 이름',s.title);if(!n||!n.trim())return;mutate(c.id,cc=>{cc.secs.find(x=>x.id===sid).title=n.trim()})});return}
   if((b=t.closest('[data-csec-del]'))){stop();const sid=b.dataset.csecDel;if(!confirm('이 칸을 삭제할까요? 단어는 Words에 그대로 남습니다.'))return;mutate(curId(),c=>{c.secs=c.secs.filter(x=>x.id!==sid)},'칸을 삭제했습니다.');return}
   if((b=t.closest('[data-ctl-add]'))){stop();const w=document.getElementById('ctlWhen'),x=document.getElementById('ctlText');const text=x.value.trim();if(!text){x.focus();return}
