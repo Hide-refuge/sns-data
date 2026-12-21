@@ -1,0 +1,4 @@
+{
+  "regions": ["icn1"],
+  "functions": { "api/dict.js": { "maxDuration": 15 } }
+}
