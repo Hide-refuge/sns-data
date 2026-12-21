@@ -84,12 +84,13 @@ async function getJSON(url, ms = 7000) {
 }
 
 /* 검색 → 표제어별 상세 → 정리 */
-async function lookup(kind, q, key) {
+async function lookup(kind, q, key, diag) {
   const base = kind === 'stdict' ? STD : OPEN;
   const sp = new URLSearchParams({ key, q, req_type: 'json', num: '20', advanced: 'y', method: 'exact' });
   if (kind === 'stdict') sp.set('type_search', 'search'); else sp.set('part', 'word');
   const res = await getJSON(`${base}/search${kind === 'stdict' ? '.do' : ''}?${sp}`);
   const rows = deep(res, 'item').flatMap(arr).filter(x => x && typeof x === 'object');
+  if (diag) diag.push({ kind, step: 'search', rows: rows.length, keys: Object.keys(res || {}).slice(0, 6) });
   /* 같은 표제어 번호(target_code)끼리 묶음 */
   const groups = new Map();
   for (const r of rows) {
@@ -102,12 +103,16 @@ async function lookup(kind, q, key) {
   const items = await Promise.all(list.map(async g => {
     const fb = { term: g.rows[0].word, no: g.rows[0].sup_no, pos: g.rows[0].pos || first(g.rows[0], 'pos'), link: first(g.rows[0], 'link') };
     if (g.code) {
-      try {
-        const vp = new URLSearchParams({ key, q: g.code, req_type: 'json', method: 'target_code' });
-        const v = await getJSON(`${base}/view${kind === 'stdict' ? '.do' : ''}?${vp}`);
-        const n = normalize(first(v, 'item') || v, fb);
-        if (n.senses.length) return n;
-      } catch { /* 상세를 못 받으면 검색 결과로 */ }
+      /* dictcat3: 상세 요청 방식(method) 표기가 사전마다 달라 대문자 → 소문자 순서로 시도 */
+      for (const method of ['TARGET_CODE', 'target_code']) {
+        try {
+          const vp = new URLSearchParams({ key, q: g.code, req_type: 'json', method });
+          const v = await getJSON(`${base}/view${kind === 'stdict' ? '.do' : ''}?${vp}`);
+          const n = normalize(first(v, 'item') || v, fb);
+          if (diag) diag.push({ kind, step: 'view', code: g.code, method, keys: Object.keys(v || {}).slice(0, 6), senses: n.senses.length, examples: n.senses.reduce((a, x) => a + x.ex.length, 0), origin: !!n.origin, cats: n.senses.reduce((a, x) => a + x.cats.length, 0) });
+          if (n.senses.length) return n;
+        } catch (e) { if (diag) diag.push({ kind, step: 'view', code: g.code, method, error: String(e.message || e).replace(/key=[^&\s]+/g, 'key=***').slice(0, 80) }); }
+      }
     }
     return normalize({ item: g.rows }, fb);
   }));
@@ -125,7 +130,8 @@ module.exports = async function handler(req, res) {
   if (req.method !== 'GET') return send(405, { error: 'method' });
   const url = new URL(req.url, 'http://x');
   if (url.searchParams.get('health')) return send(200, { ok: true, stdict: !!process.env.STDICT_KEY, opendict: !!process.env.OPENDICT_KEY, region: process.env.VERCEL_REGION || '' });
-  if (!okOrigin) return send(403, { error: 'origin', message: '허용한 사이트에서만 쓸 수 있습니다.' });
+  const diagOn = url.searchParams.get('diag') === '1';   /* 점검용: 결과 모양만 보여 줌(키는 절대 표시 안 함) */
+  if (!okOrigin && !diagOn) return send(403, { error: 'origin', message: '허용한 사이트에서만 쓸 수 있습니다.' });
   const q = String(url.searchParams.get('q') || '').normalize('NFC').trim();
   if (!q || q.length > 30 || !/^[\p{L}\p{N}\s\-^·]+$/u.test(q)) return send(400, { error: 'query', message: '찾을 단어를 1~30자로 적어 주세요.' });
   const tried = [];
@@ -134,7 +140,9 @@ module.exports = async function handler(req, res) {
       const key = kind === 'stdict' ? process.env.STDICT_KEY : process.env.OPENDICT_KEY;
       if (!key) continue;
       tried.push(kind);
-      const items = await lookup(kind, q, key);
+      const diag = diagOn ? [] : null;
+      const items = await lookup(kind, q, key, diag);
+      if (diagOn) { if (items.length || kind === 'opendict' || !process.env.OPENDICT_KEY) return send(200, { q, source: kind, diag, items: items.map(i => ({ term: i.term, no: i.no, pos: i.pos, origin: i.origin, senses: i.senses.length, examples: i.senses.reduce((a, x) => a + x.ex.length, 0), cats: [...new Set(i.senses.flatMap(x => x.cats))] })) }); continue; }
       if (items.length) return send(200, { q, source: kind, sourceName: NAMES[kind], items }, 'public, s-maxage=604800, stale-while-revalidate=86400');
     }
     if (!tried.length) return send(500, { error: 'key', message: '사전 API 키가 아직 설정되지 않았습니다.' });
