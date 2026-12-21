@@ -73,13 +73,39 @@ function normalize(node, fallback = {}) {
   return { term, no, pos: senses[0]?.pos || str(fallback.pos || ''), origin, link, senses, syn: uniq(syn), ant: uniq(ant), rel: uniq(rel).slice(0, 12) };
 }
 
+/* dictcat4: 아주 작은 XML 읽기 도우미 (상세 보기는 XML로만 오는 경우가 있음) — 같은 이름이 여러 번이면 배열 */
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+const unent = t => String(t).replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (m, e) => e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) : ENT[e.toLowerCase()]);
+function parseXML(xml) {
+  const src = String(xml).replace(/<\?[\s\S]*?\?>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<!DOCTYPE[^>]*>/gi, '');
+  const root = { name: '#root', kids: [], text: '' }; const stack = [root];
+  const re = /<!\[CDATA\[([\s\S]*?)\]\]>|<\/([^\s>]+)\s*>|<([^\s/>]+)[^>]*?(\/?)>|([^<]+)/g; let m;
+  while ((m = re.exec(src))) {
+    const top = stack[stack.length - 1];
+    if (m[1] != null) top.text += m[1];
+    else if (m[2]) { if (stack.length > 1 && top.name === m[2]) stack.pop(); }
+    else if (m[3]) { const n = { name: m[3], kids: [], text: '' }; top.kids.push(n); if (!m[4]) stack.push(n); }
+    else if (m[5]) top.text += unent(m[5]);
+  }
+  const flat = n => n.text + n.kids.map(flat).join('');
+  const conv = n => {
+    if (!n.kids.length) return n.text.trim();
+    if (n.text.trim()) return flat(n).trim();          // 글자 사이에 꾸밈 태그가 섞인 경우 → 글자만
+    const o = {}, multi = new Set();
+    for (const k of n.kids) { const v = conv(k); if (k.name in o) { if (!multi.has(k.name)) { o[k.name] = [o[k.name]]; multi.add(k.name); } o[k.name].push(v); } else o[k.name] = v; }
+    return o;
+  };
+  return conv(root);
+}
 async function getJSON(url, ms = 7000) {
   const ac = new AbortController(); const t = setTimeout(() => ac.abort(), ms);
   try {
-    const r = await fetch(url, { signal: ac.signal, headers: { accept: 'application/json' } });
+    const r = await fetch(url, { signal: ac.signal, headers: { accept: 'application/json, text/xml;q=0.9' } });
     const text = await r.text();
     if (!r.ok) throw new Error('upstream ' + r.status);
-    try { return JSON.parse(text); } catch { return {}; }    // 결과가 없으면 빈 응답이 오기도 함
+    try { return JSON.parse(text); } catch { /* JSON이 아니면 XML로 읽어 봄 */ }
+    if (/^\s*</.test(text)) { try { const x = parseXML(text); Object.defineProperty(x, '__xml', { value: true }); return x; } catch { /* 무시 */ } }
+    return {};    // 결과가 없으면 빈 응답이 오기도 함
   } finally { clearTimeout(t); }
 }
 
@@ -104,14 +130,16 @@ async function lookup(kind, q, key, diag) {
     const fb = { term: g.rows[0].word, no: g.rows[0].sup_no, pos: g.rows[0].pos || first(g.rows[0], 'pos'), link: first(g.rows[0], 'link') };
     if (g.code) {
       /* dictcat3: 상세 요청 방식(method) 표기가 사전마다 달라 대문자 → 소문자 순서로 시도 */
-      for (const method of ['TARGET_CODE', 'target_code']) {
+      const word = cleanTerm(fb.term), wq = word + (str(fb.no) && str(fb.no) !== '0' ? str(fb.no) : '');
+      const tries = [['json', 'target_code', g.code], ['xml', 'target_code', g.code], ['json', 'TARGET_CODE', g.code], ['xml', 'word_info', wq]];
+      for (const [rt, method, vq] of tries) {
         try {
-          const vp = new URLSearchParams({ key, q: g.code, req_type: 'json', method });
+          const vp = new URLSearchParams({ key, q: vq, req_type: rt, method });
           const v = await getJSON(`${base}/view${kind === 'stdict' ? '.do' : ''}?${vp}`);
           const n = normalize(first(v, 'item') || v, fb);
-          if (diag) diag.push({ kind, step: 'view', code: g.code, method, keys: Object.keys(v || {}).slice(0, 6), senses: n.senses.length, examples: n.senses.reduce((a, x) => a + x.ex.length, 0), origin: !!n.origin, cats: n.senses.reduce((a, x) => a + x.cats.length, 0) });
+          if (diag) diag.push({ kind, step: 'view', code: g.code, rt, method, keys: Object.keys(v || {}).slice(0, 6), senses: n.senses.length, examples: n.senses.reduce((a, x) => a + x.ex.length, 0), origin: !!n.origin, cats: n.senses.reduce((a, x) => a + x.cats.length, 0) });
           if (n.senses.length) return n;
-        } catch (e) { if (diag) diag.push({ kind, step: 'view', code: g.code, method, error: String(e.message || e).replace(/key=[^&\s]+/g, 'key=***').slice(0, 80) }); }
+        } catch (e) { if (diag) diag.push({ kind, step: 'view', code: g.code, rt, method, error: String(e.message || e).replace(/key=[^&\s]+/g, 'key=***').slice(0, 80) }); }
       }
     }
     return normalize({ item: g.rows }, fb);
@@ -151,4 +179,4 @@ module.exports = async function handler(req, res) {
     return send(502, { error: 'upstream', message: '사전 서버에서 답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.' });
   }
 };
-module.exports._test = { normalize, lookup, deep };
+module.exports._test = { normalize, lookup, deep, parseXML };
