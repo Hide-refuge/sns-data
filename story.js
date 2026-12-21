@@ -71,12 +71,38 @@
   ['04',/얼굴|몸|신체|체격|피부|눈썹|입술|손가락|생김새/,1],['05',/표정|눈빛|눈길|시선|바라보|쳐다|노려|미소|찡그/,1],['06',/움직|동작|걷|뛰|달리|붙잡|던지|앉|일어서|행동/,1],['07',/말하|말을|말투|목소리|대답|속삭|외치|중얼|어조/,1],['08',/사이|관계|친구|가족|부모|형제|동료|이웃|사귀|배신|화해/,1],
   ['09',/냄새|맛이|촉감|감각|온도|차갑|찬 |뜨겁|따뜻|시원|부드럽|거칠|어렴풋|희미|흐릿|들리|보이|느낌이 있/,1],['10',/분위기|기운|고요|쓸쓸|아늑|음산|으스스|아련|몽롱/,1],['11',/빛|색깔|밝|어둡|그림자|반짝|눈부/,1],['12',/소리|울림|메아리|시끄럽/,1],['13',/날씨|기온|바람|구름|하늘|바다|숲|들판|비가|눈이 /,1],['14',/시간|무렵|계절|아침|저녁|새벽|해가 질/,1],
   ['15',/장소|골목|마을|도시|거리/,1],['16',/건물|지붕|계단|마루|창문/,1],['17',/물건|도구|그릇|종이|유리/,1],['18',/옷|신발|모자|장신구/,1],['19',/음식|풍습|관습|예절|명절|잔치|장례|혼례/,1],['20',/나라|국가|법률|조직|단체|계급|벼슬/,1],['21',/사건|상황|형편|처지/,1],['22',/다툼|갈등|맞서|대립|긴장/,1],['23',/싸움|전쟁|전투|공격|방어/,1],['24',/죽음|죽다|태어|목숨|생명|질병|늙/,1],['34',/옛말|방언|사투리/,2]];
- function recommendCats(w){const sc={};const txt=[w.meaning,w.term].join(' ');
-  CUE.forEach(([n,re,wt])=>{const m=txt.match(new RegExp(re.source,'g'));if(m)sc['wc-'+n]=(sc['wc-'+n]||0)+m.length*wt});
-  if(w.pos==='의성어·의태어'||(w.pos==='부사'&&/모양|소리/.test(w.meaning||'')))sc['wc-33']=(sc['wc-33']||0)+3;
+ /* catrec-20261221: 분류 점수 매기기 — 뜻 · 표제어 · 예문 · 비슷한말/관련어 · 사전 전문 분야를 모두 보고 계산
+    - 각 분류의 설명 낱말(CATS의 두 번째 칸)도 단서로 사용
+    - 가장 맞는 1~2개는 자동 선택, 그다음 후보 3개는 '✨ 추천' 칩 */
+ const CUE2=[['01',/웃음|울음|눈물|한숨|흐뭇|서글|애틋|원망|후회|부럽|반가|그립|싫어|좋아하/],['02',/마음먹|다짐|욕심|소망|갈망|집착|망각|회상|떠올|상상|착각|깨달/],['03',/착하|악하|게으르|부지런|성실|교활|비겁|용감|겸손|거만|소심|까다롭|느긋/],
+  ['04',/머리카락|키가|살갗|뼈대|허리|어깨|이마|턱|체형|흉터/],['05',/눈살|눈초리|흘겨|쏘아보|웃음을 짓|낯빛|안색|입꼬리/],['06',/붙잡|움켜|쥐다|넘어지|구부리|휘두르|돌아서|다가가|물러나|밀치/],
+  ['07',/이야기|부르짖|묻다|여쭈|타이르|꾸짖|칭찬|변명|사과하|사죄|빎|빌다|부탁|약속|대꾸|농담|높임/],['08',/사람|상대|서로|우정|짝|연인|혼인|은혜|원수|잘못|용서|사죄|인정하|신뢰|의지하|도와|돕다/],
+  ['09',/맛이|향기|아프|저리|간지럽|쓰라|매끄럽|축축|보드랍|따갑/],['10',/평화|적막|활기|생기|을씨년|화사|침울/],['11',/붉|푸르|하얗|까맣|색깔|빛깔|광채|햇살|불빛/],['12',/노래|울리|두드리|삐걱|쨍그|딸랑|음악|악기/],
+  ['13',/바다|하늘|구름|비가|눈이|꽃|나무|짐승|벌레|동물|식물|열매|흙|땅|태양|달빛|별빛|산과|강물|냇물/],['14',/해마다|봄|여름|가을|겨울|오늘|어제|내일|한밤|대낮|무렵|동안/],['15',/장소|동네|마을|골목|광장|들판|공간/],['16',/건물|집채|벽|기둥|대문|담장|다리|탑/],
+  ['17',/물건|도구|기구|연장|그릇|상자|칼|끈|나무로 만든|쇠붙이/],['18',/입는|두르|저고리|치마|바지|허리띠|반지|목걸이|비녀|갓/],['19',/먹는|마시|요리|밥|떡|직업|놀이|공부|학교|시장|장사|제사|잔치/],['20',/임금|왕|백성|관리|벼슬|세금|재물|법률|죄|군사|정치|회사|나라의/],
+  ['21',/일이 일어|사고|우연|잃어|찾아내|만나|헤어지|돌아오|떠나|드러나/],['22',/어긋|충돌|미워하|원망|오해|다투|시비/],['23',/칼싸움|무기|적군|지키|피하|쫓|도망|살아남/],['24',/낳|자라|질병|앓|낫다|죽|삶|목숨|장례/],
+  ['25',/옳|그르|정의|도리|양심|책임|자유|희생|진실|거짓|윤리|선택|용서/],['26',/개념|존재|본질|원리|까닭|결과|가능성|무한/],['28',/귀신|도깨비|요괴|마법|주술|저주|신령|혼령|영혼/],['29',/과학|기계|전기|컴퓨터|로봇|우주|행성|실험/],['30',/하느님|하나님|부처|신령|제사|기도|무당|굿|종교|교회|사찰|예언/],
+  ['32',/비유|표현|문장|수사/],['36',/줄거리|결말|복선|반전/]];
+ /* 사전 전문 분야(「식물」 등) → 분류 */
+ const CATMAP=[[/동물|식물|생명|지리|지구|해양|천문|기상|자연/,'13'],[/건설|건축/,'16'],[/복식|공예|의복/,'18'],[/음악|소리/,'12'],[/미술|사진|색/,'11'],[/법률|정치|경제|행정|사회|역사|경영|무역/,'20'],
+  [/군사|무기/,'23'],[/의학|약학|보건|한의/,'24'],[/종교|불교|가톨릭|기독교|천주교|민속|신화/,'30'],[/심리/,'02'],[/언어|국어|문법/,'07'],[/문학|연기|영상|매체/,'32'],[/교육|체육|음식|교통|복지|농업|임업|수산|가사|생활|취미|오락/,'19'],
+  [/물리|화학|정보|통신|기계|전기|전자|공업|컴퓨터/,'29'],[/철학|윤리|논리/,'25'],[/수학|추상/,'26'],[/광업|재료|금속/,'17'],[/인명|지명|고유/,'37'],[/옛말|북한|방언/,'34']];
+ const HINTRE=Object.fromEntries(Object.entries(CATS).map(([n,[,h]])=>[n,new RegExp(String(h).split(/\s*,\s*/).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'')).filter(x=>x.length>1).join('|')||'^$')]));
+ function rankCats(w,extra={}){const sc={};const add=(n,v)=>{sc['wc-'+n]=(sc['wc-'+n]||0)+v};
+  const cnt=(t,re)=>{if(!t)return 0;const m=String(t).match(new RegExp(re.source,'g'));return m?m.length:0};
+  const main=[w.meaning,w.term].join(' '),mean=w.meaning||'',sub=w.example||(extra.ex||[])[0]||'',words=[...(w.syn||[]),...(w.rel||[]),...(w.ant||[])].join(' ');
+  CUE.forEach(([n,re,wt])=>{add(n,cnt(main,re)*wt+cnt(sub,re)*wt*.3)});
+  CUE2.forEach(([n,re])=>{add(n,cnt(mean,re)*1+cnt(sub,re)*.2+cnt(words,re)*.4)});
+  Object.entries(HINTRE).forEach(([n,re])=>{add(n,cnt(mean,re)*1.5+cnt(sub,re)*.3+cnt(words,re)*.5)});
+  (extra.cats||[]).forEach(c=>CATMAP.forEach(([re,n])=>{if(re.test(c))add(n,3)}));
+  if(w.pos==='의성어·의태어'||(w.pos==='부사'&&/모양|소리/.test(w.meaning||'')))add('33',3);
+  if(w.pos==='관용구')add('39',.6);
   [...(w.syn||[]),...(w.rel||[])].forEach(t=>cache.words.filter(x=>x.term===t&&x.id!==w.id).forEach(x=>(x.cats||[]).forEach(c=>sc[c]=(sc[c]||0)+2)));
-  const top=Object.entries(sc).filter(([id])=>cat(id)).sort((a,b)=>b[1]-a[1]);if(!top.length)return [];
-  return top.filter((x,i)=>i===0||(i<2&&x[1]>=top[0][1]/2)).map(x=>x[0])}
+  /* 단서가 하나도 없을 때만 품사로 약한 후보(칩 전용) */
+  if(!Object.values(sc).some(v=>v>0)){if(w.pos==='동사')add('06',.3);else if(w.pos==='형용사'){add('09',.3);add('01',.2)}else if(w.pos==='명사'){add('17',.2);add('21',.1)}}
+  return Object.entries(sc).filter(([id,v])=>v>0&&cat(id)).sort((a,b)=>b[1]-a[1])}
+ function recommendCats(w,extra){const top=rankCats(w,extra).filter(x=>x[1]>=1.5);if(!top.length)return [];
+  return top.filter((x,i)=>i===0||(i<2&&x[1]>=top[0][1]*.4)).map(x=>x[0])}
  const SRC=[['own','직접 작성'],['book','책'],['web','웹'],['dict','사전']];
  const SRC_PH={own:'메모 (선택)',book:'저자 · 제목 · 쪽수',web:'문서명 · 주소 · 확인일',dict:'사전 이름 · 확인일'};
  /* ── 데이터 ── */
@@ -150,7 +176,7 @@
   /* PC(1024px 이상): 전체 항목 한 화면(B안) · 휴대폰·태블릿: 1차만 기본, 직전에 펼친 묶음은 기억(A안) */
   const ALL=window.__wordSheetAll??matchMedia('(min-width:1024px)').matches;
   const remembered=(()=>{try{return JSON.parse(localStorage.getItem('archive-word-sections')||'[]')}catch{return []}})();
-  const openSec=new Set(ALL?['s2','s3','s4']:remembered.filter(x=>['s2','s3','s4'].includes(x)));let pickOpen=isNew&&!w.cats.length;let pasteOpen=false,parsed=null,recSet=new Set(),pickS=new Set(),pickE=new Map();
+  const openSec=new Set(ALL?['s2','s3','s4']:remembered.filter(x=>['s2','s3','s4'].includes(x)));let pickOpen=isNew&&!w.cats.length;let recCand=[];let pasteOpen=false,parsed=null,recSet=new Set(),pickS=new Set(),pickE=new Map();
   const saveOpen=()=>{if(ALL)return;try{localStorage.setItem('archive-word-sections',JSON.stringify([...openSec]))}catch{}};
   const wrap=document.createElement('div');wrap.className='memo-sheet plan-sheet word-sheet '+(ALL?'mode-all':'mode-fold');wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');document.body.append(wrap);document.body.classList.add('memo-open');
   const close=()=>{wrap.remove();document.body.classList.remove('memo-open')};
@@ -180,7 +206,10 @@
    if(!multi&&list.length===1){setEx(list[0]);return}
    w.example=list.map(x=>(multi?`[${nums.get(x.si)}] `:'')+x.t+(x.src?` ≪${x.src}≫`:'')).join('\n');w.srcType='dict';w.srcText=[dictName('stdict')+' 용례',today()].join(' · ')};
   const setEx=x=>{w.example=x.t;w.srcType='dict';w.srcText=[dictName('stdict')+(x.src?' 용례 · '+x.src:''),today()].join(' · ')};
-  const applyRec=()=>{const manual=w.cats.filter(id=>!recSet.has(id));if(manual.length){recSet=new Set();return}const r=recommendCats(w);recSet=new Set(r);w.cats=r};
+  const recExtra=()=>{if(!parsed)return {};const ss=parsed.senses.filter((_,i)=>!pickS.size||pickS.has(i));return {ex:ss.flatMap(x=>(x.ex||[]).map(e=>e.t||e)),cats:ss.flatMap(x=>x.cats||[])}};
+  const applyRec=()=>{const ex=recExtra(),ranked=rankCats(w,ex).filter(x=>x[1]>=.5).map(x=>x[0]);const manual=w.cats.filter(id=>!recSet.has(id));
+   if(manual.length){recSet=new Set();recCand=ranked.filter(id=>!w.cats.includes(id)).slice(0,3);return}
+   const r=recommendCats(w,ex);recSet=new Set(r);w.cats=r;recCand=ranked.filter(id=>!r.includes(id)).slice(0,3)};
   const applyP=(p,src)=>{parsed=p;
    if(p.term&&!w.term.trim())w.term=p.term;pickS=new Set([0]);pickE=new Map();if(p.senses[0]?.ex.length)pickE.set(0,0);if(p.senses[0])w.meaning=p.senses[0].def;if(p.pos)w.pos=p.pos;if(p.origin)w.origin=p.origin;
    const mg=(a,b)=>[...new Set([...(a||[]).filter(x=>x!=='해당 없음'),...b])];w.syn=mg(w.syn,p.syn);w.ant=p.ant.length?mg(w.ant,p.ant):w.ant;w.rel=mg(w.rel,p.rel);
@@ -190,8 +219,14 @@
   /* 사전에서 가져오기 (dictapi-20261221): Vercel 중계 서버 → 표준국어대사전 · 없으면 우리말샘 */
   let df={st:'',items:[],src:'',name:'',msg:''};
   const dfPos=x=>POSMAP[String(x||'').trim()]||(x?'기타':'');
-  const applyItem=(it,src)=>{const p={term:it.term||'',no:it.no||'',origin:it.origin||'',pos:dfPos(it.pos),senses:(it.senses||[]).map(x=>({def:x.def||'',ex:(x.ex||[]).map(e=>{const t=String(e?.t??e??'').trim(),m=t.match(/^(.*?)\s*≪([^≫]+)≫\s*$/);return m?{t:m[1],src:m[2]}:{t,src:''}}).filter(e=>e.t),pos:dfPos(x.pos)})),syn:it.syn||[],ant:it.ant||[],rel:it.rel||[]};
-   if(p.term)w.term=p.term;applyP(p,src);df={st:'',items:[],src:'',name:'',msg:''}};
+  const applyItem=(it,src)=>{const p={term:it.term||'',no:it.no||'',origin:it.origin||'',pos:dfPos(it.pos),senses:(it.senses||[]).map(x=>({cats:x.cats||[],def:x.def||'',ex:(x.ex||[]).map(e=>{const t=String(e?.t??e??'').trim(),m=t.match(/^(.*?)\s*≪([^≫]+)≫\s*$/);return m?{t:m[1],src:m[2]}:{t,src:''}}).filter(e=>e.t),pos:dfPos(x.pos)})),syn:it.syn||[],ant:it.ant||[],rel:it.rel||[]};
+   if(p.term)w.term=p.term;
+   /* catrec: 다른 뜻(동음이의어)을 다시 고르면 앞서 사전에서 넣었던 비슷한말·반대말·관련어는 빼고 새로 채움 */
+   ['syn','ant','rel'].forEach(k=>{if(dfAdded[k].length)w[k]=(w[k]||[]).filter(x=>!dfAdded[k].includes(x))});
+   const bef={syn:[...(w.syn||[])],ant:[...(w.ant||[])],rel:[...(w.rel||[])]};
+   applyP(p,src);['syn','ant','rel'].forEach(k=>{dfAdded[k]=(w[k]||[]).filter(x=>!bef[k].includes(x))});
+   applyRec();df={st:'',items:[],src:'',name:'',msg:''}};
+  let dfAdded={syn:[],ant:[],rel:[]};
   const dfHtml=()=>{const sup=n=>n?`<sup>${esc(n)}</sup>`:'';
    if(df.st==='load')return `<div class="wdf"><span class="wdf-load">📖 사전에서 찾는 중…</span></div>`;
    if(df.st==='list')return `<div class="wdf"><b>검색 결과 ${df.items.length}개 <small>(${esc(df.name)})</small></b><span>뜻을 보고 하나를 고르세요.</span>${df.items.map((it,i)=>`<button type="button" class="wdf-it" data-x="dictpick" data-v="${i}"><span class="wdf-t">${esc(it.term)}${sup(it.no)}${it.origin?` <i>${esc(it.origin)}</i>`:''}${it.pos?` <em>${esc(it.pos)}</em>`:''}</span><span class="wdf-d">${(it.senses||[]).slice(0,2).map((x,j)=>`「${j+1}」 ${esc(String(x.def).slice(0,48))}${String(x.def).length>48?'…':''}`).join('<br>')}${(it.senses||[]).length>2?`<br><small>뜻 ${it.senses.length}개</small>`:''}</span></button>`).join('')}<button type="button" class="btn wdf-x" data-x="dictcancel">닫기</button></div>`;
@@ -209,6 +244,7 @@
     df={st:'list',items,src:j.source||'stdict',name:j.sourceName||'사전',msg:''};redraw()}
    catch(err){if(!wrap.isConnected)return;df={st:'msg',items:[],src:'',name:'',msg:'사전 서버에 연결하지 못했습니다. 인터넷 연결을 확인하거나 잠시 후 다시 시도해 주세요.'};redraw()}}
   const catField=()=>{const sel=w.cats.map(cat).filter(Boolean);return `<div class="plan-field wcat-field"><label>분류 <small>(여러 개 선택 가능)</small></label><div class="plan-links">${sel.map(c=>`<span class="memo-tag ${recSet.has(c.id)?'rec':''}">${recSet.has(c.id)?'✨ ':''}${esc(catLabel(c))}<button type="button" data-x="uncat" data-v="${esc(c.id)}" aria-label="분류 해제">×</button></span>`).join('')||'<span class="memo-tag-hint">아래에서 분류를 골라 주세요.</span>'}<button type="button" class="wpick-btn" data-x="pick">${pickOpen?'접기 ▲':'분류 고르기 ▼'}</button></div>
+     ${recCand.filter(id=>!w.cats.includes(id)&&cat(id)).length?`<div class="wrec"><span>✨ 추천</span>${recCand.filter(id=>!w.cats.includes(id)&&cat(id)).map(id=>`<button type="button" data-x="recadd" data-v="${esc(id)}">＋ ${esc(catLabel(cat(id)))}</button>`).join('')}</div>`:''}
      ${pickOpen?`<div class="wpick">${menus().map(m=>`<div class="wpick-m"><span>${esc(m.icon||'')} ${esc(m.name)}</span>${ch('cat',kids(m.id).map(c=>[c.id,catLabel(c)]),w.cats,true)}</div>`).join('')}</div>`:''}</div>`};
   const draw=()=>{const sel=w.cats.map(cat).filter(Boolean),hints=[...new Set(sel.flatMap(c=>list(c.hint||'')))].slice(0,16);
    wrap.innerHTML=`<div class="memo-panel plan-panel">
@@ -254,7 +290,7 @@
   wrap.addEventListener('focusout',e=>{if(e.target.matches('[data-x="term"]')){w.term=e.target.value.trim();const slot=wrap.querySelector('.wdupe-slot');if(slot)slot.innerHTML=dupeHtml()}});
   wrap.addEventListener('paste',e=>{if(!e.target.matches('[data-x-paste]'))return;setTimeout(()=>{const t=e.target.value;if(t.trim()){keep();applyPaste(t);redraw();toast('사전 내용으로 채웠습니다. 확인 후 등록해 주세요.')}},0)});
   /* 뜻을 직접 적을 때도 분류 추천(직접 고른 분류가 없을 때만) */
-  let recT=0;wrap.addEventListener('input',e=>{if(!e.target.matches('[data-x="meaning"]'))return;clearTimeout(recT);recT=setTimeout(()=>{w.meaning=e.target.value;if(w.cats.some(id=>!recSet.has(id)))return;const before=w.cats.join();applyRec();if(w.cats.join()!==before){const f=wrap.querySelector('.wcat-field');if(f)f.outerHTML=catField()}},700)});
+  let recT=0;wrap.addEventListener('input',e=>{if(!e.target.matches('[data-x="meaning"]'))return;clearTimeout(recT);recT=setTimeout(()=>{w.meaning=e.target.value;const before=w.cats.join()+'|'+recCand.join();applyRec();if(w.cats.join()+'|'+recCand.join()!==before){const f=wrap.querySelector('.wcat-field');if(f)f.outerHTML=catField()}},700)});
   wrap.addEventListener('input',e=>{if(e.target.matches('[data-x="term"]')){w.term=e.target.value;wrap.querySelectorAll('.wdict-slot .wdict-a').forEach(a=>{const d=DICTS.find(x=>x[0]===a.dataset.dict);const t=w.term.trim();a.href=t?d[2](t):'#';t?a.removeAttribute('aria-disabled'):a.setAttribute('aria-disabled','true')})}});
   /* 사전 바로가기를 누르면 새 탭으로 열고, '어느 사전에서 확인했는지'를 기록 */
   wrap.addEventListener('click',e=>{const a=e.target.closest('.wdict-a');if(!a)return;if(!w.term.trim()){e.preventDefault();q('term').focus();toast('표제어를 먼저 적어 주세요.');return}
@@ -266,6 +302,7 @@
    if(k==='pick'){pickOpen=!pickOpen;redraw();return}
    if(k==='cat'){w.cats=w.cats.includes(v)?w.cats.filter(x=>x!==v):[...w.cats,v];redraw();return}
    if(k==='uncat'){w.cats=w.cats.filter(x=>x!==v);redraw();return}
+   if(k==='recadd'){if(!w.cats.includes(v))w.cats=[...w.cats,v];recSet.delete(v);recCand=recCand.filter(x=>x!==v);redraw();return}
    if(k==='dictfetch'){dictFetch();return}
    if(k==='dictpick'){const it=df.items[Number(v)];if(it){applyItem(it,df.src);redraw();toast('사전에서 가져와 채웠습니다. 확인 후 등록해 주세요.')}return}
    if(k==='dictcancel'){df={st:'',items:[],src:'',name:'',msg:''};redraw();return}
