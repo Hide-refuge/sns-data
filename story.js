@@ -92,7 +92,7 @@
   const cnt=(t,re)=>{if(!t)return 0;const m=String(t).match(new RegExp(re.source,'g'));return m?m.length:0};
   const main=[w.meaning,w.term].join(' '),mean=w.meaning||'',sub=w.example||(extra.ex||[])[0]||'',words=[...(w.syn||[]),...(w.rel||[]),...(w.ant||[])].join(' ');
   CUE.forEach(([n,re,wt])=>{add(n,cnt(main,re)*wt+cnt(sub,re)*wt*.3)});
-  CUE2.forEach(([n,re])=>{add(n,cnt(mean,re)*1+cnt(sub,re)*.2+cnt(words,re)*.4)});
+  CUE2.forEach(([n,re])=>{add(n,cnt(mean,re)*.8+cnt(sub,re)*.2+cnt(words,re)*.4)});
   Object.entries(HINTRE).forEach(([n,re])=>{add(n,cnt(mean,re)*1.5+cnt(sub,re)*.3+cnt(words,re)*.5)});
   (extra.cats||[]).forEach(c=>CATMAP.forEach(([re,n])=>{if(re.test(c))add(n,3)}));
   if(w.pos==='의성어·의태어'||(w.pos==='부사'&&/모양|소리/.test(w.meaning||'')))add('33',3);
@@ -101,7 +101,7 @@
   /* 단서가 하나도 없을 때만 품사로 약한 후보(칩 전용) */
   if(!Object.values(sc).some(v=>v>0)){if(w.pos==='동사')add('06',.3);else if(w.pos==='형용사'){add('09',.3);add('01',.2)}else if(w.pos==='명사'){add('17',.2);add('21',.1)}}
   return Object.entries(sc).filter(([id,v])=>v>0&&cat(id)).sort((a,b)=>b[1]-a[1])}
- function recommendCats(w,extra){const top=rankCats(w,extra).filter(x=>x[1]>=1.5);if(!top.length)return [];
+ function recommendCats(w,extra){const top=rankCats(w,extra).filter(x=>x[1]>=1);if(!top.length)return [];
   return top.filter((x,i)=>i===0||(i<2&&x[1]>=top[0][1]*.4)).map(x=>x[0])}
  const SRC=[['own','직접 작성'],['book','책'],['web','웹'],['dict','사전']];
  const SRC_PH={own:'메모 (선택)',book:'저자 · 제목 · 쪽수',web:'문서명 · 주소 · 확인일',dict:'사전 이름 · 확인일'};
@@ -176,7 +176,7 @@
   /* PC(1024px 이상): 전체 항목 한 화면(B안) · 휴대폰·태블릿: 1차만 기본, 직전에 펼친 묶음은 기억(A안) */
   const ALL=window.__wordSheetAll??matchMedia('(min-width:1024px)').matches;
   const remembered=(()=>{try{return JSON.parse(localStorage.getItem('archive-word-sections')||'[]')}catch{return []}})();
-  const openSec=new Set(ALL?['s2','s3','s4']:remembered.filter(x=>['s2','s3','s4'].includes(x)));let pickOpen=isNew&&!w.cats.length;let recCand=[];let pasteOpen=false,parsed=null,recSet=new Set(),pickS=new Set(),pickE=new Map();
+  const openSec=new Set(ALL?['s2','s3','s4']:remembered.filter(x=>['s2','s3','s4'].includes(x)));let pickOpen=isNew&&!w.cats.length;let recCand=[];const seedC=new Set(isNew&&pre.cat?[pre.cat]:[]);let pasteOpen=false,parsed=null,recSet=new Set(),pickS=new Set(),pickE=new Map();
   const saveOpen=()=>{if(ALL)return;try{localStorage.setItem('archive-word-sections',JSON.stringify([...openSec]))}catch{}};
   const wrap=document.createElement('div');wrap.className='memo-sheet plan-sheet word-sheet '+(ALL?'mode-all':'mode-fold');wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');document.body.append(wrap);document.body.classList.add('memo-open');
   const close=()=>{wrap.remove();document.body.classList.remove('memo-open')};
@@ -207,9 +207,10 @@
    w.example=list.map(x=>(multi?`[${nums.get(x.si)}] `:'')+x.t+(x.src?` ≪${x.src}≫`:'')).join('\n');w.srcType='dict';w.srcText=[dictName('stdict')+' 용례',today()].join(' · ')};
   const setEx=x=>{w.example=x.t;w.srcType='dict';w.srcText=[dictName('stdict')+(x.src?' 용례 · '+x.src:''),today()].join(' · ')};
   const recExtra=()=>{if(!parsed)return {};const ss=parsed.senses.filter((_,i)=>!pickS.size||pickS.has(i));return {ex:ss.flatMap(x=>(x.ex||[]).map(e=>e.t||e)),cats:ss.flatMap(x=>x.cats||[])}};
-  const applyRec=()=>{const ex=recExtra(),ranked=rankCats(w,ex).filter(x=>x[1]>=.5).map(x=>x[0]);const manual=w.cats.filter(id=>!recSet.has(id));
+  const applyRec=()=>{const ex=recExtra(),ranked=rankCats(w,ex).filter(x=>x[1]>=.5).map(x=>x[0]);const manual=w.cats.filter(id=>!recSet.has(id)&&!seedC.has(id));
    if(manual.length){recSet=new Set();recCand=ranked.filter(id=>!w.cats.includes(id)).slice(0,3);return}
-   const r=recommendCats(w,ex);recSet=new Set(r);w.cats=r;recCand=ranked.filter(id=>!r.includes(id)).slice(0,3)};
+   /* dictcat2: 분류 화면에서 '새 단어'로 열어 미리 들어간 분류는 그대로 두고 자동 선택을 더함 */
+   const keep=w.cats.filter(id=>seedC.has(id)),r=recommendCats(w,ex).filter(id=>!keep.includes(id));recSet=new Set(r);w.cats=[...keep,...r];recCand=ranked.filter(id=>!w.cats.includes(id)).slice(0,3)};
   const applyP=(p,src)=>{parsed=p;
    if(p.term&&!w.term.trim())w.term=p.term;pickS=new Set([0]);pickE=new Map();if(p.senses[0]?.ex.length)pickE.set(0,0);if(p.senses[0])w.meaning=p.senses[0].def;if(p.pos)w.pos=p.pos;if(p.origin)w.origin=p.origin;
    const mg=(a,b)=>[...new Set([...(a||[]).filter(x=>x!=='해당 없음'),...b])];w.syn=mg(w.syn,p.syn);w.ant=p.ant.length?mg(w.ant,p.ant):w.ant;w.rel=mg(w.rel,p.rel);
