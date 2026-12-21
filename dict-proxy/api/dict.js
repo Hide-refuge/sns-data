@@ -3,7 +3,7 @@
    - API 키는 환경변수(STDICT_KEY, OPENDICT_KEY)에서만 읽음 · 응답에 키를 절대 넣지 않음
    - 허용한 사이트(ALLOW_ORIGINS)에서 온 요청만 처리
    - 돌려주는 형식(사이트의 붙여넣기 정리 결과와 같은 모양):
-     { source:'stdict'|'opendict', sourceName, items:[{ term, no, pos, origin, link, senses:[{pos, def, ex:[]}], syn:[], ant:[], rel:[] }] } */
+     { source:'stdict'|'opendict', sourceName, items:[{ term, no, pos, origin, link, senses:[{pos, def, ex:[], cats:[]}], syn:[], ant:[], rel:[] }] } */
 'use strict';
 const STD = 'https://stdict.korean.go.kr/api';
 const OPEN = 'https://opendict.korean.go.kr/api';
@@ -55,7 +55,8 @@ function normalize(node, fallback = {}) {
       if (!def) continue;
       const pos = str(s.pos || s.POS || '') || bpos || str(fallback.pos || '');
       const ex = uniq(deep(s, 'example').map(str)).slice(0, 4);
-      senses.push({ pos, def, ex });
+      const cats = uniq(deep(s, 'cat').map(str).filter(Boolean)).slice(0, 4); /* 전문 분야(「식물」 등) — 분류 추천에 사용 */
+      senses.push({ pos, def, ex, cats });
       for (const l of deep(s, 'lexical_info').flatMap(arr)) {
         const w = cleanTerm(l && (l.word || l.WORD)); const t = str(l && (l.type || l.TYPE));
         if (!w) continue;

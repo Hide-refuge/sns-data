@@ -147,3 +147,8 @@ textarea.wta{overflow:hidden;resize:none}
 .wdf-d{font-size:13px;color:#33446E;line-height:1.5}.wdf-d small{color:#8A97B8}
 .wdf-x{align-self:flex-end;min-height:34px}
 .wdf-msg{flex-direction:row;align-items:center;justify-content:space-between;gap:10px}.wdf-msg>span{font-size:13px;color:#33446E;line-height:1.5}
+/* catrec-20261221: 분류 추천 칩 */
+.wrec{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.wrec>span{font-size:12px;font-weight:700;color:#B25A00;margin-right:2px}
+.wrec button{border:1px dashed #F0B36B;border-radius:999px;background:#FFF8EF;color:#8A4A00;font:inherit;font-size:12.5px;min-height:30px;padding:0 11px;cursor:pointer}
+.wrec button:hover{background:#FFF1E0}
