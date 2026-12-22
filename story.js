@@ -89,7 +89,11 @@
   [/물리|화학|정보|통신|기계|전기|전자|공업|컴퓨터/,'29'],[/철학|윤리|논리/,'25'],[/수학|추상/,'26'],[/광업|재료|금속/,'17'],[/인명|지명|고유/,'37'],[/옛말|북한|방언/,'34']];
  const HINTRE=Object.fromEntries(Object.entries(CATS).map(([n,[,h]])=>[n,new RegExp(String(h).split(/\s*,\s*/).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'')).filter(x=>x.length>1).join('|')||'^$')]));
  /* dictcat3: 빛·색과 상관없는 관용 표현은 점수 전에 바꿔 읽음 (예: 사리에 밝다 → 슬기, 귀가 밝다 → 감각) */
- const IDIOM=[[/(사리|물정|이치|세상일|세상|셈|잇속|경우|시세|법|글|길|지리|앞일)\S{0,2}\s*(밝|어둡)/g,'슬기 '],[/(눈|귀)[이가]?\s*(밝|어둡)/g,'감각 '],[/(얼굴|표정|낯빛|안색)[이가]?\s*(밝|어둡)/g,'표정 '],[/(마음|기분|성격)[이가]?\s*(밝|어둡)/g,'마음 ']];
+ const IDIOM=[[/(사리|물정|이치|세상일|세상|셈|잇속|경우|시세|법|글|길|지리|앞일)\S{0,2}\s*(밝|어둡)/g,'슬기 '],[/(눈|귀)[이가]?\s*(밝|어둡)/g,'감각 '],[/(얼굴|표정|낯빛|안색)[이가]?\s*(밝|어둡)/g,'표정 '],[/(마음|기분|성격)[이가]?\s*(밝|어둡)/g,'마음 '],[/(사물|물질|물체|현상|대상)(의|이나|과|와)?\s*성질/g,'$1 속성']];
+ /* abscat-20261222: 추상적 개념(26) 단서 — 강한 단서는 1점, 일반 뜻풀이에 흔한 약한 단서는 0.5점
+    · 강한 단서 하나 또는 약한 단서 둘이면 자동 선택, 약한 단서 하나뿐이면 추천 칩 */
+ const ABS_STRONG=/핵심|중심이 되|중심을 이루|본질|근본|근원|요점|요지|골자|개념|원리|이치|법칙|원칙|추상|관념|의의|가치 있|정체성|실체|속성|특성|특징|구조|체계|요소|요인|본바탕/;
+ const ABS_WEAK=/현상|영역|한도|한정|분야|측면|정도|중심|바탕|기초|기본|상태|성질|방법|방식|수단|과정|단계|기준|조건|범위|한계|차이|변화|관계|원인|까닭|결과|효과|영향|목적|의미|형태|모양새|경우|사물|대상|전체|일부/;
  const deId=t=>IDIOM.reduce((a,[re,to])=>a.replace(re,to),String(t||''));
  function rankCats(w,extra={}){const sc={};w={...w,meaning:deId(w.meaning),example:deId(w.example)};extra={...extra,ex:(extra.ex||[]).map(deId)};const add=(n,v)=>{sc['wc-'+n]=(sc['wc-'+n]||0)+v};
   const cnt=(t,re)=>{if(!t)return 0;const m=String(t).match(new RegExp(re.source,'g'));return m?m.length:0};
@@ -97,6 +101,7 @@
   CUE.forEach(([n,re,wt])=>{add(n,cnt(main,re)*wt+cnt(sub,re)*wt*.3)});
   CUE2.forEach(([n,re])=>{add(n,cnt(mean,re)*.8+cnt(w.term,re)*.8+cnt(sub,re)*.2+cnt(words,re)*.4)});
   Object.entries(HINTRE).forEach(([n,re])=>{add(n,cnt(mean,re)*1.5+cnt(sub,re)*.3+cnt(words,re)*.5)});
+  {const cs=(t,re)=>cnt(t,re);add('26',Math.min(2,cs(mean,ABS_STRONG))*1+Math.min(2,cs(mean,ABS_WEAK))*.5+cs(w.term,ABS_STRONG)*.8+(cs(w.term,ABS_STRONG)?0:cs(w.term,ABS_WEAK))*.6)}
   (extra.cats||[]).forEach(c=>CATMAP.forEach(([re,n])=>{if(re.test(c))add(n,3)}));
   if(w.pos==='의성어·의태어'||(w.pos==='부사'&&/모양|소리/.test(w.meaning||'')))add('33',3);
   if(w.pos==='관용구')add('39',.6);
