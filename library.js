@@ -34,7 +34,7 @@
  const plat=k=>k==='naverblog'?'블로그':k==='twitter'?'X':k==='instagram'?'인스타그램':platforms[k]?.name||'';
  const recentPosts=()=>[...posts].sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0,10);
  const BLOCKS=[
-  {id:'reading',cls:'read',name:'최근 독서 기록',cnt:'Library · 최근 2개',body:()=>'<p class="lb-blk-empty">아직 독서 기록이 없습니다. 독서 노트가 열리면 최근 2개가 여기에 나옵니다.</p>'},
+  {id:'reading',cls:'read',name:'최근 독서 기록',cnt:'Library · 최근 2개',body:()=>window.archiveNotes?.cached()||'<p class="lb-blk-empty">아직 독서 기록이 없습니다. 독서 노트에 기록하면 최근 2개가 여기에 나옵니다.</p>'},
   {id:'scrap',cls:'scrap',name:'최근 스크랩',cnt:'Scrap · 최근 10개',scroll:true,body:()=>recentPosts().map(p=>`<button type="button" class="lb-row" data-area-post="${esc(p.id)}"><span class="lb-badge">${esc(plat(p.platform))}</span><span class="t">${esc(p.title||'제목 없음')}</span><span class="m">${fmt(p.createdAt)}</span></button>`).join('')||'<p class="lb-blk-empty">아직 스크랩이 없습니다.</p>'}];
  const ordered=()=>{const known=ui.order.map(id=>BLOCKS.find(b=>b.id===id)).filter((b,i,a)=>b&&a.indexOf(b)===i);return [...known,...BLOCKS.filter(b=>!known.includes(b))]};
  const blockHtml=b=>`<section class="lb-blk ${b.cls}" data-blk="${b.id}" aria-label="${b.name}"><header><button type="button" class="lb-grip" aria-label="${b.name} 순서 변경 (끌거나 위 · 아래 화살표 키)">⋮⋮</button><b>${b.name}</b><span class="lb-cnt">${b.cnt}</span><button type="button" class="lb-chev" data-lb-compact aria-label="${ui.compact?'펼쳐 보기':'간략 보기'}">${ui.compact?'▸':'▾'}</button></header>${b.scroll?'<div class="lb-sbar" aria-hidden="true"><i></i></div>':''}<div class="lb-blk-body${b.scroll?' scroll':''}"${b.scroll?` tabindex="0" role="group" aria-label="${b.name} 목록"`:''}>${b.body()}</div></section>`;
@@ -49,6 +49,7 @@
   </div>
   <div class="lb-blk-head"><div><b>최근 기록</b><span>블록 왼쪽 ⋮⋮ 를 끌어서 순서 변경</span></div><button type="button" class="lb-compact${ui.compact?' on':''}" data-lb-compact aria-pressed="${ui.compact}">${ui.compact?'펼쳐 보기':'간략 보기'}</button></div>
   <div class="lb-blks${ui.compact?' compact':''}">${ordered().map(blockHtml).join('')}<section class="lb-blk fut"><header><b>새 아카이브 블록</b><span class="lb-cnt">아카이브가 추가되면 이 아래로 자동 생성</span></header></section></div>`;
+  window.archiveNotes?.recent().then(()=>{const b=v.querySelector('[data-blk="reading"] .lb-blk-body');if(b)b.innerHTML=BLOCKS[0].body()}).catch(()=>{});
   window.archiveBooks?.count().then(n=>{const c=document.getElementById('lbCount');if(c)c.textContent=n.all?`도서 ${n.all}권 · 읽는 중 ${n.read} · 완독 ${n.done}`:'도서 아카이브 · 첫 책을 등록해 보세요'}).catch(()=>{});
   v.querySelectorAll('.lb-blk-body.scroll').forEach(b=>{b.scrollTop=keep;scrollbar(b)});
  }
@@ -96,6 +97,7 @@
  function viewLibrary(v,tab){const T=TABS.find(t=>t[0]===tab)||TABS[0];
   const top=head('Library','도서 아카이브 · 읽는 책과 기록을 한곳에')+`
   <div class="lb-tabs"><div class="area-seg" role="tablist">${TABS.map(t=>`<button type="button" role="tab" data-area="library/${t[0]}" class="${t===T?'on':''}" aria-selected="${t===T}">${icon(t[0],17)}${t[1]}</button>`).join('')}</div><button type="button" class="lb-gear" data-lb-settings aria-label="독서 설정" title="독서 설정">${icon('gear',18)}<span>설정</span></button></div>`;
+  if(T[0]==='notes'&&window.archiveNotes)return window.archiveNotes.viewNotes(v,top);
   if(T[0]==='shelf'&&window.archiveBooks)return window.archiveBooks.viewShelf(v,top);
   v.innerHTML=top+`<div class="panel area-empty">${icon(T[0],34)}<b>${T[2]}</b><p>${T[3]}</p><span class="area-stage">${T[4]}단계에서 열립니다</span></div>`;centerTab(v)}
  function centerTab(v){const seg=v.querySelector('.area-seg'),on=seg.querySelector('.on');seg.scrollLeft=on.offsetLeft-seg.offsetLeft-(seg.clientWidth-on.offsetWidth)/2}
