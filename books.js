@@ -28,9 +28,9 @@
  const VIEWS=[['grid','그리드'],['list','리스트'],['shelf','책장'],['table','테이블'],['cal','캘린더']];
  const SID='lib-settings';
  /* ── 데이터 ── */
- let C={books:[],cols:[],projects:[],set:null},saving=Promise.resolve();
+ let C={books:[],cols:[],projects:[],notes:[],set:null},saving=Promise.resolve();
  async function load(){await saving.catch(()=>{});const all=await R().all();
-  C={books:all.filter(r=>r.type==='book'),cols:all.filter(r=>r.type==='bcol').sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))),projects:all.filter(r=>r.type==='project'),set:all.find(r=>r.type==='setting'&&r.id===SID)||null};return C}
+  C={books:all.filter(r=>r.type==='book'),cols:all.filter(r=>r.type==='bcol').sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))),projects:all.filter(r=>r.type==='project'),notes:all.filter(r=>r.type==='bnote'),set:all.find(r=>r.type==='setting'&&r.id===SID)||null};return C}
  const cats=()=>[...Object.keys(CATS),...(C.set?.cats||[]).filter(c=>!CATS[c])];
  const allCols=()=>[...COLS,...C.cols];
  const book=id=>C.books.find(b=>b.id===id);
@@ -60,8 +60,8 @@
  let seq=0;
  const here=(area,sub)=>A()?.area===area&&(!sub||A().sub.library===sub);
  const inCol=(b,id)=>id==='lib-proj'?(b.links||[]).some(l=>l.kind==='project'&&C.projects.some(p=>p.id===l.id)):(b.cols||[]).includes(id);
- function filtered(){const q=norm(ui.q);return C.books.filter(b=>(!ui.st||b.status===ui.st)&&(!ui.cat||b.cat===ui.cat)&&(!ui.own||b.own===ui.own)&&(!ui.col||inCol(b,ui.col))
-   &&(!q||norm([b.title,b.subtitle,b.author,b.translator,b.publisher,b.isbn,b.cat,(b.tags||[]).join(' '),...Object.values(b.after||{})].join(' ')).includes(q)))
+ function filtered(){const q=norm(ui.q),hit=new Set(q?C.notes.filter(n=>norm(n.text).includes(q)).map(n=>n.bookId):[]);return C.books.filter(b=>(!ui.st||b.status===ui.st)&&(!ui.cat||b.cat===ui.cat)&&(!ui.own||b.own===ui.own)&&(!ui.col||inCol(b,ui.col))
+   &&(!q||norm([b.title,b.subtitle,b.author,b.translator,b.publisher,b.isbn,b.cat,(b.tags||[]).join(' '),...Object.values(b.after||{})].join(' ')).includes(q)||hit.has(b.id)))
   .sort((a,b)=>(isReading(b)-isReading(a))||String(b.updatedAt).localeCompare(String(a.updatedAt)))}
  const card=b=>`<button type="button" class="lb-book" data-book-open="${esc(b.id)}">${cover(b,'md')}<b>${esc(b.title)}</b><small>${esc(b.author||'저자 미입력')}</small><span class="lb-badges">${stTag(b)}${loanTag(b)}</span>${isReading(b)&&b.pages?bar(pct(b)):stars(b.ev?.rating||0)}</button>`;
  const row=b=>`<button type="button" class="lb-lrow" data-book-open="${esc(b.id)}">${cover(b,'xs')}<span class="t"><b>${esc(b.title)}</b><small>${esc([b.author,b.cat,ownName(b.own)].filter(Boolean).join(' · ')||'정보 미입력')}</small></span><span class="lb-badges">${stTag(b)}${loanTag(b)}</span><span class="p">${isReading(b)&&b.pages?bar(pct(b)):stars(b.ev?.rating||0)}</span></button>`;
@@ -78,7 +78,7 @@
   const colBtn=(id,e,name,c)=>`<button type="button" class="${ui.col===id?'on':''}" data-lbf="col" data-v="${esc(id)}" aria-pressed="${ui.col===id}"><b>${esc(e)} ${esc(name)}</b>${c}권</button>`;
   const mineCat=ui.cat&&!CATS[ui.cat],mineCol=C.cols.find(c=>c.id===ui.col);
   const own=(k,name)=>`<div class="lb-manage"><span>${k==='cat'?'카테고리':'컬렉션'} '${esc(name)}'</span><button type="button" data-lbk="ren-${k}">이름 바꾸기</button><button type="button" data-lbk="del-${k}">삭제</button></div>`;
-  v.innerHTML=headHtml+`<div class="lb-toolbar"><input id="lbQ" class="lb-search" type="search" autocomplete="off" placeholder="제목 · 저자 · 키워드 검색" aria-label="서재 검색" value="${esc(ui.q)}"><button type="button" class="lb-add" data-lbk="add">＋ 도서</button></div>
+  v.innerHTML=headHtml+`<div class="lb-toolbar"><input id="lbQ" class="lb-search" type="search" autocomplete="off" placeholder="제목 · 저자 · 키워드 · 문장 검색" aria-label="서재 검색" value="${esc(ui.q)}"><button type="button" class="lb-add" data-lbk="add">＋ 도서</button></div>
    <div class="lb-filter">
     <div class="lb-frow" data-sl role="group" aria-label="독서 상태"><em>독서 상태</em>${chip('st','','전체',C.books.length)}${ST.map(([k,nm])=>chip('st',k,nm,n(k))).join('')}</div>
     <div class="lb-frow" data-sl role="group" aria-label="카테고리"><em>카테고리</em>${cats().map(c=>chip('cat',c,c)).join('')}<button type="button" class="lb-chip" data-lbk="new-cat">＋ 사용자 지정</button></div>
@@ -91,7 +91,6 @@
  /* ── 도서 상세 ── */
  const EV=[['level','난이도'],['grasp','이해도'],['useful','실용성'],['value','소장 가치']];
  const AF=[['review','독후감','책을 덮고 난 뒤의 생각을 자유롭게 적어 보세요'],['learned','배운 점','새로 알게 된 것'],['apply','적용할 내용','일이나 작업에 써 볼 것'],['ask','추가 질문','더 알아보고 싶은 것']];
- const wait=(t,d,n)=>`<div class="lb-wait"><b>${t}</b><p>${d}</p><span class="area-stage">${n}단계에서 열립니다</span></div>`;
  /* 지금 속도로 읽었을 때 다 읽는 날 */
  function forecast(b){if(!isReading(b)||!b.start||!b.page||!b.pages||b.page>=b.pages)return '';const days=diff(ds(),b.start)+1;if(days<1)return '';const left=Math.ceil((b.pages-b.page)/(b.page/days));return left>730?'':addDays(ds(),left)}
  function linkList(b){const out=[];for(const l of b.links||[]){
@@ -121,19 +120,20 @@
   const dates=[b.start&&`시작 ${short(b.start)}`,b.end?`완독 ${short(b.end)}`:fc&&`예상 완독 ${short(fc)}`].filter(Boolean).join(' · ');
   const T=[['over','개요'],['notes','독서 노트'],['after','독후 활동'],['links','연결 정보']];
   const H=(t,s)=>`<div class="lb-h2"><b>${t}</b><span>${s}</span></div>`;
-  const noteWait=wait('독서 노트가 들어올 자리입니다','읽은 날짜 · 쪽수 · 요약 · 문장을 회차별로 남기고, 저장하면 진행률이 함께 바뀝니다.',3);
+  const N=window.archiveNotes,nl=N?N.ofBook(id):[],sm=N?N.stat(id):{count:0,min:0,quotes:0};
+  const noteBox=k=>nl.length?N.cards(nl.slice(0,k),true)+(nl.length>k?`<button type="button" class="bn-all" data-lbtab="notes">독서 노트 ${nl.length}개 모두 보기 →</button>`:''):`<div class="lb-wait"><b>아직 독서 노트가 없습니다</b><p>＋ 독서 기록으로 읽은 쪽수 · 시간 · 요약 · 문장을 남기면 진행률이 함께 바뀝니다.</p></div>`;
   const loan=b.own==='loan'&&(b.loan?.lib||b.loan?.due)?`<div class="lb-loan">${loanTag(b)}<span>${esc([b.loan.lib,b.loan.from&&`대출 ${short(b.loan.from)}`,b.loan.due&&`반납 예정 ${short(b.loan.due)}`].filter(Boolean).join(' · '))}</span></div>`:'';
   v.innerHTML=`<div class="panel lb-detail" data-lbid="${esc(id)}"><div class="lb-hero">${cover(b,'lg')}<div>
     <div class="lb-badges"><span class="lb-badge ${esc(b.status)}">${stName(b.status)}</span>${b.cat?`<span class="lb-badge">${esc(b.cat)}</span>`:''}${b.own?`<span class="lb-badge">${ownName(b.own)}</span>`:''}${allCols().filter(c=>(b.cols||[]).includes(c.id)).map(c=>`<span class="lb-badge">${esc(c.emoji||'📁')} ${esc(c.name)}</span>`).join('')}</div>
     <h2>${esc(b.title)}</h2>${b.subtitle?`<div class="sub">${esc(b.subtitle)}</div>`:''}
     <div class="lb-meta">${meta.map(([k,x])=>`<div><span>${k}</span><p>${esc(x)}</p></div>`).join('')}${okUrl(b.url)?`<div><span>관련 링크</span><p><a href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">열기 ↗</a></p></div>`:''}</div>${loan}
     ${b.pages?`${bar(p)}<div class="lb-pct"><span>${p}% · ${b.status==='done'?b.pages:b.page||0} / ${b.pages}p</span><span>${esc(dates)}</span></div>`:`<div class="lb-pct"><span>전체 쪽수를 적으면 진행률이 표시됩니다</span><span>${esc(dates)}</span></div>`}
-    <div class="lb-stat"><div><small>누적 독서 시간</small><b>0분</b></div><div><small>독서 횟수</small><b>0회</b></div><div><small>수집한 문장</small><b>0개</b></div><div><small>재독</small><b>${b.reread||0}회</b></div></div>
-    <div class="lb-act">${b.pages&&b.status!=='done'?`<form data-lbpage><label for="lbPage">현재 쪽</label><input id="lbPage" type="text" inputmode="numeric" maxlength="5" autocomplete="off" value="${b.page||''}" placeholder="0"><span>/ ${b.pages}</span><button type="submit" class="pri">저장</button></form>`:''}<button type="button" data-lbk="edit">편집</button></div>
+    <div class="lb-stat"><div><small>누적 독서 시간</small><b>${N?N.dur(sm.min):'0분'}</b></div><div><small>독서 횟수</small><b>${sm.count}회</b></div><div><small>수집한 문장</small><b>${sm.quotes}개</b></div><div><small>재독</small><b>${b.reread||0}회</b></div></div>
+    <div class="lb-act"><button type="button" class="pri" data-bn="new" data-v="${esc(id)}">＋ 독서 기록</button><button type="button" data-lbk="edit">편집</button></div>
    </div></div>
-   <div class="lb-sec" role="tablist">${T.map(([k,n])=>`<button type="button" role="tab" aria-selected="${ui.tab===k}" class="${ui.tab===k?'on':''}" data-lbtab="${k}">${n}</button>`).join('')}</div>
-   ${ui.tab==='over'?`<div class="lb-grid2"><div>${H('독서 노트','회차별 · 최근 순')}${noteWait}</div><div class="lb-side"><div>${H('개인 평가','눌러서 바로 저장 · 같은 값을 다시 누르면 지움')}${evalHtml(b)}</div><div>${H('연결 정보','다른 영역과 연결')}${linksHtml(b,false)}</div></div></div>`:''}
-   ${ui.tab==='notes'?noteWait:''}
+   <div class="lb-sec" role="tablist">${T.map(([k,n])=>`<button type="button" role="tab" aria-selected="${ui.tab===k}" class="${ui.tab===k?'on':''}" data-lbtab="${k}">${n}${k==='notes'&&nl.length?` ${nl.length}`:''}</button>`).join('')}</div>
+   ${ui.tab==='over'?`<div class="lb-grid2"><div>${H('독서 노트','회차별 · 최근 순')}${noteBox(3)}</div><div class="lb-side"><div>${H('개인 평가','눌러서 바로 저장 · 같은 값을 다시 누르면 지움')}${evalHtml(b)}</div><div>${H('연결 정보','다른 영역과 연결')}${linksHtml(b,false)}</div></div></div>`:''}
+   ${ui.tab==='notes'?noteBox(1e4):''}
    ${ui.tab==='after'?`<div class="lb-after">${AF.map(([k,n,ph])=>`<label><b>${n}</b><textarea data-lbaf="${k}" rows="${k==='review'?7:4}" placeholder="${ph}">${esc(b.after?.[k]||'')}</textarea></label>`).join('')}<div class="lb-after-f"><span>적는 칸을 벗어나면 자동으로 저장됩니다</span><button type="button" class="btn primary" data-lbk="after">저장</button></div></div>`:''}
    ${ui.tab==='links'?`${linksHtml(b,true)}<div class="lb-linkadd"><label for="lbLinkQ">연결 추가</label><input id="lbLinkQ" class="lb-search" type="search" autocomplete="off" placeholder="서재의 책 · 스크랩 · Work 프로젝트 이름 검색" value="${esc(ui.lq)}"><div id="lbLinkR"></div></div>`:''}</div>`;
   const q=v.querySelector('#lbLinkQ');if(q){const draw=()=>{ui.lq=q.value;linkResults(b)};q.addEventListener('input',draw);draw();if(ui.lqFocus){ui.lqFocus=false;q.focus({preventScroll:true})}}
@@ -158,7 +158,7 @@
  async function newCol(){const v=await askName('새 컬렉션','예: 🎮 게임 기획 참고');if(!v)return null;const m=/^(\p{Extended_Pictographic}\uFE0F?)\s*(.+)$/u.exec(v),name=m?m[2]:v;
   if(allCols().some(c=>c.name===name)){toast('같은 이름의 컬렉션이 있습니다.');return null}
   const r=await put({id:uid(),type:'bcol',title:name,name,emoji:m?m[1]:'📁'});if(r)C.cols.push(r);return r}
- function shrink(file){return new Promise((ok,no)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,480/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',.82))};img.onerror=()=>{URL.revokeObjectURL(url);no(Error('이미지를 읽지 못했습니다.'))};img.src=url})}
+ function shrink(file,max=480){return new Promise((ok,no)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',.82))};img.onerror=()=>{URL.revokeObjectURL(url);no(Error('이미지를 읽지 못했습니다.'))};img.src=url})}
  async function bookSheet(id){if(open)return;await load();if(open)return;const src=id?book(id):null;if(id&&!src)return;const isNew=!src;
   const b=src?JSON.parse(JSON.stringify(src)):{id:uid(),type:'book',title:'',author:'',status:'want',own:'paper',cat:ui.cat||'',tags:[],cols:ui.col&&ui.col!=='lib-proj'?[ui.col]:[],links:[],pages:0,page:0};
   const old=isNew?'':src.status;let more=false;
@@ -209,7 +209,7 @@
    if(k==='col'){b.cols=(b.cols||[]).includes(v)?b.cols.filter(x=>x!==v):[...(b.cols||[]),v];draw();return}
    if(k==='newcat'){const n=await askName('새 카테고리','예: 여행');if(n&&await addCat(n)){b.cat=n;draw()}return}
    if(k==='newcol'){const c=await newCol();if(c){b.cols=[...(b.cols||[]),c.id];draw()}return}
-   if(k==='del'){if(!confirm(`'${src.title}'을(를) 삭제할까요?\n기록 휴지통에서 30일 안에 복구할 수 있습니다.`))return;if(!await put({...src,deletedAt:new Date().toISOString()}))return;s.close();toast('책을 휴지통으로 옮겼습니다.');window.archiveShow?.('library','shelf');return}
+   if(k==='del'){if(!confirm(`'${src.title}'을(를) 삭제할까요?\n기록 휴지통에서 30일 안에 복구할 수 있습니다.${C.notes.some(n=>n.bookId===src.id)?'\n이 책의 독서 노트는 지워지지 않고 남습니다.':''}`))return;if(!await put({...src,deletedAt:new Date().toISOString()}))return;s.close();toast('책을 휴지통으로 옮겼습니다.');window.archiveShow?.('library','shelf');return}
    if(k==='save'){if(busy)return;const bad=(f,m)=>{const d=w.querySelector('details'),i=w.querySelector(`[data-f="${f}"],[data-l="${f}"]`);if(d?.contains(i))d.open=true;i?.focus();toast(m)};
     if(!b.title){bad('title','책 제목을 적어 주세요.');return}
     if(b.url&&!okUrl(b.url)){bad('url','링크는 https:// 로 시작해야 합니다.');return}
@@ -221,7 +221,7 @@
     if(b.status!=='done'&&!isNew&&old==='done'&&b.status!=='again')b.end='';
     busy=true;const r=await put(b);busy=false;if(!r)return;s.close();toast(isNew?'서재에 추가했습니다.':'저장했습니다.');
     if(isNew&&!here('library','shelf')&&!here('book'))window.archiveShow?.('library','shelf');else refresh()}});}
- function openBook(id){const a=A();if(!a)return;a.item=id;window.archiveShow?.('book')}
+ function openBook(id,tab){const a=A();if(!a)return;if(tab){ui.id=id;ui.tab=tab;ui.lq=''}a.item=id;window.archiveShow?.('book')}
  /* ── 누르기 ── */
  document.addEventListener('click',async e=>{const t=e.target;if(!t.closest||t.closest('.lb-sheet'))return;let x;
   if((x=t.closest('[data-book-open]'))){e.preventDefault();openBook(x.dataset.bookOpen);return}
@@ -246,9 +246,6 @@
   if(k==='link'&&b){b.links=[...(b.links||[]),{kind:x.dataset.kind,id:x.dataset.v}];ui.lq='';ui.lqFocus=true;if(await put(b)){toast('연결했습니다.');refresh()}return}
   if(k==='unlink'){const o=book(x.dataset.from);if(!o)return;o.links=(o.links||[]).filter(l=>!(l.kind===x.dataset.kind&&l.id===x.dataset.v));if(await put(o))refresh()}});
  document.addEventListener('change',async e=>{const s=e.target.closest?.('[data-lbev]');if(!s)return;const b=book(ui.id);if(!b)return;b.ev={...(b.ev||{}),[s.dataset.lbev]:s.value};await put(b)});
- document.addEventListener('submit',async e=>{const f=e.target.closest?.('[data-lbpage]');if(!f)return;e.preventDefault();const b=book(ui.id);if(!b)return;const raw=f.querySelector('input').value.trim(),n=num(raw);
-  if(!/^\d+$/.test(raw)){toast('쪽수를 숫자로 적어 주세요.');return}if(n>b.pages){toast(`전체 ${b.pages}쪽보다 큽니다.`);return}
-  const old=b.status;b.page=n;if(n>=b.pages&&confirm('마지막 쪽까지 읽으셨습니다. 상태를 완독으로 바꿀까요?'))b.status='done';else if(n&&['want','hold','stop'].includes(old))b.status='read';
-  applyStatus(b,old);f.querySelector('input').blur();if(await put(b)){toast(b.status==='done'?'완독으로 바꿨습니다.':`${n}쪽까지 저장했습니다.`);refresh()}});
- window.archiveBooks={viewShelf,viewBook,bookSheet:()=>bookSheet(),load,count:async()=>{await load();return {all:C.books.length,read:C.books.filter(isReading).length,done:C.books.filter(b=>b.status==='done').length}}};
+ window.archiveBooks={openBook,api:{esc,uid,ds,short,num,norm,toast,put,sheet,shrink,colorOf,applyStatus,okImg,okUrl,refresh,C:()=>C,
+  setting:async o=>{const r=await put({...(C.set||{}),id:SID,type:'setting',key:'library',title:'',...o});if(r)C.set=r;return r}},viewShelf,viewBook,bookSheet:()=>bookSheet(),load,count:async()=>{await load();return {all:C.books.length,read:C.books.filter(isReading).length,done:C.books.filter(b=>b.status==='done').length}}};
 })();
