@@ -163,5 +163,5 @@
  let rows='';
  async function recent(){await window.archiveBooks.load();rows=notes().slice(0,2).map(n=>{const b=book(n.bookId),q=n.quotes?.length,info=[range(n),n.min&&dur(n.min),!n.to&&q&&`문장 ${q}개`].filter(Boolean).join(' · ')||n.chapter||'독서 기록';
   return `<button type="button" class="lb-row" data-bn="go" data-v="${esc(n.bookId)}"><span class="lb-dot" style="background:${b?colorOf(b)[0]:'#9AA6BF'}"></span><span class="t"><b>${esc(b?.title||n.bookTitle||'책')}</b> · ${esc(info)}</span><span class="m">${short(n.date)}</span></button>`}).join('');return rows}
- window.archiveNotes={plain,viewNotes,add,cards,ofBook,stat,dur,recent,cached:()=>rows};
+ window.archiveNotes={plain,sheet:noteSheet,viewNotes,add,cards,ofBook,stat,dur,recent,cached:()=>rows};
 })();
