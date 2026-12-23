@@ -44,11 +44,12 @@
   v.innerHTML=head('Archive','스크랩 · 도서 아카이브 — 앞으로 아카이브 종류가 늘어나면 여기에 추가됩니다')+`
   <div class="area-cards">
    <button type="button" class="panel area-card" data-area="scrap">${icon('scrap',26)}<div><strong>Scrap</strong><div class="muted">플랫폼 ${Object.keys(platforms).length}개 · 폴더 ${folders.length}개 · 스크랩 ${posts.length}개</div></div><span class="muted">열기 →</span></button>
-   <button type="button" class="panel area-card" data-area="library/home">${icon('library',26)}<div><strong>Library</strong><div class="muted">도서 아카이브 · 준비 중</div></div><span class="muted">열기 →</span></button>
+   <button type="button" class="panel area-card" data-area="library/home">${icon('library',26)}<div><strong>Library</strong><div class="muted" id="lbCount">도서 아카이브</div></div><span class="muted">열기 →</span></button>
    <div class="panel area-card lb-new"><b>＋ 새 아카이브</b><span>영화 · 전시 · 강의 등 — 추후 추가</span></div>
   </div>
   <div class="lb-blk-head"><div><b>최근 기록</b><span>블록 왼쪽 ⋮⋮ 를 끌어서 순서 변경</span></div><button type="button" class="lb-compact${ui.compact?' on':''}" data-lb-compact aria-pressed="${ui.compact}">${ui.compact?'펼쳐 보기':'간략 보기'}</button></div>
   <div class="lb-blks${ui.compact?' compact':''}">${ordered().map(blockHtml).join('')}<section class="lb-blk fut"><header><b>새 아카이브 블록</b><span class="lb-cnt">아카이브가 추가되면 이 아래로 자동 생성</span></header></section></div>`;
+  window.archiveBooks?.count().then(n=>{const c=document.getElementById('lbCount');if(c)c.textContent=n.all?`도서 ${n.all}권 · 읽는 중 ${n.read} · 완독 ${n.done}`:'도서 아카이브 · 첫 책을 등록해 보세요'}).catch(()=>{});
   v.querySelectorAll('.lb-blk-body.scroll').forEach(b=>{b.scrollTop=keep;scrollbar(b)});
  }
  /* 휴대폰은 기본 스크롤 막대가 숨겨지므로 항상 보이는 막대를 직접 그림 */
@@ -93,10 +94,11 @@
   e.preventDefault();const blk=g.closest('.lb-blk'),o=up?blk.previousElementSibling:blk.nextElementSibling;if(!o?.dataset.blk)return;up?o.before(blk):o.after(blk);saveOrder(blk.parentNode);g.focus()});
  /* ── Library ── */
  function viewLibrary(v,tab){const T=TABS.find(t=>t[0]===tab)||TABS[0];
-  v.innerHTML=head('Library','도서 아카이브 · 읽는 책과 기록을 한곳에')+`
-  <div class="lb-tabs"><div class="area-seg" role="tablist">${TABS.map(t=>`<button type="button" role="tab" data-area="library/${t[0]}" class="${t===T?'on':''}" aria-selected="${t===T}">${icon(t[0],17)}${t[1]}</button>`).join('')}</div><button type="button" class="lb-gear" data-lb-settings aria-label="독서 설정" title="독서 설정">${icon('gear',18)}<span>설정</span></button></div>
-  <div class="panel area-empty">${icon(T[0],34)}<b>${T[2]}</b><p>${T[3]}</p><span class="area-stage">${T[4]}단계에서 열립니다</span></div>`;
-  const seg=v.querySelector('.area-seg'),on=seg.querySelector('.on');seg.scrollLeft=on.offsetLeft-seg.offsetLeft-(seg.clientWidth-on.offsetWidth)/2}
+  const top=head('Library','도서 아카이브 · 읽는 책과 기록을 한곳에')+`
+  <div class="lb-tabs"><div class="area-seg" role="tablist">${TABS.map(t=>`<button type="button" role="tab" data-area="library/${t[0]}" class="${t===T?'on':''}" aria-selected="${t===T}">${icon(t[0],17)}${t[1]}</button>`).join('')}</div><button type="button" class="lb-gear" data-lb-settings aria-label="독서 설정" title="독서 설정">${icon('gear',18)}<span>설정</span></button></div>`;
+  if(T[0]==='shelf'&&window.archiveBooks)return window.archiveBooks.viewShelf(v,top);
+  v.innerHTML=top+`<div class="panel area-empty">${icon(T[0],34)}<b>${T[2]}</b><p>${T[3]}</p><span class="area-stage">${T[4]}단계에서 열립니다</span></div>`;centerTab(v)}
+ function centerTab(v){const seg=v.querySelector('.area-seg'),on=seg.querySelector('.on');seg.scrollLeft=on.offsetLeft-seg.offsetLeft-(seg.clientWidth-on.offsetWidth)/2}
  let sheet=null,back=null;
  function closeSettings(){if(!sheet)return;sheet.remove();sheet=null;if(back?.isConnected)back.focus();back=null}
  function openSettings(from){closeSettings();back=from;sheet=document.createElement('div');sheet.className='lb-modal-bg';
@@ -109,5 +111,5 @@
   const g=t.closest('[data-lb-settings]');if(g){openSettings(g);return}
   if(sheet&&(t===sheet||t.closest('[data-lb-close]')))closeSettings()});
  window.archiveLib={tabs:TABS.map(t=>[t[0],t[1]]),
-  viewArchive:v=>{if(drag&&drag.box.isConnected){pending=true;return}viewArchive(v)},viewLibrary};
+  viewArchive:v=>{if(drag&&drag.box.isConnected){pending=true;return}viewArchive(v)},viewLibrary,centerTab};
 })();
