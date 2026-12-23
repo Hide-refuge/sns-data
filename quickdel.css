@@ -1,0 +1,42 @@
+/* quickdel-20261223: 목록의 ✕ · 여러 개 선택 */
+.dx-it{position:relative}
+.dx{position:absolute;top:0;right:0;width:44px;height:44px;margin:0;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;display:flex!important;align-items:center;justify-content:center;min-width:0!important;min-height:0!important;z-index:2;cursor:pointer;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.dx i{box-sizing:border-box;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #C9D4EC;color:#4A5878;box-shadow:0 1px 4px rgba(22,36,74,.12);font-style:normal}
+@media(hover:hover){.dx:hover i{background:#B3261E;border-color:#B3261E;color:#fff}}
+.dx:focus-visible{outline:none}.dx:focus-visible i{outline:2px solid #1E50E6;outline-offset:2px}
+/* 제목 · 날짜가 ✕에 가리지 않게 자리 비움 */
+.memo-card.dx-it,.ccard.dx-it,.ppl-card.dx-it,.rbcard.dx-it{padding-right:42px!important}
+.wfolder.dx-it .wfolder-i{margin-right:26px}
+.pdiary.dx-it{padding-right:46px}
+.wrow.dx-it{padding-right:44px!important}
+.wcard.dx-it .wcard-top{padding-right:26px}
+.ptask.dx-it{padding-right:44px}
+.pdiary .dx,.ptask .dx,.wrow .dx,.lb-lrow .dx{top:50%;transform:translateY(-50%)}
+.lb-lrow.dx-it{padding-right:40px}.lb-lrow .dx{right:-6px}
+.lb-note.dx-it .c .h,.kr.dx-it .kr-t{padding-right:32px}
+.kc.dx-it>p:first-child{padding-right:26px}
+.lb-note .dx{top:4px;right:4px}
+.wb-card .dx{top:8px;right:8px}
+.note.dx-it h3{padding-right:34px}
+/* 여러 개 선택 */
+body.dx-mode .dx{display:none!important}
+body.dx-mode .dx-it{cursor:pointer;-webkit-user-select:none;user-select:none}
+.dx-it.dx-on{outline:3px solid #1E50E6!important;outline-offset:-3px}
+body.dx-mode .dx-it:not(tr)::after{content:'';position:absolute;top:8px;right:8px;width:26px;height:26px;box-sizing:border-box;border-radius:50%;border:2px solid #8FA3CF;background:#fff;z-index:3}
+body.dx-mode .dx-it.dx-on:not(tr)::after{border-color:#1E50E6;background:#1E50E6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.500l4 4 8-9'/%3E%3C/svg%3E") center/18px no-repeat}
+body.dx-mode :is(.pdiary,.ptask,.wrow,.lb-lrow).dx-it::after{top:50%;transform:translateY(-50%)}
+body.dx-mode .sv-sp.dx-it::after{top:6px;right:50%;transform:translateX(50%);width:22px;height:22px}
+tr.dx-it.dx-on{background:#E7EEFF}
+.dx-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:45;display:flex;align-items:center;gap:6px;width:min(520px,calc(100vw - 20px));box-sizing:border-box;padding:8px;border-radius:20px;background:#16244A;color:#fff;box-shadow:0 14px 36px rgba(22,36,74,.36)}
+.dx-bar b{flex:1;text-align:center;font-size:15px;white-space:nowrap}
+.dx-bar button{min-height:46px;padding:0 14px;border:0;border-radius:14px;background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.dx-bar .bad{background:#D93A30}.dx-bar button:disabled{opacity:.45}
+.dx-bar.busy{opacity:.7;pointer-events:none}
+body.dx-mode.area-on .area-tabbar{display:none!important}
+body.dx-mode :is(.area-fab,.nav-fabs,#wbBack){display:none!important}
+body.dx-mode #view{padding-bottom:90px}
+/* 휴대폰 · 태블릿: 길게 누를 때 글자 선택 · 복사 창이 뜨지 않게 */
+@media(pointer:coarse){.dx-it{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
+/* 책 표지: 색 표지의 제목이 ✕에 덜 가리게, 선택 테두리는 바깥으로 */
+.lb-book.dx-it .lb-cover:not(.img) i{padding-right:22px}
+.lb-book.dx-it.dx-on{outline-offset:4px;border-radius:8px}
