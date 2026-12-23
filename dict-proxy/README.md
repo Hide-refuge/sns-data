@@ -10,6 +10,13 @@ PERSONAL ARCHIVE DATABASE의 단어 등록 창에서 **'📖 사전에서 가져
 - 허용한 사이트에서 온 요청만 받습니다. 찾는 단어 외의 정보는 받지도 저장하지도 않습니다.
 - 서버 위치: 서울(icn1)
 
+## 책 검색 (api/book.js)
+Library의 도서 추가 창에서 **'제목 · ISBN 검색'**을 누르면 국립중앙도서관 'ISBN 서지정보' Open API에 대신 물어봅니다.
+- `NLK_KEY` : 국립중앙도서관 Open API 인증키 (Environment Variables에만 넣음)
+- `GET /api/book?q=제목 또는 ISBN` : 검색 결과
+- `GET /api/book?health=1` : 키 설정 여부만 확인
+- `GET /api/book?q=제목&diag=1` : 결과 건수만 확인 (책 내용 · 키 표시 안 함)
+
 ## 주소
 - `GET /api/dict?q=단어` : 사전 검색 결과(정리된 형식)
 - `GET /api/dict?health=1` : 키 설정 여부만 확인 (사전은 부르지 않음)

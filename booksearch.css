@@ -1,0 +1,27 @@
+/* booksearch-20261223: 도서 추가 창의 책 검색 */
+.bq-box{flex:0 0 auto;padding:14px;border-radius:18px;background:#EEF3FF;border:1px solid #D5E0FB}
+.bq-box>label{display:block;margin-bottom:8px;font-size:14px;font-weight:700;color:#16244A}
+.bq-box>label small{font-weight:400;font-size:12.5px;color:#4A5A80}
+.bq-in{display:flex;gap:8px}
+.bq-in input{flex:1;min-width:0;box-sizing:border-box;min-height:46px;border-radius:12px;border:1px solid #C9D7F5;background:#fff;padding:0 12px;font:inherit;font-size:16px;color:#16244A;-webkit-appearance:none;appearance:none}
+.bq-in input::placeholder{color:#6B7894}
+.bq-in button{flex:0 0 auto;min-height:46px;padding:0 18px;border:0;border-radius:12px;background:#1E50E6;color:#fff;font:inherit;font-size:15px;font-weight:700;white-space:nowrap}
+.bq-in button:disabled{opacity:.55}
+.bq-msg{margin:12px 2px 0;font-size:13.5px;line-height:1.55;color:#3A4A70}
+.bq-msg.warn{color:#9A3412}
+.bq-head{display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:13px;color:#3A4A70}
+.bq-head button{min-height:40px;padding:0 4px;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:#1E50E6}
+.bq-list{max-height:318px;overflow-y:auto;overscroll-behavior:contain;border-radius:14px;background:#fff;border:1px solid #DFE6F5}
+.bq-row{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:10px 12px;border:0;border-bottom:1px solid #E6ECFA;background:none;text-align:left;font:inherit}
+.bq-row:last-child{border-bottom:0}
+.bq-row:focus-visible{outline:2px solid #1E50E6;outline-offset:-2px}
+@media(hover:hover){.bq-row:hover{background:#F4F7FE}}
+.bq-row .t{flex:1;min-width:0}
+.bq-row .t b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14.5px;line-height:1.35;color:#16244A;word-break:keep-all;overflow-wrap:anywhere}
+.bq-row .t small{display:block;margin-top:2px;font-size:12.5px;color:#4A5A80;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bq-row .t em{font-style:normal;font-weight:700;color:#B93C0A}
+.bq-note{display:flex;flex-direction:column;gap:4px;margin-top:12px;font-size:13px;line-height:1.5;color:#3A4A70}
+.bq-note b{color:#1E6B45;font-size:13.5px}
+.bq-src{margin:10px 2px 0!important;font-size:12px;color:#4A5A80}
+/* 주소로 불러오는 표지: 색 표지 위에 겹쳐 두어, 그림이 없으면 색 표지가 그대로 보임 */
+.lb-cover.net>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#E6ECFA}

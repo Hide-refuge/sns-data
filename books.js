@@ -44,7 +44,10 @@
  const colorOf=b=>PAL[Number.isInteger(b.color)&&PAL[b.color]?b.color:[...String(b.id)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)%PAL.length];
  const okImg=s=>/^data:image\/(jpeg|png|webp|gif);base64,/.test(String(s||''));
  const okUrl=s=>/^https?:\/\/\S+$/i.test(String(s||''));
- const cover=(b,cls='')=>okImg(b.cover)?`<span class="lb-cover img ${cls}"><img src="${b.cover}" alt="" loading="lazy"></span>`:`<span class="lb-cover ${cls}" style="background:linear-gradient(160deg,${colorOf(b).join(',')})" aria-hidden="true"><i>${esc(b.title)}</i><em>${esc(b.author||'')}</em></span>`;
+ /* 7단계: 국립중앙도서관 표지 주소만 허용. 그림을 못 불러오면 아래에 깔린 색 표지가 보임 */
+ const okNet=s=>/^https:\/\/www\.nl\.go\.kr\/seoji\/[^\s"'<>]+$/.test(String(s||''));
+ document.addEventListener('error',e=>{const i=e.target;if(i?.tagName==='IMG'&&i.parentElement?.classList.contains('net'))i.remove()},true);
+ const cover=(b,cls='')=>okImg(b.cover)?`<span class="lb-cover img ${cls}"><img src="${b.cover}" alt="" loading="lazy"></span>`:`<span class="lb-cover ${okNet(b.cover)?'net ':''}${cls}" style="background:linear-gradient(160deg,${colorOf(b).join(',')})" aria-hidden="true"><i>${esc(b.title)}</i><em>${esc(b.author||'')}</em>${okNet(b.cover)?`<img src="${esc(b.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}</span>`;
  const bar=n=>`<span class="lb-bar" role="progressbar" aria-label="진행률" aria-valuenow="${n}" aria-valuemin="0" aria-valuemax="100"><span style="width:${n}%"></span></span>`;
  const stars=n=>n?`<span class="lb-stars" role="img" aria-label="평점 5점 중 ${n}점">${'★'.repeat(n)}<s>${'★'.repeat(5-n)}</s></span>`:'';
  const loanTag=b=>{const s=b.own!=='loan'?'':b.loan?.stage||'out';if(!s||s==='want'||s==='back')return '';if(s==='hold')return '<span class="lb-badge lib">예약</span>';if(!b.loan?.due)return '<span class="lb-badge lib">대출</span>';const n=diff(b.loan.due,ds());return `<span class="lb-badge lib">${n<0?`연체 ${-n}일`:n===0?'오늘 반납':`대출 D-${n}`}</span>`};
@@ -163,14 +166,15 @@
   const b=src?JSON.parse(JSON.stringify(src)):{id:uid(),type:'book',title:'',author:'',status:'want',own:'paper',cat:ui.cat||'',tags:[],cols:ui.col&&ui.col!=='lib-proj'?[ui.col]:[],links:[],pages:0,page:0};
   const old=isNew?'':src.status;let more=false;
   const s=sheet(isNew?'도서 추가':'도서 편집');open=s;const w=s.w;
+  const fs=isNew?window.archiveBookSearch?.create({get:()=>b,redraw:()=>draw(),root:()=>w}):null;
   const F=(k,label,o='')=>`<div class="plan-field"><label for="lbF-${k}">${label}</label><input id="lbF-${k}" data-f="${k}" autocomplete="off" value="${esc(k==='tags'?(b.tags||[]).join(', '):k==='pages'||k==='page'||k==='reread'?(b[k]||''):b[k]||'')}" ${o}></div>`;
   const L=(k,label,o='')=>`<div class="plan-field"><label for="lbL-${k}">${label}</label><input id="lbL-${k}" data-l="${k}" autocomplete="off" value="${esc(b.loan?.[k]||'')}" ${o}></div>`;
   const chips=(k,list,cur)=>`<div class="plan-chips">${list.map(([v,n])=>`<button type="button" data-s="${k}" data-v="${esc(v)}" class="${(Array.isArray(cur)?cur.includes(v):cur===v)?'on':''}" aria-pressed="${Array.isArray(cur)?cur.includes(v):cur===v}">${esc(n)}</button>`).join('')}`;
-  const keep=()=>{w.querySelectorAll('[data-f]').forEach(i=>{const k=i.dataset.f;b[k]=k==='tags'?[...new Set(i.value.split(/[,#\n]/).map(x=>x.trim()).filter(Boolean))]:['pages','page','reread'].includes(k)?num(i.value):i.value.trim()});
+  const keep=()=>{fs?.keep();w.querySelectorAll('[data-f]').forEach(i=>{const k=i.dataset.f;b[k]=k==='tags'?[...new Set(i.value.split(/[,#\n]/).map(x=>x.trim()).filter(Boolean))]:['pages','page','reread'].includes(k)?num(i.value):i.value.trim()});
    const l=w.querySelectorAll('[data-l]');if(l.length){b.loan={...(b.loan||{})};l.forEach(i=>b.loan[i.dataset.l]=i.value.trim())}more=!!w.querySelector('details')?.open};
   const draw=()=>{const ae=document.activeElement,fk=w.contains(ae)&&ae.dataset.s?`[data-s="${ae.dataset.s}"]${ae.dataset.v!=null?`[data-v="${CSS.escape(ae.dataset.v)}"]`:''}`:'',y=w.querySelector('.lb-spanel')?.scrollTop||0,sub=(CATS[b.cat]||[]).filter(t=>!(b.tags||[]).includes(t));
    w.innerHTML=`<div class="lb-spanel"><div class="lb-stop"><button type="button" class="memo-x" data-s="close" aria-label="닫기">✕</button><b>${isNew?'도서 추가':'도서 편집'}</b>${isNew?'<span></span>':'<button type="button" class="memo-ic danger" data-s="del" aria-label="도서 삭제">🗑</button>'}</div>
-   ${F('title','제목 <small>(필수)</small>','maxlength="200" placeholder="책 제목"')}
+   ${fs?fs.html():''}${F('title','제목 <small>(필수)</small>','maxlength="200" placeholder="책 제목"')}
    <div class="lb-two">${F('author','저자','maxlength="120"')}${F('pages','전체 쪽수','inputmode="numeric" maxlength="5" placeholder="예: 300"')}</div>
    <div class="plan-field"><label>독서 상태</label>${chips('status',ST,b.status)}</div></div>
    ${isReading(b)||b.status==='hold'||b.status==='stop'?`<div class="lb-two">${F('page','현재 쪽','inputmode="numeric" maxlength="5" placeholder="0"')}${F('start','시작일','type="date"')}</div>`:b.status==='done'?`<div class="lb-two">${F('start','시작일','type="date"')}${F('end','완독일','type="date"')}</div>`:''}
@@ -191,15 +195,15 @@
    </details>
    <div class="lb-sfoot"><button type="button" class="btn primary" data-s="save">${isNew?'서재에 추가':'저장'}</button></div></div>`;
    w.querySelector('.lb-spanel').scrollTop=y;((fk&&w.querySelector(fk))||w).focus({preventScroll:true})};
-  draw();if(isNew&&matchMedia('(hover:hover)').matches)setTimeout(()=>w.querySelector('[data-f="title"]')?.focus(),40);
+  draw();if(isNew&&matchMedia('(hover:hover)').matches)setTimeout(()=>(w.querySelector('[data-bq]')||w.querySelector('[data-f="title"]'))?.focus(),40);
   /* 처음 비교 기준: 화면에 그려진 값으로 맞춤 */
   keep();const base=JSON.stringify(b);const dirty=()=>{keep();return JSON.stringify(b)!==base};
   const closeSafe=()=>{if(dirty()&&!confirm('저장하지 않은 내용이 있습니다. 닫을까요?'))return;s.close()};
-  w.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeSafe()}else if(e.key==='Enter'&&e.target.matches('input:not([type=file])')&&!e.isComposing)e.preventDefault()});
+  w.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();closeSafe()}else if(fs?.key(e))return;else if(e.key==='Enter'&&e.target.matches('input:not([type=file])')&&!e.isComposing)e.preventDefault()});
   w.addEventListener('change',async e=>{if(!e.target.matches('[data-cover]'))return;const f=e.target.files?.[0];if(!f)return;keep();try{b.cover=await shrink(f)}catch(x){toast(x.message)}draw()});
   let busy=false;
   w.addEventListener('click',async e=>{const t=e.target.closest('[data-s]');if(!t)return;const k=t.dataset.s,v=t.dataset.v;
-   if(k==='close'){closeSafe();return}keep();
+   if(k==='close'){closeSafe();return}keep();if(fs?.click(k,v))return;
    if(k==='status'){b.status=v;if(v==='read'&&!b.start)b.start=ds();if(v==='done'&&!b.end)b.end=ds();draw();return}
    if(k==='own'){b.own=v;if(v==='loan'&&!b.loan?.stage&&!b.loan?.from){b.loan={...(b.loan||{}),stage:'out',from:ds(),due:b.loan?.due||addDays(ds(),14)}}draw();return}
    if(k==='lstage'){const m=window.archiveLoans.shift(b,v);if(m)toast(m);draw();return}
