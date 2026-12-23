@@ -28,9 +28,9 @@
  const VIEWS=[['grid','그리드'],['list','리스트'],['shelf','책장'],['table','테이블'],['cal','캘린더']];
  const SID='lib-settings';
  /* ── 데이터 ── */
- let C={books:[],cols:[],projects:[],notes:[],set:null},saving=Promise.resolve();
+ let C={books:[],cols:[],projects:[],notes:[],items:[],words:[],set:null},saving=Promise.resolve();
  async function load(){await saving.catch(()=>{});const all=await R().all();
-  C={books:all.filter(r=>r.type==='book'),cols:all.filter(r=>r.type==='bcol').sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))),projects:all.filter(r=>r.type==='project'),notes:all.filter(r=>r.type==='bnote'),set:all.find(r=>r.type==='setting'&&r.id===SID)||null};return C}
+  C={books:all.filter(r=>r.type==='book'),cols:all.filter(r=>r.type==='bcol').sort((a,b)=>String(a.createdAt).localeCompare(String(b.createdAt))),projects:all.filter(r=>r.type==='project'),notes:all.filter(r=>r.type==='bnote'),items:all.filter(r=>r.type==='kitem'),words:all.filter(r=>r.type==='word'),set:all.find(r=>r.type==='setting'&&r.id===SID)||null};return C}
  const cats=()=>[...Object.keys(CATS),...(C.set?.cats||[]).filter(c=>!CATS[c])];
  const allCols=()=>[...COLS,...C.cols];
  const book=id=>C.books.find(b=>b.id===id);
@@ -60,7 +60,7 @@
  let seq=0;
  const here=(area,sub)=>A()?.area===area&&(!sub||A().sub.library===sub);
  const inCol=(b,id)=>id==='lib-proj'?(b.links||[]).some(l=>l.kind==='project'&&C.projects.some(p=>p.id===l.id)):(b.cols||[]).includes(id);
- function filtered(){const q=norm(ui.q),hit=new Set(q?C.notes.filter(n=>norm(n.text).includes(q)).map(n=>n.bookId):[]);return C.books.filter(b=>(!ui.st||b.status===ui.st)&&(!ui.cat||b.cat===ui.cat)&&(!ui.own||b.own===ui.own)&&(!ui.col||inCol(b,ui.col))
+ function filtered(){const q=norm(ui.q),hit=new Set(q?[...C.notes,...C.items].filter(n=>norm([n.title,n.text].join(' ')).includes(q)).map(n=>n.bookId):[]);return C.books.filter(b=>(!ui.st||b.status===ui.st)&&(!ui.cat||b.cat===ui.cat)&&(!ui.own||b.own===ui.own)&&(!ui.col||inCol(b,ui.col))
    &&(!q||norm([b.title,b.subtitle,b.author,b.translator,b.publisher,b.isbn,b.cat,(b.tags||[]).join(' '),...Object.values(b.after||{})].join(' ')).includes(q)||hit.has(b.id)))
   .sort((a,b)=>(isReading(b)-isReading(a))||String(b.updatedAt).localeCompare(String(a.updatedAt)))}
  const card=b=>`<button type="button" class="lb-book" data-book-open="${esc(b.id)}">${cover(b,'md')}<b>${esc(b.title)}</b><small>${esc(b.author||'저자 미입력')}</small><span class="lb-badges">${stTag(b)}${loanTag(b)}</span>${isReading(b)&&b.pages?bar(pct(b)):stars(b.ev?.rating||0)}</button>`;
@@ -102,7 +102,7 @@
  const LK=[['book','관련 도서'],['post','관련 스크랩'],['project','관련 프로젝트']];
  function linksHtml(b,edit){const l=linkList(b);return `<div class="lb-link">${LK.map(([k,n])=>{const x=l.filter(i=>i.kind===k);return `<div><em>${n}</em><span class="lb-tags">${x.map(i=>`<span class="lb-tag"><button type="button" ${i.at}>${esc(i.name)}</button>${edit?`<button type="button" class="x" data-lbk="unlink" data-kind="${k}" data-from="${esc(i.from)}" data-v="${esc(i.target||i.id)}" aria-label="${esc(i.name)} 연결 해제">×</button>`:''}</span>`).join('')||'<span class="none">없음</span>'}</span></div>`}).join('')}
    <div><em>연관 키워드</em><span class="lb-tags">${(b.tags||[]).map(t=>`<span class="lb-tag"><button type="button" data-lbtag="${esc(t)}">#${esc(t)}</button></span>`).join('')||'<span class="none">없음</span>'}</span></div>
-   <div><em>개념 사전</em><span class="none">Story 단어장 연결 · 4단계에서 열립니다</span></div></div>`}
+   <div><em>개념 사전</em><span class="lb-tags">${window.archiveKnow?.conceptTags(b.id)||''}</span></div></div>`}
  function evalHtml(b){const e=b.ev||{},sel=(k,o)=>`<select data-lbev="${k}" aria-label="${k==='grade'?'추천 등급':k==='again'?'재독 의향':'중요도'}"><option value="">미정</option>${o.map(x=>`<option${e[k]===x?' selected':''}>${x}</option>`).join('')}</select>`;
   return `<div class="lb-eval"><div><span>종합 평점</span><span class="lb-starin" role="group" aria-label="종합 평점">${[1,2,3,4,5].map(i=>`<button type="button" class="${i<=(e.rating||0)?'on':''}" data-lbrate="rating" data-v="${i}" aria-label="${i}점">★</button>`).join('')}</span></div>
    <div><span>추천 등급</span>${sel('grade',['S','A','B','C','D'])}</div>
@@ -128,8 +128,8 @@
     <h2>${esc(b.title)}</h2>${b.subtitle?`<div class="sub">${esc(b.subtitle)}</div>`:''}
     <div class="lb-meta">${meta.map(([k,x])=>`<div><span>${k}</span><p>${esc(x)}</p></div>`).join('')}${okUrl(b.url)?`<div><span>관련 링크</span><p><a href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">열기 ↗</a></p></div>`:''}</div>${loan}
     ${b.pages?`${bar(p)}<div class="lb-pct"><span>${p}% · ${b.status==='done'?b.pages:b.page||0} / ${b.pages}p</span><span>${esc(dates)}</span></div>`:`<div class="lb-pct"><span>전체 쪽수를 적으면 진행률이 표시됩니다</span><span>${esc(dates)}</span></div>`}
-    <div class="lb-stat"><div><small>누적 독서 시간</small><b>${N?N.dur(sm.min):'0분'}</b></div><div><small>독서 횟수</small><b>${sm.count}회</b></div><div><small>수집한 문장</small><b>${sm.quotes}개</b></div><div><small>재독</small><b>${b.reread||0}회</b></div></div>
-    <div class="lb-act"><button type="button" class="pri" data-bn="new" data-v="${esc(id)}">＋ 독서 기록</button><button type="button" data-lbk="edit">편집</button></div>
+    <div class="lb-stat"><div><small>누적 독서 시간</small><b>${N?N.dur(sm.min):'0분'}</b></div><div><small>독서 횟수</small><b>${sm.count}회</b></div><div><small>수집한 문장</small><b>${window.archiveKnow?window.archiveKnow.quotes(id):sm.quotes}개</b></div><div><small>재독</small><b>${b.reread||0}회</b></div></div>
+    <div class="lb-act"><button type="button" class="pri" data-bn="new" data-v="${esc(id)}">＋ 독서 기록</button>${window.archiveKnow?`<button type="button" data-kn="new" data-kind="quote" data-v="${esc(id)}">＋ 문장 수집</button>`:''}<button type="button" data-lbk="edit">편집</button></div>
    </div></div>
    <div class="lb-sec" role="tablist">${T.map(([k,n])=>`<button type="button" role="tab" aria-selected="${ui.tab===k}" class="${ui.tab===k?'on':''}" data-lbtab="${k}">${n}${k==='notes'&&nl.length?` ${nl.length}`:''}</button>`).join('')}</div>
    ${ui.tab==='over'?`<div class="lb-grid2"><div>${H('독서 노트','회차별 · 최근 순')}${noteBox(3)}</div><div class="lb-side"><div>${H('개인 평가','눌러서 바로 저장 · 같은 값을 다시 누르면 지움')}${evalHtml(b)}</div><div>${H('연결 정보','다른 영역과 연결')}${linksHtml(b,false)}</div></div></div>`:''}
@@ -246,6 +246,6 @@
   if(k==='link'&&b){b.links=[...(b.links||[]),{kind:x.dataset.kind,id:x.dataset.v}];ui.lq='';ui.lqFocus=true;if(await put(b)){toast('연결했습니다.');refresh()}return}
   if(k==='unlink'){const o=book(x.dataset.from);if(!o)return;o.links=(o.links||[]).filter(l=>!(l.kind===x.dataset.kind&&l.id===x.dataset.v));if(await put(o))refresh()}});
  document.addEventListener('change',async e=>{const s=e.target.closest?.('[data-lbev]');if(!s)return;const b=book(ui.id);if(!b)return;b.ev={...(b.ev||{}),[s.dataset.lbev]:s.value};await put(b)});
- window.archiveBooks={openBook,api:{esc,uid,ds,short,num,norm,toast,put,sheet,shrink,colorOf,applyStatus,okImg,okUrl,refresh,C:()=>C,
+ window.archiveBooks={openBook,api:{linkList,esc,uid,ds,short,num,norm,toast,put,sheet,shrink,colorOf,applyStatus,okImg,okUrl,refresh,C:()=>C,
   setting:async o=>{const r=await put({...(C.set||{}),id:SID,type:'setting',key:'library',title:'',...o});if(r)C.set=r;return r}},viewShelf,viewBook,bookSheet:()=>bookSheet(),load,count:async()=>{await load();return {all:C.books.length,read:C.books.filter(isReading).length,done:C.books.filter(b=>b.status==='done').length}}};
 })();

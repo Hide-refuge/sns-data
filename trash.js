@@ -7,7 +7,7 @@
  const R=()=>window.archiveRecords;
  const DAYS=30,DAY=864e5;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const TN={memo:'메모',idea:'브레인스토밍',diary:'일기',task:'일정',project:'프로젝트',goal:'목표',word:'단어',wcat:'단어 분류',character:'캐릭터',relation:'관계도',person:'인물',pcat:'인물 하위 분류',book:'도서',bcol:'도서 컬렉션',bnote:'독서 노트'};
+ const TN={memo:'메모',idea:'브레인스토밍',diary:'일기',task:'일정',project:'프로젝트',goal:'목표',word:'단어',wcat:'단어 분류',character:'캐릭터',relation:'관계도',person:'인물',pcat:'인물 하위 분류',book:'도서',bcol:'도서 컬렉션',bnote:'독서 노트',kitem:'지식 보관함'};
  const ORDER=Object.keys(TN);
  function toast(t){let el=document.getElementById('planToast');if(!el){el=document.createElement('div');el.id='planToast';el.className='plan-toast';el.setAttribute('aria-live','polite');document.body.append(el)}
   el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2600)}
