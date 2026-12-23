@@ -138,5 +138,5 @@
  /* 도서 상세에서 쓰는 값 */
  const ofBook=(id,k)=>items(k).filter(i=>i.bookId===id);
  const conceptTags=id=>ofBook(id,'concept').map(c=>{const {w,term}=view(c);return `<span class="lb-tag${w?' story':''}"><button type="button" data-kn="edit" data-k="${esc(c.key)}">${esc(term)}${w?' · Story':''}</button></span>`}).join('')+`<span class="lb-tag"><button type="button" data-kn="new" data-kind="concept" data-v="${esc(id)}">＋ 개념 추가</button></span>`;
- window.archiveKnow={viewKnow,items,quotes:id=>ofBook(id,'quote').length,conceptTags,add:()=>itemSheet(ui.tab==='ref'?'quote':ui.tab),addLabel:()=>`${one(ui.tab==='ref'?'quote':ui.tab)} 추가`};
+ window.archiveKnow={view,viewKnow,items,quotes:id=>ofBook(id,'quote').length,conceptTags,add:()=>itemSheet(ui.tab==='ref'?'quote':ui.tab),addLabel:()=>`${one(ui.tab==='ref'?'quote':ui.tab)} 추가`};
 })();

@@ -8,7 +8,7 @@
  /* 완독 목록: 지금 완독 + 재독 전 완독 기록 */
  const finishes=()=>C().books.flatMap(b=>[...(b.reads||[]).filter(r=>r.end).map(r=>({b,end:r.end})),...(b.status==='done'&&b.end?[{b,end:b.end}]:[])]);
  /* 날짜별 읽은 양 */
- function days(){const m=new Map();for(const n of C().notes){const d=m.get(n.date)||{min:0,pg:0,n:0};d.min+=n.min||0;d.pg+=n.to&&n.from&&n.to>n.from?n.to-n.from:0;d.n++;m.set(n.date,d)}return m}
+ function days(){const m=new Map();for(const n of C().notes){const d=m.get(n.date)||{min:0,pg:0,n:0};d.min+=n.min||0;d.pg+=window.archiveNotes.pagesOf(n);d.n++;m.set(n.date,d)}return m}
  const level=d=>{if(!d)return 0;const v=Math.max(d.min,d.pg);return v>=60?4:v>=40?3:v>=20?2:1};
  function streak(m){let t=ds();if(!m.has(t))t=addDays(t,-1);let n=0;while(m.has(t)){n++;t=addDays(t,-1)}return n}
  const quote=()=>{const all=window.archiveKnow?.items('quote')||[];if(!all.length)return null;const fav=all.filter(q=>q.fav),l=(fav.length?fav:all).sort((a,b)=>a.key<b.key?-1:1);return l[Math.abs(diff(ds(),'2026-01-01'))%l.length]};

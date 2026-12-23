@@ -18,6 +18,8 @@
   const h=/(\d+(?:\.\d+)?)\s*시간/.exec(s),n=/(\d+)\s*분/.exec(s);if(h||n)return Math.round((h?+h[1]*60:0)+(n?+n[1]:0));return /^\d+$/.test(s)?+s:NaN}
  const dur=n=>!n?'0분':n<60?`${n}분`:`${Math.floor(n/60)}시간${n%60?` ${n%60}분`:''}`;
  const range=n=>n.to?(n.from&&n.from<n.to?`p.${n.from} – ${n.to}`:`p.${n.to}`):n.from?`p.${n.from}부터`:'';
+ /* 읽은 쪽수: 시작 쪽이 없으면 저장 전 쪽수부터 */
+ const pagesOf=n=>{const s=n.from||n.prev||0;return n.to>s?n.to-s:0};
  const book=id=>C().books.find(b=>b.id===id);
  const has=(n,k)=>k==='quote'?!!n.quotes?.length:!!n.body?.[k];
  const byNew=(a,b)=>String(b.date).localeCompare(String(a.date))||String(b.createdAt||'').localeCompare(String(a.createdAt||''));
@@ -163,5 +165,5 @@
  let rows='';
  async function recent(){await window.archiveBooks.load();rows=notes().slice(0,2).map(n=>{const b=book(n.bookId),q=n.quotes?.length,info=[range(n),n.min&&dur(n.min),!n.to&&q&&`문장 ${q}개`].filter(Boolean).join(' · ')||n.chapter||'독서 기록';
   return `<button type="button" class="lb-row" data-bn="go" data-v="${esc(n.bookId)}"><span class="lb-dot" style="background:${b?colorOf(b)[0]:'#9AA6BF'}"></span><span class="t"><b>${esc(b?.title||n.bookTitle||'책')}</b> · ${esc(info)}</span><span class="m">${short(n.date)}</span></button>`}).join('');return rows}
- window.archiveNotes={plain,sheet:noteSheet,viewNotes,add,cards,ofBook,stat,dur,recent,cached:()=>rows};
+ window.archiveNotes={fields:FIELD,custom,pagesOf,plain,sheet:noteSheet,viewNotes,add,cards,ofBook,stat,dur,recent,cached:()=>rows};
 })();
