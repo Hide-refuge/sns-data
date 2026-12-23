@@ -39,13 +39,21 @@ const cleanTerm = t => str(t).replace(/[-^]/g, '').replace(/\d+$/, '').trim();
 const uniq = a => [...new Set(a.filter(Boolean))];
 
 /* 한 표제어(상세 응답 또는 검색 결과 한 줄) → 정리된 모양 */
+/* loancat: 외래어 — 다듬은 말(‘○○’으로 순화)과 본말(‘○○’을 줄여 이르는 말) 찾기 */
+const Q = '[‘\'"“]', QE = '[’\'"”]';
+const PURE_RE = new RegExp(`((?:${Q}[^’'"”]{1,30}${QE}\\s*(?:,|또는|이나|나|과|와)?\\s*)+)(?:으)?로\\s*(?:순화|다듬)`, 'g');
+const FULL_RE = new RegExp(`${Q}([^’'"”]{1,30})${QE}\\s*(?:을|를)\\s*(?:줄여|일상적으로|흔히|속되게)\\s*이르는\\s*말|${Q}([^’'"”]{1,30})${QE}\\s*의\\s*준말`, 'g');
+const quoted = t => [...String(t).matchAll(new RegExp(`${Q}([^’'"”]{1,30})${QE}`, 'g'))].map(m => cleanTerm(m[1])).filter(Boolean);
+const pureFrom = def => [...String(def).matchAll(PURE_RE)].flatMap(m => quoted(m[1]));
+const fullFrom = def => [...String(def).matchAll(FULL_RE)].map(m => cleanTerm(m[1] || m[2])).filter(Boolean);
 function normalize(node, fallback = {}) {
   const wordInfo = first(node, 'word_info') || first(node, 'wordinfo') || node;
   const term = cleanTerm(first(wordInfo, 'word', ['sense_info', 'senseinfo', 'lexical_info', 'relation_info', 'sense']) || fallback.term || '');
   const no = str(first(node, 'sup_no') || first(node, 'supno') || fallback.no || '');
   const origin = uniq(deep(node, 'original_language').map(str)).join('').replace(/\s+/g, '');
   const senses = [];
-  const syn = [], ant = [], rel = [];
+  const syn = [], ant = [], rel = [], pure = [], full = [];
+  const lang = uniq(deep(node, 'language_type').map(str)).filter(x => x && !/한자|고유어/.test(x)).join('·');
   const posBlocks = deep(node, 'pos_info').flatMap(arr);
   const blocks = posBlocks.length ? posBlocks : [node];
   for (const b of blocks) {
@@ -56,21 +64,24 @@ function normalize(node, fallback = {}) {
       const pos = str(s.pos || s.POS || '') || bpos || str(fallback.pos || '');
       const ex = uniq(deep(s, 'example').map(str)).slice(0, 4);
       const cats = uniq(deep(s, 'cat').map(str).filter(Boolean)).slice(0, 4); /* 전문 분야(「식물」 등) — 분류 추천에 사용 */
-      senses.push({ pos, def, ex, cats });
+      const sp = pureFrom(def), sf = fullFrom(def);
+      senses.push({ pos, def, ex, cats, pure: sp, full: sf });
+      pure.push(...sp); full.push(...sf);
       for (const l of deep(s, 'lexical_info').flatMap(arr)) {
         const w = cleanTerm(l && (l.word || l.WORD)); const t = str(l && (l.type || l.TYPE));
         if (!w) continue;
-        if (/비슷|유의/.test(t)) syn.push(w); else if (/반대|반의/.test(t)) ant.push(w); else rel.push(w);
+        if (/순화|다듬/.test(t)) pure.push(w); else if (/본말/.test(t)) full.push(w); else if (/비슷|유의/.test(t)) syn.push(w); else if (/반대|반의/.test(t)) ant.push(w); else rel.push(w);
       }
     }
   }
   for (const r of deep(node, 'relation_info').flatMap(arr)) {
     const w = cleanTerm(r && r.word); const t = str(r && r.type);
     if (!w) continue;
-    if (/비슷|유의/.test(t)) syn.push(w); else if (/반대|반의/.test(t)) ant.push(w); else rel.push(w);
+    if (/순화|다듬/.test(t)) pure.push(w); else if (/본말/.test(t)) full.push(w); else if (/비슷|유의/.test(t)) syn.push(w); else if (/반대|반의/.test(t)) ant.push(w); else rel.push(w);
   }
   const link = str(first(node, 'link') || fallback.link || '');
-  return { term, no, pos: senses[0]?.pos || str(fallback.pos || ''), origin, link, senses, syn: uniq(syn), ant: uniq(ant), rel: uniq(rel).slice(0, 12) };
+  const fullU = uniq(full).filter(x => x !== term).slice(0, 4);
+  return { term, no, pos: senses[0]?.pos || str(fallback.pos || ''), origin, lang, link, senses, syn: uniq(syn), ant: uniq(ant), rel: uniq([...fullU, ...rel]).slice(0, 12), pure: uniq(pure).filter(x => x !== term).slice(0, 6), full: fullU };
 }
 
 /* dictcat4: 아주 작은 XML 읽기 도우미 (상세 보기는 XML로만 오는 경우가 있음) — 같은 이름이 여러 번이면 배열 */
@@ -110,7 +121,7 @@ async function getJSON(url, ms = 7000) {
 }
 
 /* 검색 → 표제어별 상세 → 정리 */
-async function lookup(kind, q, key, diag) {
+async function lookup(kind, q, key, diag, depth = 0) {
   const base = kind === 'stdict' ? STD : OPEN;
   const sp = new URLSearchParams({ key, q, req_type: 'json', num: '20', advanced: 'y', method: 'exact' });
   if (kind === 'stdict') sp.set('type_search', 'search'); else sp.set('part', 'word');
@@ -144,7 +155,21 @@ async function lookup(kind, q, key, diag) {
     }
     return normalize({ item: g.rows }, fb);
   }));
-  return items.filter(i => i.senses.length);
+  const out = items.filter(i => i.senses.length);
+  /* loancat: 준말이라 다듬은 말이 없으면 본말을 한 번 더 찾아 그 다듬은 말을 가져옴 (예: 프로 → 프로페셔널 → 전문가) */
+  if (!depth) {
+    const want = uniq(out.flatMap(i => i.senses.filter(x => !x.pure.length).flatMap(x => x.full))).slice(0, 3);
+    const found = new Map();
+    await Promise.all(want.map(async f => {
+      try { const got = await lookup(kind, f, key, null, 1); const src = got.find(g => g.pure.length); if (src) found.set(f, src); } catch { /* 본말을 못 찾아도 그대로 */ }
+    }));
+    for (const i of out) {
+      for (const x of i.senses) if (!x.pure.length) for (const f of x.full) if (found.has(f)) x.pure = uniq([...x.pure, ...found.get(f).pure]).slice(0, 6);
+      i.pure = uniq([...i.pure, ...i.senses.flatMap(x => x.pure)]).filter(x => x !== i.term).slice(0, 8);
+      if (!i.lang) { const l = i.full.map(f => found.get(f)?.lang).find(Boolean); if (l) i.lang = l; }
+    }
+  }
+  return out;
 }
 
 module.exports = async function handler(req, res) {
