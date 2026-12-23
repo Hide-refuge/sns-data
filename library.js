@@ -97,6 +97,8 @@
  function viewLibrary(v,tab){const T=TABS.find(t=>t[0]===tab)||TABS[0];
   const top=head('Library','도서 아카이브 · 읽는 책과 기록을 한곳에')+`
   <div class="lb-tabs"><div class="area-seg" role="tablist">${TABS.map(t=>`<button type="button" role="tab" data-area="library/${t[0]}" class="${t===T?'on':''}" aria-selected="${t===T}">${icon(t[0],17)}${t[1]}</button>`).join('')}</div><button type="button" class="lb-gear" data-lb-settings aria-label="독서 설정" title="독서 설정">${icon('gear',18)}<span>설정</span></button></div>`;
+  if(T[0]==='home'&&window.archiveDash)return window.archiveDash.viewDash(v,top);
+  if(T[0]==='loans'&&window.archiveLoans)return window.archiveLoans.viewLoans(v,top);
   if(T[0]==='knowledge'&&window.archiveKnow)return window.archiveKnow.viewKnow(v,top);
   if(T[0]==='notes'&&window.archiveNotes)return window.archiveNotes.viewNotes(v,top);
   if(T[0]==='shelf'&&window.archiveBooks)return window.archiveBooks.viewShelf(v,top);

@@ -57,6 +57,7 @@ html body .lb-chip.on small{color:#DCE7FF!important}
 .lb-hero .sub{font-size:14.5px;color:#5B6B90}
 .lb-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px;font-size:13.5px;color:#293142;margin:12px 0}
 .lb-meta>div{display:flex;gap:8px}.lb-meta span{flex:0 0 58px;color:#5B6B90}.lb-meta p{margin:0;min-width:0;overflow-wrap:anywhere}.lb-meta a{color:#1E50E6}
+.lb-loan button{border:0;background:none;min-height:32px;padding:0;font:inherit;font-size:13px;font-weight:600;color:#1E50E6}
 .lb-loan{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;font-size:13px;color:#5B6B90}
 .lb-pct{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12.5px;color:#5B6B90;margin-top:6px}
 .lb-stat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}

@@ -149,7 +149,7 @@
   document.body.classList.toggle('area-mode-side',sideMode==='side');document.body.classList.toggle('area-mode-rail',sideMode==='rail');
   document.body.classList.toggle('area-on',true);syncFab?.()}
  const fab=document.createElement('button');fab.type='button';fab.className='area-fab';fab.setAttribute('aria-label','빠른 기록');fab.textContent='＋';
- fab.addEventListener('click',e=>{const K=window.archiveKnow;if(K&&st.area==='library'&&st.sub.library==='knowledge'){K.add();return}const N=window.archiveNotes;if(N&&(st.area==='book'||(st.area==='library'&&st.sub.library==='notes'))){N.add(st.area==='book'?st.item:'');return}if(st.area==='archive'||st.area==='library'){window.archiveBooks?.bookSheet();return}const sub=st.area==='records'?st.sub.records:st.area==='work'?st.sub.work:st.area==='story'?st.sub.story:'';
+ fab.addEventListener('click',e=>{if(st.area==='library'&&st.sub.library==='loans'&&window.archiveLoans){window.archiveLoans.add();return}const K=window.archiveKnow;if(K&&st.area==='library'&&st.sub.library==='knowledge'){K.add();return}const N=window.archiveNotes;if(N&&(st.area==='book'||(st.area==='library'&&st.sub.library==='notes'))){N.add(st.area==='book'?st.item:'');return}if(st.area==='archive'||st.area==='library'){window.archiveBooks?.bookSheet();return}const sub=st.area==='records'?st.sub.records:st.area==='work'?st.sub.work:st.area==='story'?st.sub.story:'';
   if(window.archiveChars&&st.area==='story'&&sub==='characters'){window.archiveChars.charSheet(null);return}
   if(window.archiveRel&&st.area==='story'&&sub==='relations'){window.archiveRel.boardSheet(null);return}
   if(window.archivePeople&&st.area==='story'&&sub==='people'){window.archivePeople.personSheet(null);return}

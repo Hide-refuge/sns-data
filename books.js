@@ -47,7 +47,7 @@
  const cover=(b,cls='')=>okImg(b.cover)?`<span class="lb-cover img ${cls}"><img src="${b.cover}" alt="" loading="lazy"></span>`:`<span class="lb-cover ${cls}" style="background:linear-gradient(160deg,${colorOf(b).join(',')})" aria-hidden="true"><i>${esc(b.title)}</i><em>${esc(b.author||'')}</em></span>`;
  const bar=n=>`<span class="lb-bar" role="progressbar" aria-label="진행률" aria-valuenow="${n}" aria-valuemin="0" aria-valuemax="100"><span style="width:${n}%"></span></span>`;
  const stars=n=>n?`<span class="lb-stars" role="img" aria-label="평점 5점 중 ${n}점">${'★'.repeat(n)}<s>${'★'.repeat(5-n)}</s></span>`:'';
- const loanTag=b=>{if(b.own!=='loan'||b.loan?.back)return '';if(!b.loan?.due)return '<span class="lb-badge lib">대출</span>';const n=diff(b.loan.due,ds());return `<span class="lb-badge lib">${n<0?`연체 ${-n}일`:n===0?'오늘 반납':`대출 D-${n}`}</span>`};
+ const loanTag=b=>{const s=b.own!=='loan'?'':b.loan?.stage||'out';if(!s||s==='want'||s==='back')return '';if(s==='hold')return '<span class="lb-badge lib">예약</span>';if(!b.loan?.due)return '<span class="lb-badge lib">대출</span>';const n=diff(b.loan.due,ds());return `<span class="lb-badge lib">${n<0?`연체 ${-n}일`:n===0?'오늘 반납':`대출 D-${n}`}</span>`};
  const stTag=b=>`<span class="lb-badge ${esc(b.status)}">${stName(b.status)}${isReading(b)&&b.pages?` ${pct(b)}%`:''}</span>`;
  /* 상태가 바뀔 때 날짜 · 쪽수 정리 (직접 적은 값은 그대로 둠) */
  function applyStatus(b,old){if(b.status===old)return;const t=ds();
@@ -122,7 +122,7 @@
   const H=(t,s)=>`<div class="lb-h2"><b>${t}</b><span>${s}</span></div>`;
   const N=window.archiveNotes,nl=N?N.ofBook(id):[],sm=N?N.stat(id):{count:0,min:0,quotes:0};
   const noteBox=k=>nl.length?N.cards(nl.slice(0,k),true)+(nl.length>k?`<button type="button" class="bn-all" data-lbtab="notes">독서 노트 ${nl.length}개 모두 보기 →</button>`:''):`<div class="lb-wait"><b>아직 독서 노트가 없습니다</b><p>＋ 독서 기록으로 읽은 쪽수 · 시간 · 요약 · 문장을 남기면 진행률이 함께 바뀝니다.</p></div>`;
-  const loan=b.own==='loan'&&(b.loan?.lib||b.loan?.due)?`<div class="lb-loan">${loanTag(b)}<span>${esc([b.loan.lib,b.loan.from&&`대출 ${short(b.loan.from)}`,b.loan.due&&`반납 예정 ${short(b.loan.due)}`].filter(Boolean).join(' · '))}</span></div>`:'';
+  const ln=b.loan||{},loan=b.own==='loan'?`<div class="lb-loan">${loanTag(b)||`<span class="lb-badge">${window.archiveLoans?.stageName(b)||'대출'}</span>`}<span>${esc([ln.lib,ln.call,ln.room,ln.holdDate&&`예약 ${short(ln.holdDate)}`,ln.from&&`대출 ${short(ln.from)}`,ln.back?`반납 ${short(ln.back)}`:ln.due&&`반납 예정 ${short(ln.due)}`].filter(Boolean).join(' · '))}</span><button type="button" data-ln="edit" data-id="${esc(id)}">대출 정보</button></div>`:'';
   v.innerHTML=`<div class="panel lb-detail" data-lbid="${esc(id)}"><div class="lb-hero">${cover(b,'lg')}<div>
     <div class="lb-badges"><span class="lb-badge ${esc(b.status)}">${stName(b.status)}</span>${b.cat?`<span class="lb-badge">${esc(b.cat)}</span>`:''}${b.own?`<span class="lb-badge">${ownName(b.own)}</span>`:''}${allCols().filter(c=>(b.cols||[]).includes(c.id)).map(c=>`<span class="lb-badge">${esc(c.emoji||'📁')} ${esc(c.name)}</span>`).join('')}</div>
     <h2>${esc(b.title)}</h2>${b.subtitle?`<div class="sub">${esc(b.subtitle)}</div>`:''}
@@ -175,7 +175,7 @@
    <div class="plan-field"><label>독서 상태</label>${chips('status',ST,b.status)}</div></div>
    ${isReading(b)||b.status==='hold'||b.status==='stop'?`<div class="lb-two">${F('page','현재 쪽','inputmode="numeric" maxlength="5" placeholder="0"')}${F('start','시작일','type="date"')}</div>`:b.status==='done'?`<div class="lb-two">${F('start','시작일','type="date"')}${F('end','완독일','type="date"')}</div>`:''}
    <div class="plan-field"><label>보유 형태</label>${chips('own',OWN,b.own)}</div></div>
-   ${b.own==='loan'?`<div class="lb-loanbox">${L('lib','도서관','maxlength="60" placeholder="예: 강남도서관"')}<div class="lb-two">${L('from','대출일','type="date"')}${L('due','반납 예정일','type="date"')}</div></div>`:''}
+   ${b.own==='loan'?`<div class="lb-loanbox">${window.archiveLoans?`<div class="plan-field ln-stg"><label>대출 단계</label>${chips('lstage',window.archiveLoans.STG,b.loan?.stage||'out')}</div></div>`:''}${L('lib','도서관','maxlength="60" placeholder="예: 강남도서관"')}${(b.loan?.stage||'out')==='out'?`<div class="lb-two">${L('from','대출일','type="date"')}${L('due','반납 예정일','type="date"')}</div>`:''}</div>`:''}
    <div class="plan-field"><label>카테고리</label>${chips('cat',cats().map(c=>[c,c]),b.cat)}<button type="button" data-s="newcat">＋ 사용자 지정</button></div></div>
    ${F('tags','키워드 <small>(쉼표로 구분)</small>','maxlength="300" placeholder="예: AI, 프로토타입"')}
    ${sub.length?`<div class="plan-chips lb-sub">${sub.map(t=>`<button type="button" data-s="tag" data-v="${esc(t)}">＋ ${esc(t)}</button>`).join('')}</div>`:''}
@@ -201,7 +201,8 @@
   w.addEventListener('click',async e=>{const t=e.target.closest('[data-s]');if(!t)return;const k=t.dataset.s,v=t.dataset.v;
    if(k==='close'){closeSafe();return}keep();
    if(k==='status'){b.status=v;if(v==='read'&&!b.start)b.start=ds();if(v==='done'&&!b.end)b.end=ds();draw();return}
-   if(k==='own'){b.own=v;if(v==='loan'&&!b.loan?.from){b.loan={...(b.loan||{}),from:ds(),due:b.loan?.due||addDays(ds(),14)}}draw();return}
+   if(k==='own'){b.own=v;if(v==='loan'&&!b.loan?.stage&&!b.loan?.from){b.loan={...(b.loan||{}),stage:'out',from:ds(),due:b.loan?.due||addDays(ds(),14)}}draw();return}
+   if(k==='lstage'){const m=window.archiveLoans.shift(b,v);if(m)toast(m);draw();return}
    if(k==='cat'){b.cat=b.cat===v?'':v;draw();return}
    if(k==='tag'){b.tags=[...(b.tags||[]),v];draw();return}
    if(k==='color'){b.color=Number(v);delete b.cover;draw();return}
@@ -246,6 +247,6 @@
   if(k==='link'&&b){b.links=[...(b.links||[]),{kind:x.dataset.kind,id:x.dataset.v}];ui.lq='';ui.lqFocus=true;if(await put(b)){toast('연결했습니다.');refresh()}return}
   if(k==='unlink'){const o=book(x.dataset.from);if(!o)return;o.links=(o.links||[]).filter(l=>!(l.kind===x.dataset.kind&&l.id===x.dataset.v));if(await put(o))refresh()}});
  document.addEventListener('change',async e=>{const s=e.target.closest?.('[data-lbev]');if(!s)return;const b=book(ui.id);if(!b)return;b.ev={...(b.ev||{}),[s.dataset.lbev]:s.value};await put(b)});
- window.archiveBooks={openBook,api:{linkList,esc,uid,ds,short,num,norm,toast,put,sheet,shrink,colorOf,applyStatus,okImg,okUrl,refresh,C:()=>C,
+ window.archiveBooks={openBook,api:{linkList,cover,bar,pct,isReading,addDays,diff,ownName,esc,uid,ds,short,num,norm,toast,put,sheet,shrink,colorOf,applyStatus,okImg,okUrl,refresh,C:()=>C,
   setting:async o=>{const r=await put({...(C.set||{}),id:SID,type:'setting',key:'library',title:'',...o});if(r)C.set=r;return r}},viewShelf,viewBook,bookSheet:()=>bookSheet(),load,count:async()=>{await load();return {all:C.books.length,read:C.books.filter(isReading).length,done:C.books.filter(b=>b.status==='done').length}}};
 })();
