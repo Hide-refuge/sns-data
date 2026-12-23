@@ -3,7 +3,7 @@
    - 게스트 게시(스크랩만)에는 포함되지 않음 */
 (()=>{
  if(window.SCRAP_GUEST_MODE)return;
- const NAME='personal-archive-records-v1',STORE='records',TYPES=['memo','diary','idea','task','project','goal','word','wcat','character','relation','person','pcat','mfolder','setting','book','bcol','bnote','kitem']; /* people-20261219: 실존 인물 · 인물 하위 분류 */ /* story-20261218: 단어·분류(+ 다음 단계 캐릭터·관계도) */
+ const NAME='personal-archive-records-v1',STORE='records',TYPES=['memo','diary','idea','task','project','goal','word','wcat','character','relation','person','pcat','mfolder','setting','book','bcol','bnote','kitem','board']; /* people-20261219: 실존 인물 · 인물 하위 분류 */ /* story-20261218: 단어·분류(+ 다음 단계 캐릭터·관계도) */
  let dbp=null;
  const open=()=>dbp||(dbp=new Promise((ok,no)=>{const r=indexedDB.open(NAME,1);
   r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains(STORE)){const s=d.createObjectStore(STORE,{keyPath:'id'});s.createIndex('type','type');s.createIndex('date','date')}};

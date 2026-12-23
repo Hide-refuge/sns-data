@@ -10,8 +10,8 @@
  const R=()=>window.archiveRecords;
  const DEF={salt:'cbh-lock-default-v1',iter:120000,hash:'af5cbed62895c45b8d95b936b11a8b7509007daecf4147d2cbc9fc0cdb2d810c'};
  const SID='cbh-lock',CACHE='cbh-lock-cache-v1';
- const LOCKED_AREAS=new Set(['records','story','wcat','word','char','rboard','person','tlc','kw','day']);
- const OPENERS='[data-memo-open],[data-person-open],[data-char-open],[data-word-open],[data-rboard-open],[data-wcat-open],[data-kw-open],[data-diary-open],[data-diary-new],[data-tlc-open],[data-pref-pick]';
+ const LOCKED_AREAS=new Set(['records','story','wcat','word','char','rboard','board','person','tlc','kw','day']);
+ const OPENERS='[data-memo-open],[data-person-open],[data-char-open],[data-word-open],[data-rboard-open],[data-wboard-open],[data-wcat-open],[data-kw-open],[data-diary-open],[data-diary-new],[data-tlc-open],[data-pref-pick]';
  let unlocked=false;
  const enc=new TextEncoder();
  const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
