@@ -118,7 +118,7 @@
    applyStatus(nb,st);
    if(nb.page!==b.page||nb.status!==st||nb.start!==b.start){if(!await put(nb)){toast('기록은 저장했지만 진행률을 바꾸지 못했습니다.');return true}if(nb.status==='done'&&st!=='done')msg='기록을 저장하고 완독으로 바꿨습니다.';else if(nb.page!==b.page&&b.pages)msg=`기록을 저장했습니다. 진행률 ${pc(nb.page,b)}%`}}
   toast(msg);return true}
- async function del(id){const n=C().notes.find(x=>x.id===id);if(!n||!confirm('이 독서 기록을 삭제할까요?\n기록 휴지통에서 30일 안에 복구할 수 있습니다.'))return false;
+ async function del(id){const n=C().notes.find(x=>x.id===id);if(!n||!confirm('이 독서 기록을 삭제할까요?\n기록 휴지통에서 30일 안에 복구할 수 있습니다.'+(n.quotes?.length||n.body?.idea||n.body?.ask||n.body?.act?'\n이 기록에 적은 문장 · 아이디어 · 질문 · 실천도 지식 보관함에서 함께 빠집니다.':'')))return false;
   const e=effect({...fromNote(n),to:0});if(!await put({...n,deletedAt:new Date().toISOString()}))return false;
   if(e&&!e.same&&e.page!==(e.b.page||0))await put({...e.b,page:e.page});toast('기록을 휴지통으로 옮겼습니다.');return true}
  let openS=null;
@@ -163,5 +163,5 @@
  let rows='';
  async function recent(){await window.archiveBooks.load();rows=notes().slice(0,2).map(n=>{const b=book(n.bookId),q=n.quotes?.length,info=[range(n),n.min&&dur(n.min),!n.to&&q&&`문장 ${q}개`].filter(Boolean).join(' · ')||n.chapter||'독서 기록';
   return `<button type="button" class="lb-row" data-bn="go" data-v="${esc(n.bookId)}"><span class="lb-dot" style="background:${b?colorOf(b)[0]:'#9AA6BF'}"></span><span class="t"><b>${esc(b?.title||n.bookTitle||'책')}</b> · ${esc(info)}</span><span class="m">${short(n.date)}</span></button>`}).join('');return rows}
- window.archiveNotes={viewNotes,add,cards,ofBook,stat,dur,recent,cached:()=>rows};
+ window.archiveNotes={plain,viewNotes,add,cards,ofBook,stat,dur,recent,cached:()=>rows};
 })();
