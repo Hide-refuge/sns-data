@@ -1,0 +1,42 @@
+/* wordbulk-20261224: 여러 단어 추가 */
+.wbk .wbk-t{min-height:150px;font-size:16px;line-height:1.6}
+.wbk-sum{margin:0 4px;font-size:13.5px;line-height:1.6;color:#4A5878;overflow-wrap:anywhere}
+.wbk-sum b{color:#1E50E6}.wbk-sum em{font-style:normal;font-weight:600;color:#B93C0A}
+.wbk-tip{margin:0 4px;font-size:12.5px;line-height:1.55;color:#5B6B90}
+.wbk-back{margin-left:auto;min-height:40px}
+.wbk-pg{height:8px;border-radius:9px;background:#DFE7F8;overflow:hidden}
+.wbk-pg i{display:block;height:100%;border-radius:9px;background:#1E50E6;transition:width .25s}
+.wbk-stop{margin:0;padding:10px 14px;border-radius:12px;background:#FFF0E8;color:#9A3412;font-size:13.5px;line-height:1.5}
+.wbk-undo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 16px;border-radius:14px;background:#E3F5EC;color:#14532D;font-size:14px;font-weight:600}
+.wbk-undo .btn{min-height:42px}
+.wbk-list{display:flex;flex-direction:column;gap:8px}
+.wbk-h{margin:8px 4px 0;font-size:14px;color:#16244A}.wbk-h span{color:#1E50E6}
+.wbk-h.need,.wbk-h.err{color:#B93C0A}.wbk-h.need span,.wbk-h.err span{color:#B93C0A}
+.wbk-r{box-sizing:border-box;border-radius:14px;background:#fff;border:1px solid #DFE6F5;color:#16244A}
+.wbk-r.wait,.wbk-r.done,.wbk-r.off,.wbk-r.err{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:11px 14px}
+.wbk-r.off,.wbk-r.wait{background:#F6F8FD}
+.wbk-r small{font-size:12.5px;line-height:1.5;color:#4A5878}
+.wbk-r.wait small,.wbk-r.done small,.wbk-r.off small,.wbk-r.err small{text-align:right}
+.wbk-r.done small{color:#1E6B45;font-weight:600}.wbk-r.err small{color:#B93C0A}
+.wbk-r b{font-size:15.5px;overflow-wrap:anywhere}
+.wbk-r.need{border-color:#FFB48F;background:#FFFAF7}
+.wbk-r.none{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;cursor:pointer}.wbk-r.none small{display:block;margin-top:2px}
+.wbk-r input[type=checkbox]{flex:0 0 22px;width:22px;height:22px;margin:1px 0 0;accent-color:#1E50E6}
+.wbk-q{margin:0;padding:12px 14px 4px;font-size:13px;line-height:1.5;color:#4A5878}.wbk-q b{color:#16244A;margin-right:4px}.wbk-q em{font-style:normal;font-weight:700;color:#B93C0A}
+.wbk-p{padding:12px 14px}.wbk-p+.wbk-p{border-top:1px solid #E8EDF9}
+.wbk-p label{display:flex;align-items:flex-start;gap:12px;cursor:pointer;min-height:26px}
+.wbk-p label>span{min-width:0;flex:1}
+.wbk-p i{font-style:normal;font-size:13px;color:#4A5878}
+.wbk-p label em{font-style:normal;font-size:12px;font-weight:600;color:#1E50E6;background:#E3ECFF;border-radius:6px;padding:1px 6px;margin-left:2px}
+.wbk-m{display:block;margin-top:3px;font-size:13.5px;line-height:1.55;color:#33426A;overflow-wrap:anywhere;word-break:keep-all}
+.wbk-c{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0 34px}
+.wbk-c button{min-height:34px;padding:0 12px;border-radius:999px;border:1px dashed #B9C6E4;background:#fff;color:#5B6B90;font:inherit;font-size:12.5px;text-decoration:line-through;cursor:pointer}
+.wbk-c button.on{border:1px solid #BFD2FB;background:#EEF3FF;color:#1E50E6;font-weight:600;text-decoration:none}
+.wbk-s{margin:4px 0 0 34px;min-height:40px;padding:0;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:#1E50E6;cursor:pointer}
+.wbk-ss{display:flex;flex-direction:column;gap:6px;margin-left:34px}
+.wbk-ss button{padding:9px 12px;min-height:42px;border-radius:11px;border:1px solid #DFE6F5;background:#fff;text-align:left;font:inherit;font-size:13px;line-height:1.5;color:#33426A;cursor:pointer;word-break:keep-all}
+.wbk-ss button.on{border-color:#1E50E6;background:#EEF3FF;color:#16244A}
+.wbulk .wbk-a{position:sticky;bottom:-14px;margin:0 -18px -14px;padding:14px 18px;display:flex;gap:8px;background:linear-gradient(180deg,rgba(248,251,255,0),rgba(248,251,255,.97) 30%);z-index:2}
+.wbk-a .btn{flex:1;min-height:50px}.wbk-a .btn:disabled{opacity:.5}
+.wbulk:focus{outline:none}
+@media(max-width:699px){.wbulk .wbk-a{bottom:calc(-12px - env(safe-area-inset-bottom));margin:0 -14px calc(-12px - env(safe-area-inset-bottom));padding:12px 14px calc(12px + env(safe-area-inset-bottom))}}
