@@ -42,7 +42,7 @@
  function clean(html){const doc=new DOMParser().parseFromString(`<div>${html||''}</div>`,'text/html');const root=doc.body.firstChild;
   const walk=n=>{[...n.childNodes].forEach(c=>{if(c.nodeType===3)return;if(c.nodeType!==1||!OK_TAGS.has(c.tagName)){if(c.nodeType===1&&!['SCRIPT','STYLE','IFRAME','OBJECT'].includes(c.tagName)){walk(c);c.replaceWith(...c.childNodes)}else c.remove();return}
    [...c.attributes].forEach(a=>{const k=a.name,v=a.value;
-    const keep=(k==='class'&&/^(mblk|mblk-h|mblk-c|mchk)( |$)/.test(v))||(k==='data-color'&&COLORS.some(x=>x[0]===v))||(k==='data-icon'&&v.length<=4)||(k==='data-font'&&/^[\w-]*$/.test(v))||(k==='data-done'&&/^[01]$/.test(v))||(k==='data-sent'&&/^[\w-]+$/.test(v))||(k==='contenteditable'&&v==='false')||(k==='src'&&c.tagName==='IMG'&&/^data:image\/(png|jpeg|webp|gif);base64,/.test(v))||(k==='alt'&&c.tagName==='IMG');
+    const keep=(k==='class'&&/^(mblk|mblk-h|mblk-c|mchk)( |$)/.test(v))||(k==='data-color'&&COLORS.some(x=>x[0]===v))||(k==='data-icon'&&v.length<=4)||(k==='data-font'&&/^[\w-]*$/.test(v))||(k==='data-done'&&/^[01]$/.test(v))||(k==='data-hint'&&v.length<=60)||(k==='data-sent'&&/^[\w-]+$/.test(v))||(k==='contenteditable'&&v==='false')||(k==='src'&&c.tagName==='IMG'&&/^data:image\/(png|jpeg|webp|gif);base64,/.test(v))||(k==='alt'&&c.tagName==='IMG');
     if(!keep)c.removeAttribute(k)});walk(c)})};
   walk(root);return root.innerHTML}
  const textOf=html=>{const d=document.createElement('div');d.innerHTML=html||'';d.querySelectorAll('.mblk-h').forEach(x=>x.remove());d.querySelectorAll('br').forEach(x=>x.replaceWith('\n'));d.querySelectorAll('div,p,li,h3').forEach(x=>x.append('\n'));return (d.textContent||'').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim()};
@@ -106,6 +106,7 @@
     <div class="memo-mrow memo-kwrow"><label>키워드</label><div class="memo-kwbox"><div class="memo-tags"></div><input class="memo-kwin" placeholder="키워드 적고 Enter" maxlength="30" autocomplete="off" enterkeyhint="done"></div></div></div>`}
    <div class="memo-topic-row" ${type==='idea'?'':'hidden'}><label>주제</label><input class="memo-topic" list="memoTopicList" placeholder="예: 사이트 개편, 여행" value="${esc(cur?.topic||'')}"><datalist id="memoTopicList"></datalist></div>
    <div class="memo-tb" role="toolbar" aria-label="서식">
+    ${type==='diary'&&window.archiveDiaryTpl?'<button type="button" class="dt-btn" data-m="tpl" title="일기 템플릿">📋 템플릿</button>':''}
     <button type="button" data-m="bold" title="굵게"><b>B</b></button>
     <button type="button" data-m="ul" title="목록">•≡</button>
     <button type="button" data-m="chk" title="체크리스트">☑</button>
@@ -129,7 +130,9 @@
   if(type!=='diary'){const pf=cur?cur.folder:(dv.folder!=null?dv.folder:(type==='idea'?ideaFolder:memoFolder));loadFolders().then(()=>fillFolders(type,pf&&pf!=='__none'?pf:''))}
   R().all('idea').then(l=>{q('#memoTopicList').innerHTML=[...new Set(l.map(r=>r.topic).filter(Boolean))].map(t=>`<option value="${esc(t)}">`).join('')});
   if(!cur)setTimeout(()=>q('.memo-title').focus(),50);
-  wire()}
+  wire();tplText='';tplName='';if(type==='diary'){const s=sheet;window.archiveDiaryTpl?.onOpen({sheet:s,body,isNew:!cur,changed,untouched:()=>sheet===s&&!!tplText&&textOf(clean(body.innerHTML))===tplText&&!body.querySelector('img'),setName:(t,was)=>{if(sheet!==s)return;if(was){tplName=`${t.emoji||''} ${t.name}`.trim();tplText=textOf(clean(body.innerHTML))}else if(tplText&&!cur)tplText=''}})}}
+ /* diarytpl: 템플릿만 넣고 아무것도 적지 않은 새 일기는 저장하지 않음 */
+ let tplText='',tplName='';
  let openType='memo';
  const q=s=>sheet.querySelector(s);
  const curType=()=>q('.memo-kind')?.dataset.kind||q('.memo-type .on')?.dataset.v||'memo';
@@ -168,11 +171,11 @@
   q('.memo-tags').innerHTML=all.map(t=>`<span class="memo-tag ${hs.includes(t)?'hash':''}">#${esc(t)}${hs.includes(t)?'':`<button type="button" data-m="untag" data-v="${esc(t)}" aria-label="키워드 삭제">×</button>`}</span>`).join('')||(q('.memo-kwin')?'':'<span class="memo-tag-hint">#단어 를 쓰면 키워드가 됩니다</span>');return all}
  function changed(){dirty=true;q('.memo-state').textContent='저장 중…';refreshTags();clearTimeout(saveT);saveT=setTimeout(save,600)}
  async function save(){clearTimeout(saveT);if(!sheet)return;const body=q('.memo-body');const html=clean(body.innerHTML),text=textOf(html),title=q('.memo-title').value.trim();
-  if(!cur&&!title&&!text&&!body.querySelector('img')){dirty=false;return}
+  if(!cur&&!title&&(!text||(tplText&&text===tplText))&&!body.querySelector('img')&&!(tplText&&(manualTags.length||q('.diary-pick .on')))){dirty=false;return}
   const tags=[...new Set([...hashTags(text),...manualTags])];
   const rec={...(cur||{id:uidM()}),type:curType(),title,html,text,tags,manualTags,font:q('[data-m="font"]').value,topic:curType()==='idea'?(q('.memo-topic').value.trim()||'미분류'):(cur?.topic||'')};
   if(rec.type!=='diary'&&q('.memo-folder')){rec.folder=q('.memo-folder').value||'';rec.stars=curStars()}
-  if(rec.type==='diary'){rec.date=q('.diary-date').value||todayStr();rec.mood=Number(q('[data-m="mood"].on')?.dataset.v)||0;rec.weather=q('[data-m="weather"].on')?.dataset.v||''}
+  if(rec.type==='diary'){rec.date=q('.diary-date').value||todayStr();rec.mood=Number(q('[data-m="mood"].on')?.dataset.v)||0;rec.weather=q('[data-m="weather"].on')?.dataset.v||'';if(tplName)rec.tplName=tplName}
   cur=await R().put(rec);dirty=false;if(!q('.memo-state').classList.contains('note'))q('.memo-state').textContent='저장됨'}
  async function ensureSaved(){if(!cur||dirty){if(!q('.memo-title').value.trim())q('.memo-title').value=textOf(q('.memo-body').innerHTML).split('\n')[0].slice(0,40)||'새 메모';await save()}}
  async function close(){await save();sheet?.remove();sheet=null;cur=null;document.body.classList.remove('memo-open');window.archiveRefresh?.()}
@@ -193,6 +196,7 @@
     if(k==='bold'){body.focus();document.execCommand('bold');changed();return}
     if(k==='ul'){body.focus();document.execCommand('insertUnorderedList');changed();return}
     if(k==='chk'){body.focus();document.execCommand('insertUnorderedList');const n=getSelection().anchorNode;const ul=(n?.nodeType===1?n:n?.parentElement)?.closest('ul');if(ul){ul.className='mchk';ul.querySelectorAll('li').forEach(li=>li.dataset.done=li.dataset.done||'0')}changed();return}
+    if(k==='tpl'){window.archiveDiaryTpl?.open(sheet);return}
     if(k==='img'){q('.memo-file').click();return}
     if(k==='blockify')return blockify();
     if(k==='untag'){manualTags=manualTags.filter(t=>t!==m.dataset.v);changed();return}

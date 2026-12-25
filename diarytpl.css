@@ -1,0 +1,40 @@
+/* diarytpl-20261225: 일기 템플릿 */
+.memo-body h3{margin:16px 0 4px;font-size:16.5px;line-height:1.5;font-weight:700;color:#1E50E6}
+.memo-body h3:first-child{margin-top:0}
+.memo-body ol{padding-left:26px;margin:4px 0}
+.memo-body [data-hint]{position:relative}
+.memo-body .dt-e::after{content:attr(data-hint);position:absolute;left:0;right:0;top:0;color:#6B7896;font-size:15px;line-height:inherit;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.memo-body ul.mchk>.dt-e::after{left:30px}
+.dt-strip{display:flex;flex-direction:column;gap:6px;padding:4px 0 2px}
+.dt-strip>span{font-size:13px;font-weight:600;color:#4A5878}
+.dt-strip>div{display:flex;flex-wrap:wrap;gap:6px}
+.dt-strip button{min-height:40px;padding:0 13px;border-radius:999px;border:1px solid #D3DEF6;background:#fff;color:#16244A;font:inherit;font-size:13.5px;cursor:pointer;white-space:nowrap}
+.dt-strip .more{border-style:dashed;color:#1E50E6;font-weight:600;background:transparent}
+.memo-tb .dt-btn{color:#1E50E6;font-weight:600;font-size:14px;white-space:nowrap}
+.dt-p{overflow-y:auto!important}
+.dt-p>*{flex:0 0 auto}
+.dt-tip{margin:0 4px;font-size:13.5px;line-height:1.6;color:#4A5878;word-break:keep-all}.dt-tip b{color:#16244A}
+.dt-p .memo-h{margin:6px 2px 0}
+.dt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:699px){.dt-grid{grid-template-columns:1fr}}
+.dt-card{display:flex;flex-direction:column;border-radius:16px;border:1px solid #DFE6F5;background:#fff}
+.dt-card.def{border-color:#1E50E6}
+.dt-main{flex:1;display:flex;align-items:flex-start;gap:12px;padding:14px 14px 6px;border:0;border-radius:16px;background:none;font:inherit;text-align:left;color:#16244A;cursor:pointer}
+.dt-sheet .memo-top .btn{margin-left:auto}
+.dt-e1{flex:0 0 auto;font-size:23px;line-height:1.2}
+.dt-b{min-width:0;display:flex;flex-direction:column;gap:2px}
+.dt-b b{font-size:15.5px;overflow-wrap:anywhere}.dt-b small{font-size:13px;line-height:1.5;color:#4A5878}
+.dt-i{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.dt-i i{font-style:normal;font-size:12px;line-height:1.4;color:#33426A;background:#EEF3FF;border-radius:7px;padding:2px 7px}
+.dt-act{display:flex;gap:2px;padding:0 8px 6px 46px;flex-wrap:wrap}
+.dt-act button{min-height:40px;padding:0 9px;border:0;border-radius:10px;background:none;font:inherit;font-size:13px;font-weight:600;color:#4A5878;cursor:pointer}
+.dt-act button.on{color:#1E50E6}.dt-act .danger{color:#B93C0A}
+.dt-name{display:grid;grid-template-columns:76px 1fr;gap:10px}.dt-name [data-df="emoji"]{text-align:center;font-size:20px;padding:0 4px}
+.dt-row{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:14px;background:#EFF3FB}
+.dt-r1,.dt-r2{display:flex;gap:6px}.dt-r1 .wline,.dt-r2 [data-f="h"]{flex:1;min-width:0}
+.dt-r1 .wline{font-weight:600}.dt-row .wline{font-size:16px}
+.dt-r1 button{flex:0 0 38px;min-height:44px;border:1px solid #D9E3F4;border-radius:11px;background:#fff;font:inherit;color:#33426A;cursor:pointer}.dt-r1 button:disabled{opacity:.35;cursor:default}
+.dt-r2 select{width:auto;flex:0 0 auto;max-width:118px;font-size:14.5px;padding:0 8px}
+@media(max-width:699px){.dt-r2{flex-wrap:wrap}.dt-r2 [data-f="h"]{flex:1 1 100%}.dt-r2 select{flex:1;max-width:none}}
+.dt-add{min-height:46px;border-radius:13px;border:1.5px dashed #9FB4E8;background:#F5F8FF;color:#1E50E6;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
+.kw-ic.diary{background:#FFF6D6;color:#7A5200}
