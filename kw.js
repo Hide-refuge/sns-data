@@ -12,7 +12,7 @@
  const kwList=t=>[...new Set(String(t||'').split(/[\s,，、#]+/).map(x=>x.trim()).filter(Boolean))];
  const hashIn=t=>[...String(t||'').matchAll(/#([^\s#,，、.!?()[\]{}<>"'`]{1,30})/g)].map(m=>m[1]);
  const WORDTAG=['genre','mood','feel','dir','style','situ','assoc'];
- const GROUPS=[['person','인물'],['character','캐릭터'],['word','단어'],['memo','메모']];
+ const GROUPS=[['person','인물'],['character','캐릭터'],['word','단어'],['memo','메모'],['diary','일기']];
  /* ── 모으기 ── */
  let idx=null;
  async function collect(){const all=await R().all();const map=new Map();
@@ -22,14 +22,15 @@
    if(r.type==='person'){(r.tags||[]).forEach(t=>add(t,r,'person','태그'));(r.notes||[]).filter(n=>n.kind==='키워드').forEach(n=>kwList(n.text).forEach(t=>add(t,r,'person','키워드')))}
    else if(r.type==='character'){(r.secs||[]).forEach(s=>{const ws=s.title==='키워드'?kwList(s.memo):hashIn(s.memo);ws.forEach(t=>add(t,r,'character',s.title==='키워드'?'키워드 칸':s.title+' 칸'))})}
    else if(r.type==='word'){WORDTAG.forEach(f=>(r[f]||[]).forEach(t=>add(t,r,'word','다시 찾기 태그')))}
-   else if(r.type==='memo'||r.type==='idea'){(r.tags||[]).forEach(t=>add(t,r,'memo',r.type==='idea'?'브레인스토밍':'메모'))}}
+   else if(r.type==='memo'||r.type==='idea'){(r.tags||[]).forEach(t=>add(t,r,'memo',r.type==='idea'?'브레인스토밍':'메모'))}
+   else if(r.type==='diary'){(r.tags||[]).forEach(t=>add(t,r,'diary','일기'))}}
   idx=map;return map}
- const titleOf=r=>r.type==='word'?r.term:r.type==='person'||r.type==='character'?r.name:(r.title||String(r.text||'').slice(0,40)||'제목 없음');
- const subOf=(r,via)=>{if(r.type==='word')return r.meaning||'';if(r.type==='person')return [r.desc,via].filter(Boolean).join(' · ');if(r.type==='character')return [r.role,via].filter(Boolean).join(' · ');return String(r.text||'').replace(/\s+/g,' ').slice(0,60)};
+ const titleOf=r=>r.type==='word'?r.term:r.type==='person'||r.type==='character'?r.name:(r.title||(r.type==='diary'?r.tplName||`${r.date} 일기`:String(r.text||'').slice(0,40))||'제목 없음');
+ const subOf=(r,via)=>{if(r.type==='word')return r.meaning||'';if(r.type==='person')return [r.desc,via].filter(Boolean).join(' · ');if(r.type==='character')return [r.role,via].filter(Boolean).join(' · ');if(r.type==='diary')return [r.date,String(window.archiveDiaryTpl?.snip(r)??r.text??'').replace(/\s+/g,' ').slice(0,60)].filter(Boolean).join(' · ');return String(r.text||'').replace(/\s+/g,' ').slice(0,60)};
  const openAttr=r=>r.type==='person'?`data-person-open="${esc(r.id)}"`:r.type==='character'?`data-char-open="${esc(r.id)}"`:r.type==='word'?`data-word-open="${esc(r.id)}"`:`data-memo-open="${esc(r.id)}"`;
- const ini=r=>esc(String(titleOf(r)||'?').trim().slice(0,1));
+ const ini=r=>esc(r.type==='diary'?'📔':String(titleOf(r)||'?').trim().slice(0,1));
  const icOf=x=>{const img=x.r.type==='person'?x.r.icon:x.r.type==='character'?x.r.cover:'';return img?`<img class="kw-ic ${x.g} kw-img" src="${esc(img)}" alt="">`:`<span class="kw-ic ${x.g}">${ini(x.r)}</span>`};
- const badge=(r,via)=>r.type==='person'?'인물':r.type==='character'?'캐릭터':r.type==='word'?'단어':via==='브레인스토밍'?'브레인스토밍':'메모';
+ const badge=(r,via)=>r.type==='person'?'인물':r.type==='character'?'캐릭터':r.type==='word'?'단어':r.type==='diary'?'일기':via==='브레인스토밍'?'브레인스토밍':'메모';
  /* ── 이동 ── */
  function openKw(t){const st=window.archiveArea;if(!st)return;st.item=t==='*'?'*':norm(t);window.archiveShow?.('kw')}
  /* ── 화면 ── */
@@ -52,7 +53,7 @@
    const by=e=>GROUPS.map(([g,n])=>{const c=[...e.items.values()].filter(x=>x.g===g).length;return c?`${n} ${c}`:''}).filter(Boolean).join(' · ');
    body.innerHTML=l.length?`<div class="panel kw-cloud">${l.map(e=>{const n=e.items.size;return `<button type="button" class="kw-tag ${n>=t1&&n>1?'l':n>=t2&&n>1?'m':''}" data-kw-open="${esc(e.label)}">#${esc(e.label)} <i>${n}</i></button>`}).join('')}</div>
     <div class="kw-list">${l.map(e=>`<button type="button" class="panel kw-li" data-kw-open="${esc(e.label)}"><b>#${esc(e.label)}</b><span>${esc(by(e))}</span><em>${e.items.size}</em></button>`).join('')}</div>`
-    :`<div class="panel area-empty"><b>${all.length?'맞는 키워드가 없습니다':'아직 키워드가 없습니다'}</b><p>인물의 키워드 메모 · 단어의 다시 찾기 태그 · 메모의 #태그 · 캐릭터의 키워드 칸이 여기에 모입니다.</p></div>`};
+    :`<div class="panel area-empty"><b>${all.length?'맞는 키워드가 없습니다':'아직 키워드가 없습니다'}</b><p>인물의 키워드 메모 · 단어의 다시 찾기 태그 · 메모와 일기의 #태그 · 캐릭터의 키워드 칸이 여기에 모입니다.</p></div>`};
   v.innerHTML=`<div class="wpage-h"><div><span class="wst big">키워드</span><h2 class="wterm">키워드 모아보기</h2><h3>키워드 ${all.length}개 · 기록 ${total}개</h3></div></div>
    <div class="memo-tools"><input id="kwQ" type="search" placeholder="키워드 검색" value="${esc(ui.q)}" autocomplete="off"></div>
    <div class="ppl-sort kw-sort" role="group" aria-label="정렬">${[['count','많이 쓴 순'],['name','가나다순'],['recent','최근 순']].map(([k,n])=>`<button type="button" data-kwsort="${k}" class="${ui.sort===k?'on':''}">${n}</button>`).join('')}</div><div id="kwBody"></div>`;
