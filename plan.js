@@ -106,17 +106,19 @@
   const qk=document.getElementById('taskQuick');qk.addEventListener('keydown',async e=>{if(e.key!=='Enter'||e.isComposing)return;const v2=qk.value.trim();if(!v2)return;
    await R().put({id:uidP(),type:'task',title:v2,date:today,priority:2,repeat:'',done:false,links:[]});qk.value='';toast('오늘 할 일에 추가했습니다.');window.archiveRefresh?.()})}
  /* ── Diary 화면 ── */
- const diaryCard=(d,full)=>`<button type="button" class="pdiary" data-memo-open="${esc(d.id)}"><span class="pdiary-mw">${moodOf(d.mood)}${wOf(d.weather)}</span><span class="pdiary-b"><b>${d.pinned?'📌 ':''}${esc(d.title||d.tplName||'제목 없는 일기')}</b><span>${esc(String(window.archiveDiaryTpl?.snip(d)??d.text??'').replace(/\s+/g,' ').slice(0,80))}</span></span><span class="pdiary-t">${full===true?`${longLabel(d.date)}<br>`:''}${new Date(d.createdAt).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}</span></button>`;
+ /* diarycard-20261225: 날짜(2026.12.25) · 키워드 · 시각 — 제목은 화면 읽기와 도움말(title)로만 */
+ const diaryCard=d=>{const name=d.title||d.tplName||'제목 없는 일기',dt=String(d.date||'').replace(/-/g,'.'),tags=d.tags||[];
+  return `<button type="button" class="pdiary" data-memo-open="${esc(d.id)}" title="${esc(name)}" aria-label="${esc(`${dt} 일기 · ${name}${tags.length?' · '+tags.join(', '):''}`)}"><span class="pdiary-mw">${moodOf(d.mood)||'<span class="pdiary-nf" aria-hidden="true"></span>'}${wOf(d.weather)}</span><span class="pdiary-b"><b>${esc(dt)}</b><span class="${tags.length?'pdiary-k':'pdiary-k no'}">${tags.length?tags.map(t=>`<i>#${esc(t)}</i>`).join(' '):'키워드 없음'}</span></span><span class="pdiary-t">${d.pinned?'📌 ':''}${new Date(d.createdAt).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}</span></button>`};
  async function viewDiary(v){const all=(await R().all('diary')).sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.createdAt).localeCompare(String(a.createdAt)));
   const marks={};all.forEach(d=>{const m=marks[d.date]||(marks[d.date]={l:[]});m.l.push(d)});
   Object.values(marks).forEach(m=>{const last=m.l[0];m.html=`<i class="pmood">${moodOf(last.mood)||'•'}</i>${m.l.length>1?`<i class="pcnt">${m.l.length}</i>`:''}`;m.aria=`일기 ${m.l.length}편`});
   const mon=(calMonth.diary||ds()).slice(0,7);const inMon=all.filter(d=>String(d.date).startsWith(mon));
-  const days=[...new Set(inMon.map(d=>d.date))];const pins=all.filter(d=>d.pinned);
+  const pins=all.filter(d=>d.pinned),rest=inMon.filter(d=>!d.pinned);
   v.insertAdjacentHTML('beforeend',`<div class="memo-tools"><span class="pdiary-sum">${mon.replace('-','년 ')}월 · 일기 ${inMon.length}편</span><button type="button" class="btn" data-dt-open>📋 템플릿</button><button type="button" class="btn primary" data-diary-new="${ds()}">＋ 오늘 일기</button></div>
    ${calendar('diary',marks,'')}
    ${!all.length?`<div class="panel area-empty"><b>아직 일기가 없습니다</b><p>하루에 여러 편 쓸 수 있고, 기분과 날씨를 함께 남길 수 있습니다. 달력의 날짜를 누르면 그날의 데일리 노트가 열립니다.</p></div>`:''}
-   ${pins.length?`<h4 class="memo-h">📌 고정 <span>${pins.length}</span></h4><div class="pdiary-list">${pins.map(d=>diaryCard(d,true)).join('')}</div>`:''}
-   ${days.map(d=>{const l=marks[d].l.filter(x=>!x.pinned);return l.length?`<h4 class="memo-h">${label(d)} <span>${l.length}</span></h4><div class="pdiary-list">${l.map(x=>diaryCard(x)).join('')}</div>`:''}).join('')}`)}
+   ${pins.length?`<h4 class="memo-h">📌 고정 <span>${pins.length}</span></h4><div class="pdiary-list">${pins.map(diaryCard).join('')}</div>`:''}
+   ${rest.length?`<h4 class="memo-h">${pins.length?'일기':`${Number(mon.slice(5))}월 일기`} <span>${rest.length}</span></h4><div class="pdiary-list">${rest.map(diaryCard).join('')}</div>`:''}`)}
  document.addEventListener('click',e=>{const n=e.target.closest('[data-diary-new]');if(n){e.preventDefault();e.stopPropagation();M()?.open(null,'diary',{date:n.dataset.diaryNew||ds()})}},true);
  /* ── 데일리 노트 ── */
  async function dayData(date){const all=await R().all();const ps=(typeof posts!=='undefined'?posts:[]);

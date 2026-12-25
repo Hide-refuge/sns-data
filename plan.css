@@ -81,3 +81,14 @@
 /* 알림 */
 .plan-toast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:80;background:#16244A;color:#fff;border-radius:999px;padding:9px 16px;font-size:14px;box-shadow:0 10px 24px rgba(22,36,74,.25);transition:.25s;pointer-events:none;max-width:88vw;text-align:center}
 .plan-toast.show{opacity:1;transform:translate(-50%,0)}
+/* diarycard-20261225: 일기 블록 — 폭 40%, 한 줄에 2개 */
+.pdiary-list{display:grid;grid-template-columns:repeat(2,40%);gap:10px 12px}
+.pdiary-list .pdiary{min-width:0;box-sizing:border-box;width:100%}
+.pdiary-b b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.pdiary-nf{box-sizing:border-box;width:38px;height:38px;border-radius:11px;border:1.5px dashed #B9C6E4}
+.pdiary-k i{font-style:normal;color:#1E50E6;margin-right:4px}.pdiary-b .pdiary-k.no{color:#6B7896}
+@media (max-width:699px){.pdiary-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .pdiary-list .pdiary{position:relative;gap:8px;padding:10px;min-height:76px}.pdiary-list .pdiary-mw{flex-direction:column;gap:2px;font-size:15px}
+ .pdiary-list .pdiary-b{padding-bottom:16px}.pdiary-list .pdiary-b b{font-size:13.5px}.pdiary-list .pdiary-b span{font-size:12px}
+ .pdiary-list .pdiary-t{position:absolute;left:56px;bottom:9px;font-size:11px}
+ .pdiary-list .pdiary.dx-it{padding-right:22px}.pdiary-list .pdiary .dx{top:0;right:-9px;transform:none}}
