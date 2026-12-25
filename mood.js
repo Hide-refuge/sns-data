@@ -41,5 +41,7 @@
   if(k==='open'){ym=v>t?t:v;ui.mode='month';save()}
   if(k==='go'){ym=v==='0'?t:shift(ym,Number(v)*(ui.mode==='year'?12:1));if(ym>t)ym=t}
   const s=b.closest('.md-sec'),q=`[data-md="${k}"]${v!=null&&k!=='open'?`[data-v="${v}"]`:''}`;s.insertAdjacentHTML('afterend',draw());const n=s.nextElementSibling;s.remove();const f=n.querySelector(q);(f&&!f.disabled?f:n.querySelector('[data-md="mode"].on'))?.focus({preventScroll:true})});
- window.archiveMood={html,load};
+ /* 일기 목록 · Diary 달력 · 일기 쓰기의 기분 버튼에서 함께 씀 (moodface-20261225) */
+ const badge=v=>v>=1&&v<=5?`<span class="md-face m${v}" title="${M()[v-1][1]}">${ic(v)}</span>`:'';
+ window.archiveMood={html,load,face:badge};
 })();

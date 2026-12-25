@@ -19,7 +19,7 @@
  const PRI=[[1,'높음','hi'],[2,'보통','md'],[3,'낮음','lo']];
  const REP=[['','반복 없음'],['daily','매일'],['weekly','매주'],['monthly','매월']];
  const repLabel=k=>REP.find(x=>x[0]===k)?.[1]||'';
- const moodOf=v=>M()?.MOODS?.[v-1]?.[0]||'';
+ const moodOf=v=>v?window.archiveMood?.face(v)||M()?.MOODS?.[v-1]?.[0]||'':'';
  const wOf=k=>M()?.WEATHER?.find(x=>x[0]===k)?.[1]||'';
  const dayOf=iso=>iso?ds(new Date(iso)):'';
  /* ── 달력 부품 (일요일 시작) ── */
