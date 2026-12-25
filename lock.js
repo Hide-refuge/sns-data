@@ -78,10 +78,28 @@
  /* 다시 잠그기: 화면을 끄거나 다른 앱 · 탭으로 갔을 때 */
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){closeModal();lock()}else if(!unlocked&&document.querySelector('.memo-sheet'))ask()});
  addEventListener('pageshow',e=>{if(e.persisted)lock()});
- /* iPad처럼 창을 나란히 띄우면 다른 창으로 가도 화면이 '숨김'이 되지 않음 → 터치 기기에서는 초점을 잃은 채 1초가 지나면 잠금(사진 고르는 중은 제외) */
- let picking=false,blurT=0;addEventListener('click',e=>{if(e.target instanceof HTMLInputElement&&e.target.type==='file')picking=true},true);
- addEventListener('focus',()=>{clearTimeout(blurT);setTimeout(()=>{picking=false},500);if(!unlocked&&document.querySelector('.memo-sheet'))ask()});
- addEventListener('blur',()=>{clearTimeout(blurT);if(!navigator.maxTouchPoints||picking)return;blurT=setTimeout(()=>{if(!document.hasFocus()&&!picking&&unlocked&&!keep){closeModal();lock()}},1000)});
+ /* lockaway-20261225: 아이패드에서 창을 나란히 띄우고 다른 앱으로 가면 화면이 '숨김'이 되지 않음 → 기본 비밀번호는 아래 신호로 잠금(터치 기기만)
+    ① 페이지가 초점을 잃고(blur) 1초 안에 이 페이지를 다시 쓰지 않음  ② Cmd를 누른 뒤 떼는 신호가 오지 않음(Cmd+Tab)
+    ③ 5분 동안 아무 조작이 없음(모든 기기)
+    화면 키보드를 내릴 때도 ①이 생겨 화면 높이가 바뀐 직후는 제외, 사진을 고르는 중도 제외
+    점검: 주소 끝에 ?locktest=1 을 붙이면 신호 이름과 시각만 화면에 보임(기록 내용은 보이지 않음) */
+ const TOUCH=navigator.maxTouchPoints>0,IDLE=5*60e3;let picking=false,awayT=0,lastUse=Date.now(),kbT=0,vh=window.visualViewport?.height||innerHeight;
+ let note=()=>{};
+ if(/[?&]locktest=1/.test(location.search)){const L=[],box=document.createElement('pre');box.id='lockTest';box.style.cssText='position:fixed;left:8px;bottom:8px;z-index:9999;margin:0;padding:10px 12px;max-width:92vw;border-radius:12px;background:#16244A;color:#fff;font-size:12px;line-height:1.5;pointer-events:none;white-space:pre-wrap';
+  note=t=>{L.push(new Date().toTimeString().slice(0,8)+' '+t);while(L.length>14)L.shift();if(!box.isConnected&&document.body)document.body.append(box);box.textContent='잠금 점검\n'+L.join('\n')};note('시작 · 터치 '+navigator.maxTouchPoints)}
+ const away=why=>{note(why+(keep?' (열림 유지라 그대로)':unlocked?' → 잠금':' (이미 잠김)'));if(unlocked&&!keep){closeModal();lock()}};
+ const plan=(why,ms)=>{clearTimeout(awayT);awayT=setTimeout(()=>{awayT=0;if(!picking)away(why)},ms)};
+ const used=()=>{lastUse=Date.now();if(awayT){clearTimeout(awayT);awayT=0;note('조작 있음, 취소')}};
+ ['pointerdown','pointermove','touchstart','wheel','input'].forEach(k=>addEventListener(k,used,{capture:true,passive:true}));
+ addEventListener('scroll',()=>{lastUse=Date.now()},{capture:true,passive:true});
+ addEventListener('click',e=>{if(e.target instanceof HTMLInputElement&&e.target.type==='file')picking=true},true);
+ window.visualViewport?.addEventListener('resize',()=>{const h=visualViewport.height;if(Math.abs(h-vh)>120){kbT=Date.now();if(awayT){clearTimeout(awayT);awayT=0;note('키보드 변화, 취소')}}vh=h});
+ addEventListener('keydown',e=>{used();if(TOUCH&&e.key==='Meta'){note('Cmd 누름');plan('Cmd 뒤 신호 없음',1200)}},true);
+ addEventListener('keyup',e=>{if(e.key==='Meta'){note('Cmd 뗌');if(awayT){clearTimeout(awayT);awayT=0}}},true);
+ addEventListener('blur',e=>{if(e.target!==window)return;note('초점 잃음 · hasFocus '+document.hasFocus());if(TOUCH&&!picking&&Date.now()-kbT>600)plan('초점 잃음 1초',1000)});
+ addEventListener('focus',e=>{if(e.target!==window)return;note('초점 돌아옴');if(awayT){clearTimeout(awayT);awayT=0}setTimeout(()=>{picking=false},500);if(!unlocked&&document.querySelector('.memo-sheet'))ask()});
+ document.addEventListener('visibilitychange',()=>note('화면 '+document.visibilityState));
+ setInterval(()=>{if(unlocked&&!keep&&Date.now()-lastUse>IDLE)away('5분 동안 조작 없음')},10e3);
  /* 비밀번호 바꾸기 */
  function pwSheet(){closeModal();const w=document.createElement('div');w.className='lock-modal';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');
   w.innerHTML=`<form class="lock-card" data-lock-form data-mode="change" autocomplete="off"><b>잠금 비밀번호 바꾸기</b><p>'지금 비밀번호' 칸에 적은 쪽(기본 · 열림 유지)이 바뀝니다. 바꾼 비밀번호는 '지금 동기화' 후 다른 기기에도 적용됩니다</p>
