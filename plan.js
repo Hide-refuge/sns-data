@@ -133,8 +133,8 @@
    ${!compact||d.scraps.length?sec(`저장한 스크랩 <span>${d.scraps.length}</span>`,d.scraps.length?`<div class="area-list panel">${d.scraps.map(scrapRow).join('')}</div>`:'<p class="pday-none">이날 저장한 스크랩이 없습니다.</p>'):''}`}
  async function viewDay(v,date){await window.archiveWork?.load?.().catch(()=>{});const d=await dayData(date);const today=ds();
   v.innerHTML=`<div class="pday-top"><button type="button" class="pcal-nav" data-day="${addDays(date,-1)}" aria-label="전날">‹</button><div><h2>${longLabel(date)}</h2><h3>${rel(date)} · 데일리 노트</h3></div><button type="button" class="pcal-nav" data-day="${addDays(date,1)}" aria-label="다음 날">›</button>${date!==today?`<button type="button" class="pcal-today" data-day="${today}">오늘</button>`:''}</div>${dayHtml(date,d,false)}`}
- async function viewToday(box){await window.archiveWork?.load?.().catch(()=>{});const t=ds(),d=await dayData(t);
-  box.innerHTML=`<div class="section-head"><div><h2>오늘</h2><h3>${longLabel(t)} · 데일리 노트</h3></div><div class="actions"><button type="button" class="btn" data-day="${t}">오늘 전체 보기 →</button></div></div><div class="pday-today">${dayHtml(t,d,true)}</div>`}
+ async function viewToday(box){await window.archiveWork?.load?.().catch(()=>{});const t=ds(),d=await dayData(t),mood=await (window.archiveMood?.html().catch(()=>'')||'');
+  box.innerHTML=`${mood}<div class="section-head"><div><h2>오늘</h2><h3>${longLabel(t)} · 데일리 노트</h3></div><div class="actions"><button type="button" class="btn" data-day="${t}">오늘 전체 보기 →</button></div></div><div class="pday-today">${dayHtml(t,d,true)}</div>`}
  window.archiveViews=Object.assign(window.archiveViews||{},{schedule:viewSchedule,diary:viewDiary});
  window.archivePlan={calendar,viewDay,viewToday,taskSheet,taskRow,sortTasks,ds,longLabel};
 })();

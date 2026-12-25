@@ -171,7 +171,7 @@
   q('.memo-tags').innerHTML=all.map(t=>`<span class="memo-tag ${hs.includes(t)?'hash':''}">#${esc(t)}${hs.includes(t)?'':`<button type="button" data-m="untag" data-v="${esc(t)}" aria-label="키워드 삭제">×</button>`}</span>`).join('')||(q('.memo-kwin')?'':'<span class="memo-tag-hint">#단어 를 쓰면 키워드가 됩니다</span>');return all}
  function changed(){dirty=true;q('.memo-state').textContent='저장 중…';refreshTags();clearTimeout(saveT);saveT=setTimeout(save,600)}
  async function save(){clearTimeout(saveT);if(!sheet)return;const body=q('.memo-body');const html=clean(body.innerHTML),text=textOf(html),title=q('.memo-title').value.trim();
-  if(!cur&&!title&&(!text||(tplText&&text===tplText))&&!body.querySelector('img')&&!(tplText&&(manualTags.length||q('.diary-pick .on')))){dirty=false;return}
+  if(!cur&&!title&&(!text||(tplText&&text===tplText))&&!body.querySelector('img')&&!q('.diary-pick .on')&&!(tplText&&manualTags.length)){dirty=false;return}
   const tags=[...new Set([...hashTags(text),...manualTags])];
   const rec={...(cur||{id:uidM()}),type:curType(),title,html,text,tags,manualTags,font:q('[data-m="font"]').value,topic:curType()==='idea'?(q('.memo-topic').value.trim()||'미분류'):(cur?.topic||'')};
   if(rec.type!=='diary'&&q('.memo-folder')){rec.folder=q('.memo-folder').value||'';rec.stars=curStars()}
