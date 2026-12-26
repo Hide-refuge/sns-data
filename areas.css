@@ -87,7 +87,14 @@ body.area-mode-rail #view .note-actions{flex-wrap:wrap;justify-content:flex-star
  .pday-sec .area-row{width:calc(50% - 4px)}#areaHomeBody:has(.area-cards) #areaRecent .area-row{min-width:calc(50% - 4px)}
  #areaHomeBody .kw-homerow,#areaHomeBody .rtrash-row{width:calc(50% - 4px);margin:0 8px 8px 0;padding:12px 10px!important;gap:6px}#areaHomeBody .rtrash-row{margin-right:0}
  #areaHomeBody :is(.kw-homerow,.rtrash-row) b{font-size:13.5px;white-space:nowrap}#areaHomeBody :is(.kw-homerow,.rtrash-row) .muted{font-size:12px;white-space:nowrap}#areaHomeBody :is(.kw-homerow,.rtrash-row) .muted:last-child{display:none}}
-/* areacard-20261226: 영역 카드 — 첫 줄은 분류 이름, 둘째 줄은 개수 */
+/* areacard-20261226b: 홈 영역 카드 — [아이콘 제목 … 열기] / 분류 이름(굵게) / 개수, 왼쪽 선을 하나로 맞춤 */
 .area-card .muted{word-break:keep-all}
 .area-card .area-n{display:block}
-@media (min-width:1180px){#areaHomeBody .area-card{padding-left:16px!important;padding-right:12px!important;column-gap:10px}#areaHomeBody .area-card div .muted{font-size:12.5px;letter-spacing:-.25px}}
+#areaHomeBody .area-card{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto 1fr;gap:12px 10px;align-items:center;padding:20px!important}
+#areaHomeBody .area-card>div{display:contents}
+#areaHomeBody .area-card svg{grid-area:1/1;width:24px;height:24px}
+#areaHomeBody .area-card strong{grid-area:1/2;font-size:18px;line-height:1.3}
+#areaHomeBody .area-card>span{grid-area:1/3;font-size:13px;white-space:nowrap}
+#areaHomeBody .area-card div .muted{grid-area:2/1/3/-1;align-self:start;font-size:13.5px;line-height:1.5;font-weight:600;letter-spacing:-.2px;color:#16244A!important}
+#areaHomeBody .area-card .area-n{margin-top:4px;font-weight:400;letter-spacing:0;color:#4A5878!important}
+@media (max-width:699px){#areaHomeBody .area-card{padding:16px 18px!important;row-gap:8px}#areaHomeBody .area-card div .muted{font-size:14px}}
