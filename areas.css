@@ -87,3 +87,7 @@ body.area-mode-rail #view .note-actions{flex-wrap:wrap;justify-content:flex-star
  .pday-sec .area-row{width:calc(50% - 4px)}#areaHomeBody:has(.area-cards) #areaRecent .area-row{min-width:calc(50% - 4px)}
  #areaHomeBody .kw-homerow,#areaHomeBody .rtrash-row{width:calc(50% - 4px);margin:0 8px 8px 0;padding:12px 10px!important;gap:6px}#areaHomeBody .rtrash-row{margin-right:0}
  #areaHomeBody :is(.kw-homerow,.rtrash-row) b{font-size:13.5px;white-space:nowrap}#areaHomeBody :is(.kw-homerow,.rtrash-row) .muted{font-size:12px;white-space:nowrap}#areaHomeBody :is(.kw-homerow,.rtrash-row) .muted:last-child{display:none}}
+/* areacard-20261226: 영역 카드 — 첫 줄은 분류 이름, 둘째 줄은 개수 */
+.area-card .muted{word-break:keep-all}
+.area-card .area-n{display:block}
+@media (min-width:1180px){#areaHomeBody .area-card{padding-left:16px!important;padding-right:12px!important;column-gap:10px}#areaHomeBody .area-card div .muted{font-size:12.5px;letter-spacing:-.25px}}
