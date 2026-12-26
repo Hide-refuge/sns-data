@@ -71,3 +71,19 @@ body.area-mode-rail .app{margin-left:100px!important}
 body.area-mode-rail #view .note{grid-template-columns:minmax(0,1fr)!important}
 body.area-mode-rail #view .note-actions{flex-wrap:wrap;justify-content:flex-start}
 .area-side-home,.area-side-a{width:100%}
+/* homerow-20261225: 홈 · 데일리 노트의 칸 폭을 일기 블록과 같게(40%, 한 줄에 2개)
+   - 최근 기록은 기본 40%에서 글자 길이만큼 길어짐(최대 화면 폭)
+   - 최근 스크랩은 한 블록: 폭은 가장 긴 줄에 맞추고, 안의 줄은 모두 같은 길이
+   - 검색 결과 목록은 그대로(.area-cards가 있을 때만 = 검색하지 않는 홈) */
+.pday-sec .area-list,#areaHomeBody:has(.area-cards) #areaRecent .area-list{display:flex;flex-flow:row wrap;align-items:stretch;gap:10px 12px;padding:0!important;margin-bottom:22px;border:0!important;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+.pday-sec .area-list{margin-bottom:8px}
+.pday-sec .area-row,#areaHomeBody:has(.area-cards) #areaRecent .area-row{box-sizing:border-box;flex:0 0 auto;width:40%;min-width:0;min-height:64px;justify-content:center;padding:12px 14px;border:1px solid rgba(255,255,255,.9);border-radius:16px;background:rgba(255,255,255,.66);box-shadow:0 4px 14px rgba(30,80,230,.06)}
+#areaHomeBody:has(.area-cards) #areaRecent .area-row{width:max-content;min-width:40%;max-width:100%}
+.pday-sec .area-row-t{max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+#areaHomeBody:has(.area-cards)>.area-list{box-sizing:border-box;width:max-content;min-width:40%;max-width:100%}
+#areaHomeBody .area-row-t,#areaHomeBody .area-row-m{overflow-wrap:anywhere}
+#areaHomeBody .kw-homerow,#areaHomeBody .rtrash-row{box-sizing:border-box;display:inline-flex;vertical-align:top;width:40%;min-height:64px;margin:0 12px 10px 0;border-radius:16px}
+@media (max-width:699px){.pday-sec .area-list,#areaHomeBody:has(.area-cards) #areaRecent .area-list{gap:8px}
+ .pday-sec .area-row{width:calc(50% - 4px)}#areaHomeBody:has(.area-cards) #areaRecent .area-row{min-width:calc(50% - 4px)}
+ #areaHomeBody .kw-homerow,#areaHomeBody .rtrash-row{width:calc(50% - 4px);margin:0 8px 8px 0;padding:12px 10px!important;gap:6px}#areaHomeBody .rtrash-row{margin-right:0}
+ #areaHomeBody :is(.kw-homerow,.rtrash-row) b{font-size:13.5px;white-space:nowrap}#areaHomeBody :is(.kw-homerow,.rtrash-row) .muted{font-size:12px;white-space:nowrap}#areaHomeBody :is(.kw-homerow,.rtrash-row) .muted:last-child{display:none}}
