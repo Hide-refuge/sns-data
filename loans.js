@@ -1,4 +1,4 @@
-/* loans-20261223: Library 5단계 — 대출 관리
+/* loans-20261226: Library 5단계 — 대출 관리 (추가 창에서 나의 서재에 저장한 책 가져오기)
    - 단계: 대출 희망(want) → 예약(hold) → 대출 중(out) → 반납 완료(back). 도서 기록의 loan 칸에 저장(새 기록 종류 없음)
    - 옮기기: ⋮⋮ 끌기(휴대폰은 길게 누른 뒤) · 카드 안 버튼 · ⋮⋮에서 ← → 키. 옮긴 뒤 잠시 '되돌리기' 표시
    - loan: stage lib call room url prio / holdDate holdNo holdEnd / from due ext / back / hist[{lib,from,due,back,ext}] */
@@ -71,13 +71,23 @@
  async function ext(id){if(openS)return;await window.archiveBooks.load();const src=C().books.find(b=>b.id===id);if(!src||openS)return;const cur=src.loan?.due||ds();
   modal('반납일 연장',`<p class="ln-bk"><b>${esc(src.title)}</b></p>${F({due:addDays(cur,EXT)},'due',`새 반납 예정일 <small>(지금 ${short(cur)}, ${EXT}일 뒤로 맞춰 두었습니다)</small>`,'type="date"')}<div class="lb-sfoot"><button type="button" class="btn primary" data-g="save">연장하기</button></div>`,async(k,{d,close,bad})=>{
    const v=d.get().due;if(!v||v<=cur){bad('due','지금 반납일보다 뒤 날짜를 골라 주세요.');return}if(await put({...src,loan:{...(src.loan||{}),stage:'out',due:v,ext:(src.loan?.ext||0)+1}})){close();toast(`${short(v)}까지 연장했습니다.`);refresh()}},true)}
- async function add(st='want'){if(openS)return;await window.archiveBooks.load();if(openS)return;let pick=null,s=st;const nm=()=>STG.find(x=>x[0]===s)[1];
+ async function add(st='want'){if(openS)return;await window.archiveBooks.load();if(openS)return;let pick=null,s=st,pq='';
+  /* 나의 서재에서 가져오기: 저장한 책을 바로 보여 줌. 이미 대출 희망 · 예약 · 대출 중인 책은 아래쪽에 단계 표시만 */
+  const MAX=30,busyS=b=>{const g=stage(b);return g&&g!=='back'?STG.find(x=>x[0]===g)[1]:''};
+  const info=b=>[b.publisher,(b.pubDate||'').slice(0,4),b.pages?b.pages+'쪽':''].filter(Boolean).join(' · ');
+  const rows=()=>{const q=norm(pq),l=C().books.filter(b=>!q||norm([b.title,b.subtitle,b.author,b.publisher,b.isbn].filter(Boolean).join(' ')).includes(q)).sort((a,b)=>!!busyS(a)-!!busyS(b)||String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
+   if(!l.length)return `<p class="bq-msg" role="status">'${esc(pq.trim())}'에 맞는 책이 나의 서재에 없습니다. 아래에 직접 적어 주세요.</p>`;
+   return `<div class="bq-list ln-take">${l.slice(0,MAX).map(b=>{const g=busyS(b);return `<button type="button" class="bq-row" data-g="take" data-v="${esc(b.id)}" ${g?'disabled':''}>${cover(b,'xs')}<span class="t"><b>${esc(b.title)}</b><small>${esc(b.author||'저자 정보 없음')}</small>${info(b)?`<small>${esc(info(b))}</small>`:''}</span>${g?`<span class="lb-badge">${g}</span>`:''}</button>`}).join('')}</div>${l.length>MAX?`<p class="bq-src">${l.length}권 중 ${MAX}권을 보여 줍니다. 제목이나 저자로 찾아 보세요.</p>`:''}`};
+  const shelf=()=>C().books.length?`<div class="bq-box"><label for="lnPq">나의 서재에서 가져오기 <small>(${C().books.length}권)</small></label><div class="bq-in"><input id="lnPq" type="search" autocomplete="off" maxlength="60" placeholder="제목, 저자, ISBN으로 찾기" value="${esc(pq)}"></div><div id="lnShelf">${rows()}</div></div>`:'';
+  const link=(b,o,x)=>{if(!b)return;pick=b;const L=b.loan||{},v={lib:o.lib||L.lib,call:o.call||L.call,room:o.room||L.room,url:o.url||L.url,prio:o.prio||L.prio};
+   for(const k of ['from','due','holdDate','holdEnd','holdNo'])if(o[k])v[k]=o[k];x.draw(html(v));m.w.querySelector('.lb-spanel').scrollTop=0;m.w.querySelector('[data-g="unpick"]')?.focus({preventScroll:true})};
+  const nm=()=>STG.find(x=>x[0]===s)[1];
   const init=()=>{const b={own:'',loan:{}};shift(b,s);return b.loan};
   const html=o=>`<div class="plan-field"><label>단계</label><div class="plan-chips">${STG.slice(0,3).map(([k,n])=>`<button type="button" data-g="st" data-v="${k}" class="${s===k?'on':''}" aria-pressed="${s===k}">${n}</button>`).join('')}</div></div>
-   ${pick?`<p class="ln-bk"><b>${esc(pick.title)}</b><button type="button" class="btn" data-g="unpick">다른 책</button></p>`:`<div class="lb-two">${F(o,'title','책 제목 <small>(필수)</small>','maxlength="200"')}${F(o,'author','저자','maxlength="120"')}</div><div id="lnHits"></div>`}${stageF({...init(),...o},s)}<div class="lb-sfoot"><button type="button" class="btn primary" data-g="save">추가</button></div>`;
+   ${pick?`<div class="ln-pk">${cover(pick,'xs')}<span class="t"><b>${esc(pick.title)}</b>${[pick.author,info(pick),pick.isbn&&'ISBN '+pick.isbn].filter(Boolean).map(t=>`<small>${esc(t)}</small>`).join('')}</span><button type="button" class="btn" data-g="unpick">다른 책</button></div>`:`${shelf()}<div class="lb-two">${F(o,'title',`${C().books.length?'직접 적기 — ':''}책 제목 <small>(필수)</small>`,'maxlength="200"')}${F(o,'author','저자','maxlength="120"')}</div><div id="lnHits"></div>`}${stageF({...init(),...o},s)}<div class="lb-sfoot"><button type="button" class="btn primary" data-g="save">추가</button></div>`;
   const m=modal('대출 도서 추가',html({}),async(k,x)=>{const o=x.d.get();
    if(k==='st'){s=x.t.dataset.v;const keep={title:o.title,author:o.author,lib:o.lib,call:o.call,room:o.room};x.draw(html(keep));hits();return}
-   if(k==='pick'){pick=C().books.find(b=>b.id===x.t.dataset.v);x.draw(html({...(pick.loan||{}),lib:o.lib||pick.loan?.lib,from:o.from,due:o.due}));return}
+   if(k==='pick'||k==='take'){link(C().books.find(b=>b.id===x.t.dataset.v),o,x);return}
    if(k==='unpick'){pick=null;x.draw(html(o));return}
    if(!pick&&!o.title){x.bad('title','책 제목을 적어 주세요.');return}if(!check(o,s,x.bad))return;
    if(!pick&&C().books.some(b=>norm(b.title)===norm(o.title)&&norm(b.author)===norm(o.author))&&!confirm('같은 제목과 저자의 책이 이미 서재에 있습니다. 그래도 새로 추가할까요?\n(서재의 책을 쓰려면 취소한 뒤 아래 목록에서 고르세요)'))return;
@@ -85,7 +95,7 @@
    if(await put(b)){x.close();toast(`${nm()}에 추가했습니다.`);ui.go=s;refresh()}});
   function hits(){const t=m.w.querySelector('#ln-title'),box=m.w.querySelector('#lnHits');if(!t||!box)return;const q=norm(t.value);const l=q?C().books.filter(b=>(!stage(b)||stage(b)==='back')&&norm(b.title+' '+b.author).includes(q)).slice(0,4):[];
    box.innerHTML=l.length?`<div class="kw"><em>나의 서재에 있는 책 — 누르면 그 책을 옮깁니다</em>${l.map(b=>`<button type="button" data-g="pick" data-v="${esc(b.id)}"><b>${esc(b.title)}</b> ${esc(b.author||'')}</button>`).join('')}</div>`:''}
-  m.w.addEventListener('input',e=>{if(e.target.id==='ln-title')hits()});if(matchMedia('(hover:hover)').matches)setTimeout(()=>m.w.querySelector('#ln-title')?.focus(),40)}
+  m.w.addEventListener('input',e=>{if(e.target.id==='ln-title')hits();else if(e.target.id==='lnPq'){pq=e.target.value;m.w.querySelector('#lnShelf').innerHTML=rows()}});if(matchMedia('(hover:hover)').matches)setTimeout(()=>(m.w.querySelector('#lnPq')||m.w.querySelector('#ln-title'))?.focus(),40)}
  /* ── 끌어서 옮기기 ── */
  let drag=null,press=null;const unpress=()=>{if(press){clearTimeout(press.t);press=null}};
  function begin(c,x,y,id){const r=c.getBoundingClientRect(),g=c.cloneNode(true);g.classList.add('ln-ghost');g.style.width=r.width+'px';document.body.append(g);c.classList.add('ln-from');c.closest('.ln-cols').classList.add('dragging');drag={c,g,id,x,y,dx:x-r.left,dy:y-r.top,to:null};move();tick()}
