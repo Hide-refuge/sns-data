@@ -27,6 +27,9 @@
 .ln-stg{margin:0 0 4px}
 /* loans-20261226: 나의 서재에서 가져오기 */
 .ln-take{margin-top:10px;max-height:246px}.ln-take .bq-row:disabled{opacity:1;background:#F6F8FD}.ln-take .bq-row:disabled .lb-cover,.ln-take .bq-row:disabled .t{opacity:.55}.ln-take .lb-badge{flex:0 0 auto}
+.ln-ps textarea{flex:1;min-width:0;box-sizing:border-box;height:46px;min-height:46px;resize:none;border-radius:12px;border:1px solid #C9D7F5;background:#fff;padding:11px 12px;font:inherit;font-size:16px;line-height:22px;color:#16244A;-webkit-appearance:none;appearance:none}.ln-ps textarea::placeholder{color:#6B7894}
+.ln-ps .bq-note .q{color:#16244A}.ln-ps .bq-note .w{color:#9A3412}.ln-pc{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-top:4px}.ln-pc button{min-height:52px;padding:8px 12px;border-radius:12px;border:1px solid #C9D7F5;background:#fff;font:inherit;text-align:left;overflow-wrap:anywhere}.ln-pc b,.ln-pc small{display:block}.ln-pc b{font-size:14px;color:#16244A!important}.ln-pc small{margin-top:2px;font-size:12.5px;color:#4A5A80}
+.ln-re{align-self:flex-start;min-height:40px;padding:0;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:#1E50E6}
 .ln-pk{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:#EEF3FF;border:1px solid #D5E0FB}.ln-pk .t{flex:1;min-width:0}.ln-pk .btn{flex:0 0 auto}
 .ln-pk .t b{display:block;font-size:15px;line-height:1.35;color:#16244A;word-break:keep-all;overflow-wrap:anywhere}.ln-pk .t small{display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:#4A5A80;overflow-wrap:anywhere}
 @media (min-width:700px) and (max-width:1179px){.ln-cols{grid-template-columns:repeat(2,minmax(0,1fr))}}

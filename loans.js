@@ -1,4 +1,4 @@
-/* loans-20261226: Library 5단계 — 대출 관리 (추가 창에서 나의 서재에 저장한 책 가져오기)
+/* loans-20261226: Library 5단계 — 대출 관리 (추가 창에서 나의 서재에 저장한 책 가져오기 · 도서관 정보 붙여넣기)
    - 단계: 대출 희망(want) → 예약(hold) → 대출 중(out) → 반납 완료(back). 도서 기록의 loan 칸에 저장(새 기록 종류 없음)
    - 옮기기: ⋮⋮ 끌기(휴대폰은 길게 누른 뒤) · 카드 안 버튼 · ⋮⋮에서 ← → 키. 옮긴 뒤 잠시 '되돌리기' 표시
    - loan: stage lib call room url prio / holdDate holdNo holdEnd / from due ext / back / hist[{lib,from,due,back,ext}] */
@@ -47,7 +47,7 @@
  const F=(d,k,l,o='')=>`<div class="plan-field"><label for="ln-${k}">${l}</label><input id="ln-${k}" data-i="${k}" autocomplete="off" value="${esc(d[k]||'')}" ${o}></div>`;
  const libs=()=>`<datalist id="lnLibs">${[...new Set(C().books.map(b=>b.loan?.lib).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
  const N='inputmode="numeric" maxlength="3"';
- const stageF=(d,s)=>`${F(d,'lib','도서관','maxlength="60" list="lnLibs" placeholder="예: 강남도서관"')}${libs()}
+ const stageF=(d,s)=>`${s==='back'?'':window.archiveLoanPaste?.html()||''}${F(d,'lib','도서관','maxlength="60" list="lnLibs" placeholder="예: 강남도서관"')}${libs()}
   ${s==='back'?'':`<div class="lb-two">${F(d,'call','청구기호','maxlength="60" placeholder="예: 325.04 윤83ㅊ"')}${F(d,'room','자료실 위치','maxlength="60" placeholder="예: 종합자료실 2층"')}</div>`}
   ${s==='want'?`${F(d,'url','도서 검색 링크','type="url" maxlength="500" placeholder="https://"')}${F(d,'prio','우선순위 <small>(1이 가장 먼저)</small>',N)}`:''}
   ${s==='hold'?`<div class="lb-two">${F(d,'holdDate','예약일','type="date"')}${F(d,'holdEnd','예약 만료일','type="date"')}</div>${F(d,'holdNo','예약 순번',N)}`:''}
@@ -57,9 +57,9 @@
   if(s==='out'&&d.from&&d.due&&d.due<d.from){bad('due','반납 예정일이 대출일보다 빠릅니다.');return false}
   if(s==='hold'&&d.holdDate&&d.holdEnd&&d.holdEnd<d.holdDate){bad('holdEnd','예약 만료일이 예약일보다 빠릅니다.');return false}return true}
  /* 공용 창 틀 */
- function modal(title,html,act,small){const s=sheet(title,small?'small':'');openS=s;const w=s.w,d={get(){const o={};w.querySelectorAll('[data-i]').forEach(i=>o[i.dataset.i]=NUM.includes(i.dataset.i)?num(i.value):i.value.trim());return o}};let base='',busy=false;
+ function modal(title,html,act,small){const s=sheet(title,small?'small':'');openS=s;const w=s.w,d={get(){const o={};w.querySelectorAll('[data-i]').forEach(i=>o[i.dataset.i]=NUM.includes(i.dataset.i)?num(i.value):i.value.trim());return o}};let base='',busy=false,ps=null;
   const close=()=>{s.close();openS=null},safe=()=>{if(JSON.stringify(d.get())!==base&&!confirm('저장하지 않은 내용이 있습니다. 닫을까요?'))return;close()},bad=(k,m)=>{w.querySelector(`[data-i="${k}"]`)?.focus();toast(m)};
-  const draw=h=>{w.innerHTML=`<div class="lb-spanel ${small?'':'bn-sheet'}"><div class="lb-stop"><button type="button" class="memo-x" data-g="close" aria-label="닫기">✕</button><b>${title}</b><span></span></div>${h}</div>`};draw(html);base=JSON.stringify(d.get());
+  const draw=h=>{w.innerHTML=`<div class="lb-spanel ${small?'':'bn-sheet'}"><div class="lb-stop"><button type="button" class="memo-x" data-g="close" aria-label="닫기">✕</button><b>${title}</b><span></span></div>${h}</div>`;ps?.again()};draw(html);base=JSON.stringify(d.get());ps=window.archiveLoanPaste?.bind(w,{esc,keep:title==='대출 정보'});
   w.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();safe()}else if(e.key==='Enter'&&e.target.matches('input')&&!e.isComposing)e.preventDefault()});
   w.addEventListener('click',async e=>{const t=e.target.closest('[data-g]');if(!t||busy)return;if(t.dataset.g==='close'){safe();return}busy=true;try{await act(t.dataset.g,{w,d,close,bad,t,draw})}finally{busy=false}});return {w,d}}
  async function edit(id){if(openS)return;await window.archiveBooks.load();if(openS)return;const src=C().books.find(b=>b.id===id);if(!src)return;const s=stage(src);if(!s)return;
