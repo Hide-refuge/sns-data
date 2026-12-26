@@ -26,7 +26,7 @@
  function card(b){const s=stage(b),l=b.loan||{},J=(...x)=>x.filter(Boolean).join(' · '),lines=[],bt=[];let bg='';
   if(s==='want'){lines.push(J(l.lib,l.call),l.room);if(l.prio)bg=`<span class="lb-dday blue">우선순위 ${l.prio}</span>`;bt.push(['hold','예약함 →'],['out','대출함'])}
   if(s==='hold'){lines.push(J(l.lib,l.call),J(l.holdDate&&`예약일 ${short(l.holdDate)}`,l.holdEnd&&`만료 ${short(l.holdEnd)}`));const over=l.holdEnd&&l.holdEnd<ds();bg=over?'<span class="lb-dday">예약 만료</span>':l.holdNo?`<span class="lb-dday blue">예약 ${l.holdNo}번</span>`:'';bt.push(['out','대출함 →'],['want','예약 취소'])}
-  if(s==='out'){const d=dday(b);lines.push(l.lib,J(l.from&&`대출 ${short(l.from)}`,l.due&&`반납 ${short(l.due)}`),`연장 ${l.ext||0}회`);bg=`<span class="lb-dday ${d.c}">${d.t}</span>`;bt.push(['back','반납함 →'],['ext','연장'])}
+  if(s==='out'){const d=dday(b);lines.push(l.lib,l.from&&`대출 ${short(l.from)}`,l.due&&`반납 ${short(l.due)}`,`연장 ${l.ext||0}회`);bg=`<span class="lb-dday ${d.c}">${d.t}</span>`;bt.push(['back','반납함 →'],['ext','연장'])}
   if(s==='back'){lines.push(l.lib,J(l.back&&`반납 ${short(l.back)}`,times(b)&&`대출 ${times(b)}회`));bt.push(['want','다시 대출 희망'])}
   return `<article class="ln-c" data-id="${esc(b.id)}"><button type="button" class="ln-grip" aria-label="${esc(b.title)} 단계 옮기기 (끌거나 ← → 키)">⋮⋮</button><button type="button" class="ln-cv" data-book-open="${esc(b.id)}" aria-label="${esc(b.title)} 상세 열기">${cover(b,'ln')}</button>
    <div class="ln-i"><button type="button" class="ln-t" data-book-open="${esc(b.id)}">${esc(b.title)}</button>${lines.filter(Boolean).map(x=>`<small>${esc(x)}</small>`).join('')}${s==='want'&&okUrl(l.url)?`<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">도서 검색 링크 ↗</a>`:''}${bg}</div>

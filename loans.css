@@ -32,6 +32,8 @@
 .ln-re{align-self:flex-start;min-height:40px;padding:0;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:#1E50E6}
 .ln-pk{flex:0 0 auto;display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:#EEF3FF;border:1px solid #D5E0FB}.ln-pk .t{flex:1;min-width:0}.ln-pk .btn{flex:0 0 auto}
 .ln-pk .t b{display:block;font-size:15px;line-height:1.35;color:#16244A;word-break:keep-all;overflow-wrap:anywhere}.ln-pk .t small{display:block;margin-top:2px;font-size:12.5px;line-height:1.4;color:#4A5A80;overflow-wrap:anywhere}
+/* 네 칸이 좁아지는 폭: 안쪽 여백을 줄여 날짜가 한 줄에 들어가게 */
+@media (min-width:1180px) and (max-width:1319px){.ln-col{padding:8px}.ln-c{padding:9px 7px;gap:8px 6px}.ln-i small{letter-spacing:-.2px}}
 @media (min-width:700px) and (max-width:1179px){.ln-cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:699px){.ln-cols{display:flex;align-items:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 -13px;padding:2px 13px}.ln-cols::-webkit-scrollbar{display:none}.ln-col{flex:0 0 82%}.ln-grip{color:#5B6B90}}
 /* 독서 홈 */
