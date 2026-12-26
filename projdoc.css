@@ -1,0 +1,24 @@
+/* projdoc-20261226: 프로젝트 문서 */
+.pj-sheet{position:fixed;inset:0;z-index:60;background:rgba(22,36,74,.28);display:flex;align-items:center;justify-content:center;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.pj-sheet:focus{outline:none}
+@media (max-width:699px){.pj-sheet{align-items:stretch}}
+.pj-sheet .memo-kind{white-space:nowrap}
+.pj-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.pj-scroll .memo-body{overflow:visible;min-height:180px;padding-bottom:16px}
+.pj-doc.dx-it{padding-right:42px!important}
+.pj-start{margin-top:4px}
+.pj-bud{margin:4px 2px 18px;padding:14px;border-radius:18px;background:#EEF3FF;border:1px solid #D5E0FB}
+.pj-bh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;color:#16244A}.pj-bh b{font-size:16px}
+.pj-bh button{min-height:40px;padding:0 4px;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:#4A5878;cursor:pointer}
+.pj-br{display:grid;grid-template-columns:minmax(0,1fr) minmax(104px,170px) auto 40px;gap:6px;align-items:center;margin-bottom:6px;font-size:14px;color:#4A5878}
+.pj-bud input{box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid #C9D7F5;background:#fff;font:inherit;font-size:16px;color:#16244A;-webkit-appearance:none;appearance:none}
+.pj-bud input::placeholder{color:#6B7894}
+.pj-br [data-ba],.pj-bt input{text-align:right;font-variant-numeric:tabular-nums}
+.pj-br button{height:44px;border:0;border-radius:12px;background:none;font:inherit;color:#4A5878;cursor:pointer}
+.pj-bud .dt-add{width:100%}
+.pj-bt{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;font-size:15px;color:#16244A}.pj-bt b{font-size:20px;color:#1E50E6;font-variant-numeric:tabular-nums}
+.pj-bt.goal>span{display:flex;align-items:center;gap:6px;flex:0 1 200px}
+.pj-bud p{margin:8px 0 0;font-size:13px;line-height:1.5;text-align:right;color:#4A5878}.pj-bud p.bad{color:#9A3412}
+.pj-sheet .memo-top [data-pj="del"]{margin-left:auto}
+.pj-sheet .memo-title{flex:0 0 auto;box-sizing:border-box;width:100%;min-height:48px;padding:8px 14px;font-size:20px;line-height:1.4}
+@media (max-width:699px){.pj-bud{padding:12px 10px}.pj-br{grid-template-columns:minmax(0,1fr) 116px auto 32px;gap:5px}.pj-bud .pj-br input{padding:0 9px}}

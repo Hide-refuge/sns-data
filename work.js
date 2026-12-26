@@ -61,7 +61,7 @@
   v.insertAdjacentHTML('beforeend',`<div class="plan-chips wfilter" role="tablist">${FL.map(([k,n,c])=>`<button type="button" data-wfilter="${k}" class="${ui.filter===k?'on':''}">${n} ${c}</button>`).join('')}</div>
    <div class="wgrid">${list.map(p=>projCard(p,false)).join('')||'<p class="pday-none">이 상태의 프로젝트가 없습니다.</p>'}</div>`)}
  /* ── 프로젝트 페이지 ── */
- async function viewProjectPage(v,id){await load();const p=cache.projects.find(x=>x.id===id);
+ async function viewProjectPage(v,id){await load();await window.archiveProjDoc?.load();const p=cache.projects.find(x=>x.id===id);
   if(!p){window.archiveCrumb?.([['work','Work'],['work/project','Project'],['','찾을 수 없음']]);v.innerHTML='<div class="panel area-empty"><b>프로젝트를 찾지 못했습니다</b><p>삭제되었거나 다른 기기에서 아직 동기화되지 않았습니다.</p><button type="button" class="btn" data-area="work/project">Project로</button></div>';return}
   window.archiveCrumb?.([['work','Work'],['work/project','Project'],['',p.title||'프로젝트']]);
   const n=projProg(p),l=P()?.sortTasks?P().sortTasks(projTasks(p)):projTasks(p),g=cache.goals.find(x=>x.id===p.goalId),row=P()?.taskRow||(t=>esc(t.title));
@@ -75,6 +75,7 @@
     <div class="memo-tools"><input id="projQuick" class="ptask-quick" placeholder="＋ 이 프로젝트에 할 일 빠르게 추가 (Enter)" autocomplete="off"></div>
     ${l.length?`<div class="panel ptask-list">${l.map(row).join('')}</div>`:'<p class="pday-none">아직 할 일이 없습니다.</p>'}</section>
    <section class="pday-sec"><div class="pday-h"><h4>설명</h4></div>${p.desc?`<div class="panel wdesc">${esc(p.desc).replace(/\n/g,'<br>')}</div>`:'<p class="pday-none">설명이 없습니다. 편집에서 적을 수 있습니다.</p>'}</section>
+   ${window.archiveProjDoc?.section(p)||''}
    <section class="pday-sec"><div class="pday-h"><h4>연결한 메모 · 스크랩 <span>${(p.links||[]).length}</span></h4></div>${linksHtml(p.links)}</section>`;
   const qk=document.getElementById('projQuick');qk?.addEventListener('keydown',async e=>{if(e.key!=='Enter'||e.isComposing)return;const t=qk.value.trim();if(!t)return;
    await R().put({id:uid(),type:'task',title:t,date:'',priority:2,repeat:'',done:false,links:[],projectId:p.id});qk.value='';toast('할 일을 추가했습니다.');refresh()})}
@@ -126,7 +127,7 @@
     if(k==='goal'){p.goalId=b.dataset.v;draw();return}
     if(k==='unlink'){p.links.splice(Number(b.dataset.v),1);draw();return}
     if(k==='link'){p.links=[...(p.links||[]),{kind:b.dataset.kind,id:b.dataset.v}];draw();return}
-    if(k==='del'){if(!confirm('이 프로젝트를 삭제할까요? 묶여 있던 할 일은 Schedule에 그대로 남습니다.'))return;p.deletedAt=new Date().toISOString();await R().put(p);
+    if(k==='del'){const nd=(await R().all('pdoc')).filter(d=>d.projectId===p.id).length;if(!confirm(`이 프로젝트를 삭제할까요? 묶여 있던 할 일은 Schedule에 그대로 남습니다.${nd?`\n프로젝트 문서 ${nd}개도 함께 휴지통으로 옮겨집니다.`:''}`))return;p.deletedAt=new Date().toISOString();await R().put(p);await window.archiveProjDoc?.dropWith(p.id,p.deletedAt);
      for(const t of cache.tasks.filter(t=>t.projectId===p.id)){t.projectId='';await R().put(t)}close();toast('프로젝트를 삭제했습니다.');if(window.archiveArea?.area==='proj')window.archiveShow?.('work','project');else refresh();return}
     if(k==='save'){if(!p.title.trim()){wrap.querySelector('[data-w="title"]').focus();toast('프로젝트 이름을 적어 주세요.');return}p.title=p.title.trim();p.text=p.desc||'';await R().put(p);close();toast(isNew?'프로젝트를 만들었습니다.':'저장했습니다.');
      if(isNew&&!pre.stay)openPage('proj',p.id);else refresh()}},

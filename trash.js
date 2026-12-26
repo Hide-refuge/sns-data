@@ -7,7 +7,7 @@
  const R=()=>window.archiveRecords;
  const DAYS=30,DAY=864e5;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const TN={memo:'메모',idea:'브레인스토밍',diary:'일기',task:'일정',project:'프로젝트',goal:'목표',word:'단어',wcat:'단어 분류',character:'캐릭터',relation:'관계도',person:'인물',pcat:'인물 하위 분류',book:'도서',bcol:'도서 컬렉션',bnote:'독서 노트',kitem:'지식 보관함',board:'화이트보드'};
+ const TN={memo:'메모',idea:'브레인스토밍',diary:'일기',task:'일정',project:'프로젝트',goal:'목표',word:'단어',wcat:'단어 분류',character:'캐릭터',relation:'관계도',person:'인물',pcat:'인물 하위 분류',book:'도서',bcol:'도서 컬렉션',bnote:'독서 노트',kitem:'지식 보관함',board:'화이트보드',pdoc:'프로젝트 문서'};
  const ORDER=Object.keys(TN);
  function toast(t){let el=document.getElementById('planToast');if(!el){el=document.createElement('div');el.id='planToast';el.className='plan-toast';el.setAttribute('aria-live','polite');document.body.append(el)}
   el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2600)}
@@ -41,7 +41,10 @@
    if(k==='close'){close();return}
    if(k==='scrap'){close();document.getElementById('backupTrashBtn')?.click();return}
    if(k==='f'){filter=v;draw();return}
-   if(k==='restore'){const r=deleted.find(x=>x.id===v);if(!r)return;const c={...r};delete c.deletedAt;await R().put(c);await load();draw();toast(`'${titleOf(r)}' 복구했습니다.`);window.archiveRefresh?.();syncHome();return}
+   if(k==='restore'){const r=deleted.find(x=>x.id===v);if(!r)return;const c={...r};delete c.deletedAt;await R().put(c);
+    /* 프로젝트를 복구하면 함께 지워진 문서도 되돌림 */
+    let nd=0;if(r.type==='project')for(const x of deleted.filter(x=>x.type==='pdoc'&&x.projectId===r.id&&x.withProject)){const y={...x};delete y.deletedAt;delete y.withProject;await R().put(y);nd++}
+    const lone=r.type==='pdoc'&&all.some(x=>x.id===r.projectId&&x.deletedAt);await load();draw();toast(lone?`'${titleOf(r)}' 복구했습니다. 프로젝트도 복구해야 화면에 보입니다.`:`'${titleOf(r)}' 복구했습니다.${nd?` (문서 ${nd}개 포함)`:''}`);window.archiveRefresh?.();syncHome();return}
    if(k==='purge'){const r=deleted.find(x=>x.id===v);if(!r||!confirm(`'${titleOf(r)}'을(를) 완전히 삭제할까요?\n되돌릴 수 없습니다.`))return;await R().remove(r.id);await load();draw();toast('완전히 삭제했습니다.');syncHome();return}
    if(k==='empty'){const list=deleted.filter(r=>!filter||kindOf(r)===filter);if(!list.length||!confirm(`${filter?`'${filter==='rlink'?'관계 연결선':TN[filter]}' `:''}기록 ${list.length}개를 완전히 삭제할까요?\n되돌릴 수 없습니다.`))return;for(const r of list)await R().remove(r.id);await load();draw();toast(`${list.length}개를 완전히 삭제했습니다.`);syncHome();return}
   })}
