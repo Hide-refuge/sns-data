@@ -40,7 +40,7 @@
   const el=document.createElement('div');el.className='memo-sheet plan-sheet wbulk';el.tabIndex=-1;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','여러 단어 추가');document.body.append(el);document.body.classList.add('memo-open');
   const picks=()=>rows.flatMap(r=>r.st==='found'?r.pick.filter(p=>p.on).map(p=>({r,p})):r.st==='none'&&r.bareOn?[{r,p:null}]:[]);
   const close=(force)=>{if(adding)return;if(!force&&((step==='list'&&picks().length)||(step==='in'&&split(text).list.length>2))&&!confirm(step==='list'?'아직 추가하지 않은 단어가 있습니다. 창을 닫을까요?':'적은 단어가 지워집니다. 창을 닫을까요?'))return;life.abort();el.remove();if(!document.querySelector('.memo-sheet'))document.body.classList.remove('memo-open')};
-  const has=t=>h.words().some(w=>w.term===t);
+  const has=t=>h.words().some(w=>w.term===t&&!(w.lang&&w.lang!=='ko'));
   const catRow=(p)=>{const w=p.w,all=p.all;return all.length?`<span class="wbk-c">${all.map(id=>{const c=h.cat(id);return c?`<button type="button" data-b="cat" data-id="${esc(id)}" class="${w.cats.includes(id)?'on':''}" aria-pressed="${w.cats.includes(id)}">${esc(c.name)}</button>`:''}).join('')}</span>`:'<span class="wbk-c"><small>분류 추천 없음</small></span>'};
   const one=(r,i)=>{const n=esc(r.t);
    if(r.st==='wait'||r.st==='load')return `<div class="wbk-r wait"><b>${n}</b><small>${r.st==='load'?'찾는 중…':'기다리는 중'}</small></div>`;
@@ -101,5 +101,5 @@
   el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close()}else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&e.target.id==='wbkT')el.querySelector('[data-b="find"]')?.click()});
   draw();el.querySelector('#wbkT').focus()}
  document.addEventListener('click',e=>{const b=e.target.closest?.('[data-word-bulk]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();open(b.dataset.wordBulk||'')},true);
- window.archiveWordBulk={open,split};
+ window.archiveWordBulk={open,split,build};
 })();

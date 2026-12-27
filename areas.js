@@ -27,7 +27,8 @@
  const icon=(n,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||''}</svg>`;
  const AREAS={
   scrap:{name:'Scrap',ko:'스크랩',sub:Object.entries(platforms).map(([k,v])=>[k,k==='naverblog'?'블로그':k==='twitter'?'X':v.name])},
-  archive:{name:'Archive',ko:'스크랩 · 도서 아카이브',sub:[['scrap','Scrap'],['library','Library']]}, /* library-20261223 */
+  archive:{name:'Archive',ko:'스크랩 · 도서 아카이브 · 사전',sub:[['scrap','Scrap'],['library','Library'],['dictionary','Dictionary']]}, /* library-20261223 · dictpage-20261227 */
+  dictionary:{name:'Dictionary',ko:'사전',sub:[]},
   library:{name:'Library',ko:'도서 아카이브',sub:window.archiveLib?.tabs||[['home','독서 홈']]},
   records:{name:'Memories',ko:'메모 · 일기 · 브레인스토밍 · 보드',sub:[['memo','Memo'],['diary','Diary'],['idea','Brainstorm'],['board','Board']],stage:{memo:'B',diary:'C',idea:'B'}},
   work:{name:'Work',ko:'일정 · 프로젝트 · 목표',sub:[['schedule','Schedule'],['project','Project'],['goal','Goal']],stage:{schedule:'C',project:'D',goal:'D'}},
@@ -47,9 +48,9 @@
  const PAGE={proj:['work','project'],goalv:['work','goal'],wcat:['story','words'],word:['story','words'],char:['story','characters'],rboard:['story','relations'],board:['records','board'],person:['story','people'],kw:['home','kw'],tlc:['story','people'],book:['library','shelf']};let searchSeq=0;
  window.archiveArea=st;
  /* ── 주소(#/@home, #/@records/memo, #/@work/schedule, #/@scrap) ── */
- const hashOf=()=>st.area==='day'?'#/@day/'+st.day:PAGE[st.area]?'#/@'+st.area+'/'+encodeURIComponent(st.item):st.area==='scrap'?(route.platform?'#/'+encodeURIComponent(route.platform)+(route.folder?'/'+encodeURIComponent(route.folder):''):'#/@scrap'):st.area==='home'?'#/':st.area==='archive'?'#/@archive':'#/@'+st.area+'/'+st.sub[st.area];
+ const hashOf=()=>st.area==='day'?'#/@day/'+st.day:PAGE[st.area]?'#/@'+st.area+'/'+encodeURIComponent(st.item):st.area==='scrap'?(route.platform?'#/'+encodeURIComponent(route.platform)+(route.folder?'/'+encodeURIComponent(route.folder):''):'#/@scrap'):st.area==='home'?'#/':st.area==='archive'||st.area==='dictionary'?'#/@'+st.area:'#/@'+st.area+'/'+st.sub[st.area];
  const setHash=()=>{try{history.replaceState({navkit:1,p:route.platform,f:route.folder,navDepth:0,area:st.area},'',hashOf())}catch{}};
- (()=>{const h=location.hash||'';const dm=/^#\/@day\/(\d{4}-\d{2}-\d{2})/.exec(h);if(dm){st.area='day';st.day=dm[1];return}const pm=/^#\/@(proj|goalv|wcat|word|char|rboard|board|person|kw|tlc|book)\/([^/?#]+)/.exec(h);if(pm){st.area=pm[1];st.item=decodeURIComponent(pm[2]);return}const m=/^#\/@(records|work|scrap|story|archive|library)(?:\/([a-z]+))?/.exec(h);
+ (()=>{const h=location.hash||'';const dm=/^#\/@day\/(\d{4}-\d{2}-\d{2})/.exec(h);if(dm){st.area='day';st.day=dm[1];return}const pm=/^#\/@(proj|goalv|wcat|word|char|rboard|board|person|kw|tlc|book)\/([^/?#]+)/.exec(h);if(pm){st.area=pm[1];st.item=decodeURIComponent(pm[2]);return}const m=/^#\/@(records|work|scrap|story|archive|library|dictionary)(?:\/([a-z]+))?/.exec(h);
   if(m){st.area=m[1];if(m[2]&&AREAS[m[1]].sub.some(x=>x[0]===m[2]))st.sub[m[1]]=m[2]}
   else if(/^#\/[^@]/.test(h))st.area='scrap';else st.area='home'})();
  /* ── 기존 화면 그리기·이동 감싸기 ── */
@@ -104,7 +105,7 @@
     <button type="button" class="panel area-card" data-area="work">${icon('work',26)}<div><strong>Work</strong><div class="muted">일정 · 프로젝트 · 목표<span class="area-n" id="areaWorkCount"></span></div></div><span class="muted">열기 →</span></button>
     <button type="button" class="panel area-card" data-area="records">${icon('records',26)}<div><strong>Memories</strong><div class="muted">메모 · 일기 · 브레인스토밍 · 보드<span class="area-n" id="areaRecCount"></span></div></div><span class="muted">열기 →</span></button>
     <button type="button" class="panel area-card" data-area="story">${icon('story',26)}<div><strong>Story</strong><div class="muted">단어 · 캐릭터 · 관계도 · 인물<span class="area-n" id="areaStoryCount"></span></div></div><span class="muted">열기 →</span></button>
-    <button type="button" class="panel area-card" data-area="archive">${icon('archive',26)}<div><strong>Archive</strong><div class="muted">스크랩 · 독서<span class="area-n">폴더 ${nF}개 · 스크랩 ${nP}개</span></div></div><span class="muted">열기 →</span></button>
+    <button type="button" class="panel area-card" data-area="archive">${icon('archive',26)}<div><strong>Archive</strong><div class="muted">스크랩 · 독서 · 사전<span class="area-n">폴더 ${nF}개 · 스크랩 ${nP}개</span></div></div><span class="muted">열기 →</span></button>
    </div>
    <div id="areaRecent"></div>
    <div class="section-head"><div><h2>최근 스크랩</h2><h3>마지막으로 저장한 스크랩입니다.</h3></div></div>
@@ -132,6 +133,7 @@
   if(st.area==='day'&&window.archivePlan){crumb([['day','Daily'],['day',window.archivePlan.longLabel(st.day)]]);window.archivePlan.viewDay(v,st.day).then(()=>queueMicrotask(()=>window.scrapFontApply?.()));return}
   const PF={proj:()=>window.archiveWork?.viewProjectPage,goalv:()=>window.archiveWork?.viewGoalPage,wcat:()=>window.archiveStory?.viewCatPage,word:()=>window.archiveStory?.viewWordPage,char:()=>window.archiveChars?.viewCharPage,rboard:()=>window.archiveRel?.viewBoardPage,board:()=>window.archiveBoard?.viewBoard,person:()=>window.archivePeople?.viewPersonPage,kw:()=>window.archiveKw?.view,tlc:()=>window.archiveTlc?.view,book:()=>window.archiveBooks?.viewBook}[st.area]?.();
   if(PAGE[st.area]&&PF){const f=PF;f(v,st.item).then(()=>queueMicrotask(()=>window.scrapFontApply?.())).catch(err=>v.innerHTML=`<div class="warning">불러오지 못했습니다. ${esc(err.message)}</div>`);return}
+  if(st.area==='dictionary'){crumb([['archive','Archive'],['dictionary','Dictionary']]);const D=window.archiveDict;if(!D){v.innerHTML='<div class="warning">사전을 불러오지 못했습니다. 새로고침해 주세요.</div>';return}D.view(v).then(()=>queueMicrotask(()=>window.scrapFontApply?.())).catch(err=>v.innerHTML=`<div class="warning">사전을 불러오지 못했습니다. ${esc(err.message)}</div>`);return}
   if(st.area==='archive'||st.area==='library'){const L=window.archiveLib,sub=st.sub.library;
    crumb(st.area==='archive'?[['archive','Archive']]:[['archive','Archive'],['library/home','Library'],['library/'+sub,AREAS.library.sub.find(x=>x[0]===sub)[1]]]);
    if(!L)v.innerHTML='<div class="warning">화면을 불러오지 못했습니다. 새로고침해 주세요.</div>';else if(st.area==='archive')L.viewArchive(v);else L.viewLibrary(v,sub)?.catch?.(err=>v.innerHTML=`<div class="warning">서재를 불러오지 못했습니다. ${esc(err.message)}</div>`);
@@ -144,7 +146,7 @@
  side.innerHTML=`<button type="button" class="area-side-home" data-area="home" data-areatab="home">${icon('home',20)}<span>Home</span></button>`+
   ['work','records','story','archive'].map(k=>`<div class="area-side-g"><button type="button" class="area-side-a" data-area="${k}" data-areatab="${k}">${icon(k,20)}<span>${AREAS[k].name}</span></button>
   <div class="area-side-sub">${AREAS[k].sub.map(([s,n])=>`<button type="button" data-area="${k==='archive'?(s==='library'?'library/home':s):k+'/'+s}" data-areasub="${k}/${s}">${esc(n)}</button>`).join('')}</div></div>`).join('');
- function syncNav(){const ar=PAGE[st.area]?PAGE[st.area][0]:st.area,inA=ar==='scrap'||ar==='library',cur=inA?'archive':ar,sub=inA?ar:PAGE[st.area]?PAGE[st.area][1]:st.sub[cur];
+ function syncNav(){const ar=PAGE[st.area]?PAGE[st.area][0]:st.area,inA=ar==='scrap'||ar==='library'||ar==='dictionary',cur=inA?'archive':ar,sub=inA?ar:PAGE[st.area]?PAGE[st.area][1]:st.sub[cur];
   document.querySelectorAll('[data-areatab]').forEach(b=>{const on=b.dataset.areatab===cur;b.classList.toggle('on',on);b.setAttribute('aria-current',on?'page':'false')});
   document.querySelectorAll('[data-areasub]').forEach(b=>b.classList.toggle('on',b.dataset.areasub===cur+'/'+sub));
   const sideMode=matchMedia(SIDE).matches?'side':matchMedia(PHONE).matches?'':'rail';
@@ -156,7 +158,7 @@
   if(window.archiveRel&&st.area==='story'&&sub==='relations'){window.archiveRel.boardSheet(null);return}
   if(window.archivePeople&&st.area==='story'&&sub==='people'){window.archivePeople.personSheet(null);return}
   if(window.archiveRel&&st.area==='rboard'){window.archiveRel.addNodes(st.item);return}
-  const S=window.archiveStory;if(S&&((st.area==='story'&&sub==='words')||st.area==='word')){S.wordSheet(null);return}if(S&&st.area==='wcat'){S.load().then(c=>{const k=c.cats.find(x=>x.id===st.item);S.wordSheet(null,{cat:k&&k.parentId?k.id:''})});return}const today=window.archivePlan?.ds?.();
+  const S=window.archiveStory;if(S&&((st.area==='story'&&sub==='words')||st.area==='word')){S.wordSheet(null);return}if(S&&st.area==='wcat'){S.load().then(c=>{const k=c.cats.find(x=>x.id===st.item);S.wordSheet(null,{cat:k&&k.parentId?k.id:'',lang:/^lang-/.test(st.item)?st.item.slice(5):''})});return}const today=window.archivePlan?.ds?.();
   if(st.area==='work'&&sub==='schedule'&&window.archivePlan){window.archivePlan.taskSheet(null,today);return}
   if(st.area==='records'&&sub==='diary'&&window.archiveMemo){window.archiveMemo.open(null,'diary',{date:today});return}
   if(st.area==='day'&&window.archiveMemo){window.archiveMemo.open(null,'diary',{date:st.day});return}

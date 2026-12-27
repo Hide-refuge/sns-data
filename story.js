@@ -38,7 +38,7 @@
   ['krdict','한국어기초사전',q=>'https://krdict.korean.go.kr/kor/dicSearch/search?mainSearchWord='+encodeURIComponent(q)]];
  const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
  const dictLinks=(term,cls='')=>`<div class="wdict ${cls}"><span>사전에서 찾기</span>${DICTS.map(([k,n,u])=>`<a class="wdict-a" href="${term?esc(u(term)):'#'}" target="_blank" rel="noopener noreferrer" data-dict="${k}" ${term?'':'aria-disabled="true"'}>${n} ↗</a>`).join('')}</div>`;
- const dictName=k=>DICTS.find(d=>d[0]===k)?.[1]||k;
+ const dictName=k=>k==='wiktionary'?'Wiktionary':DICTS.find(d=>d[0]===k)?.[1]||k;
  /* ── 사전 내용 붙여넣기 → 자동 정리 (표준국어대사전 화면 복사 형식 기준) ── */
  const POSMAP={'명사':'명사','대명사':'명사','수사':'명사','의존 명사':'명사','동사':'동사','보조 동사':'동사','형용사':'형용사','보조 형용사':'형용사','부사':'부사','감탄사':'기타','관형사':'기타','조사':'기타','어미':'기타','접사':'기타'};
  /* loancat-20261223: 외래어 — 다듬은 말(‘○○’으로 순화) · 본말(‘○○’을 줄여 이르는 말) */
@@ -130,6 +130,9 @@
  async function load(){const all=await R().all();const ov=all.filter(r=>r.type==='wcat');const map=new Map(BUILTIN.map(c=>[c.id,{...c}]));
   ov.forEach(o=>{map.set(o.id,{...(map.get(o.id)||{}),...o})});
   cache={words:all.filter(r=>r.type==='word'),cats:[...map.values()].filter(c=>!c.hidden).sort((a,b)=>(a.order??99)-(b.order??99)||String(a.name).localeCompare(String(b.name))),recs:all.filter(r=>['memo','idea','diary'].includes(r.type))};return cache}
+ /* dictpage-20261227: 언어 — 단어의 lang이 없으면 한국어. 기존 분류는 모두 한국어 안에 보여 줌(저장된 자료는 바꾸지 않음) */
+ const LANGS=[['ko','KO','한국어'],['zh','CN','중국어'],['ja','JP','일본어'],['en','EN','영어']];
+ const langOf=w=>LANGS.some(l=>l[0]===w?.lang)?w.lang:'ko',langName=k=>LANGS.find(l=>l[0]===k)?.[2]||'한국어';
  const cat=id=>cache.cats.find(c=>c.id===id);
  const menus=()=>cache.cats.filter(c=>!c.parentId);
  const kids=id=>cache.cats.filter(c=>c.parentId===id);
@@ -144,7 +147,7 @@
  const FG=[['genre','장르 (공통)'],['mood','분위기'],['feel','어감'],['dir','감정 방향'],['lvl','감정 강도'],['pos','품사'],['style','문체'],['fav','표시']];
  const fCount=()=>Object.values(ui.f).reduce((a,s)=>a+s.size,0);
  const fval=(w,g)=>g==='pos'?[w.pos]:g==='lvl'?[String(w.intensity||'')]:g==='fav'?[w.fav?'즐겨찾기':'',w.importance===3?'중요':'']:(w[g]||[]);
- function match(w,q){if(q){const hay=[w.term,w.meaning,w.example,w.cexample,w.sub,w.alias,(w.syn||[]).join(' '),(w.pure||[]).join(' '),(w.ant||[]).join(' '),(w.rel||[]).join(' '),(w.assoc||[]).join(' '),(w.situ||[]).join(' ')].join(' ').toLowerCase();if(!q.toLowerCase().split(/\s+/).every(t=>hay.includes(t)))return false}
+ function match(w,q){if(q){const hay=[w.term,w.reading,w.origin,w.meaning,w.example,w.cexample,w.sub,w.alias,(w.syn||[]).join(' '),(w.pure||[]).join(' '),(w.ant||[]).join(' '),(w.rel||[]).join(' '),(w.assoc||[]).join(' '),(w.situ||[]).join(' ')].join(' ').toLowerCase();if(!q.toLowerCase().split(/\s+/).every(t=>hay.includes(t)))return false}
   for(const [g,s] of Object.entries(ui.f)){if(!s.size)continue;const v=fval(w,g);if(![...s].some(x=>v.includes(x)))return false}return true}
  const sortW=l=>l.sort((a,b)=>String(a.term).localeCompare(String(b.term),'ko')||(a.sense||0)-(b.sense||0));
  function filterPanel(){const opts=g=>g==='pos'?POS:g==='lvl'?['1','2','3','4','5']:g==='fav'?['즐겨찾기','중요']:[...new Set([...(G[g]?.[1]||[]),...cache.words.flatMap(w=>w[g]||[])])];
@@ -152,23 +155,31 @@
    ${FG.map(([g,n])=>`<div class="wf-g"><span>${n}</span><div class="plan-chips">${opts(g).map(o=>`<button type="button" data-wf="${g}" data-v="${esc(o)}" class="${ui.f[g].has(o)?'on':''}">${g==='lvl'?'강도 '+o:esc(o)}</button>`).join('')}</div></div>`).join('')}
    ${fCount()?'<button type="button" class="btn" data-wf-clear>조건 지우기</button>':''}</details>`}
  const lvlDots=n=>n?`<span class="wlvl" aria-label="감정 강도 ${n}">${'●'.repeat(n)}${'○'.repeat(5-n)}</span>`:'';
- const wordRow=w=>`<button type="button" class="area-row wrow" data-word-open="${esc(w.id)}"><span class="area-row-t">${w.fav?'★ ':''}<b>${esc(w.term)}${sup(w.sense)}</b>${w.pos?` <em>${esc(w.pos)}</em>`:''} ${lvlDots(w.intensity)}</span><span class="area-row-m">${esc(w.meaning||'뜻 미입력')}</span><span class="wrow-c">${(w.cats||[]).map(id=>cat(id)).filter(Boolean).slice(0,3).map(c=>esc(c.name)).join(' · ')}</span></button>`;
+ const wordRow=w=>`<button type="button" class="area-row wrow" data-word-open="${esc(w.id)}"><span class="area-row-t">${w.fav?'★ ':''}<b>${esc(w.term)}${sup(w.sense)}</b>${w.pos?` <em>${esc(w.pos)}</em>`:''}${langOf(w)!=='ko'?`<span class="wrow-l">${LANGS.find(l=>l[0]===langOf(w))[1]}</span>`:''} ${lvlDots(w.intensity)}</span><span class="area-row-m">${w.reading?esc(w.reading)+' · ':''}${esc(w.meaning||'뜻 미입력')}</span><span class="wrow-c">${(w.cats||[]).map(id=>cat(id)).filter(Boolean).slice(0,3).map(c=>esc(c.name)).join(' · ')}</span></button>`;
  const catCard=c=>{const n=cache.words.filter(w=>inCat(w,c)).length;return `<button type="button" class="panel wfolder" data-wcat-open="${esc(c.id)}"><span class="wfolder-i">${c.icon?esc(c.icon):c.no?`<em>${esc(c.no)}</em>`:'📁'}</span><strong>${esc(c.name)}</strong><small>${c.parentId?'':`분류 ${kids(c.id).length}개 · `}단어 ${n}개</small>${c.hint?`<span class="wfolder-h">${esc(c.hint)}</span>`:''}</button>`};
+ const langCard=([k,s,n])=>{const c=cache.words.filter(w=>langOf(w)===k).length;return `<button type="button" class="panel wfolder" data-wcat-open="lang-${k}"><span class="wfolder-i wlang-i">${s}</span><strong>${n}</strong><small>${k==='ko'?`분류 ${menus().length}개 · `:''}단어 ${c}개</small>${k==='ko'?`<span class="wfolder-h">${esc(menus().map(m=>m.name).join(' · '))}</span>`:''}</button>`};
  /* ── Words 첫 화면 ── */
  async function viewWords(v){await load();const q=ui.q.trim();
   v.insertAdjacentHTML('beforeend',`<div class="memo-tools"><input id="wordQ" type="search" placeholder="단어 · 뜻 · 예문 · 유의어 검색" value="${esc(ui.q)}" autocomplete="off"><button type="button" class="btn primary" data-word-new="">＋ 단어</button><button type="button" class="btn" data-word-bulk="">＋ 여러 단어</button></div>${filterPanel()}<div id="wordBody"></div>`);
   const body=v.querySelector('#wordBody');
   const draw=()=>{const q=ui.q.trim();if(q||fCount()){const l=sortW(cache.words.filter(w=>match(w,q)));body.innerHTML=`<h4 class="memo-h">찾은 단어 <span>${l.length}</span></h4>${l.length?`<div class="area-list panel">${l.slice(0,200).map(wordRow).join('')}</div>`:`<p class="pday-none">조건에 맞는 단어가 없습니다. 조건을 하나씩 풀어 보세요.</p>${q?`<div class="panel wdict-empty"><b>'${esc(q)}'</b>을(를) 저장소에 아직 등록하지 않았습니다.${dictLinks(q)}<button type="button" class="btn primary" data-word-new="" data-term="${esc(q)}">＋ '${esc(q)}' 등록</button></div>`:''}`}`;return}
    const recent=[...cache.words].sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))).slice(0,6),fav=cache.words.filter(w=>w.fav).slice(0,8);
-   body.innerHTML=`<h4 class="memo-h">분류 <span>${menus().length}</span></h4><div class="wfolders">${menus().map(catCard).join('')}</div>
+   body.innerHTML=`<h4 class="memo-h">언어 <span>${LANGS.length}</span></h4><div class="wfolders">${LANGS.map(langCard).join('')}</div>
     ${fav.length?`<h4 class="memo-h">즐겨찾기 <span>${fav.length}</span></h4><div class="area-list panel">${fav.map(wordRow).join('')}</div>`:''}
     <h4 class="memo-h">최근 등록 <span>${cache.words.length}</span></h4>${recent.length?`<div class="area-list panel">${recent.map(wordRow).join('')}</div>`:'<div class="panel area-empty"><b>아직 등록한 단어가 없습니다</b><p>＋ 단어로 표제어 · 뜻 · 분류 · 예문부터 적어 보세요. 한 단어를 여러 분류에 연결할 수 있습니다.</p></div>'}`};
   draw();const inp=v.querySelector('#wordQ');inp.addEventListener('input',()=>{ui.q=inp.value;draw()})}
  /* ── 분류 페이지 ── */
- async function viewCatPage(v,id){await load();const c=cat(id);
+ async function viewLangPage(v,k){const n=langName(k),ws=sortW(cache.words.filter(w=>langOf(w)===k&&match(w,ui.q.trim())));
+  window.archiveCrumb?.([['story','Story'],['story/words','Words'],['',n]]);
+  v.innerHTML=`<div class="wpage-h"><div><span class="wst big">언어</span><h2>${n}</h2><h3>${k==='ko'?'분류별로 모은 한국어 단어':'사전에서 저장한 단어 · 하위 분류는 다음에 추가됩니다'}</h3></div><button type="button" class="btn" data-area="dictionary">사전에서 찾기</button></div>
+   ${k==='ko'?`<h4 class="memo-h">분류 <span>${menus().length}</span></h4><div class="wfolders">${menus().map(catCard).join('')}</div>`:''}
+   <div class="memo-tools"><input id="wordQ" type="search" placeholder="${n} 단어에서 검색" value="${esc(ui.q)}" autocomplete="off"><button type="button" class="btn primary" data-word-new="lang-${k}">＋ 단어</button>${k==='ko'?'<button type="button" class="btn" data-word-bulk="">＋ 여러 단어</button>':''}</div>
+   <h4 class="memo-h">단어 <span>${ws.length}</span></h4>${ws.length?`<div class="area-list panel">${ws.map(wordRow).join('')}</div>`:`<p class="pday-none">${ui.q?'찾는 단어가 없습니다.':'아직 저장한 단어가 없습니다.'}</p>`}`;
+  let t=0;const inp=v.querySelector('#wordQ');inp.addEventListener('input',()=>{ui.q=inp.value;clearTimeout(t);t=setTimeout(()=>{if(!inp.isConnected)return;viewLangPage(v,k);const i=v.querySelector('#wordQ');i.focus();i.setSelectionRange(i.value.length,i.value.length)},inp.value?220:0)})}
+ async function viewCatPage(v,id){await load();if(/^lang-/.test(id))return viewLangPage(v,LANGS.some(l=>l[0]===id.slice(5))?id.slice(5):'ko');const c=cat(id);
   if(!c){window.archiveCrumb?.([['story','Story'],['story/words','Words'],['','찾을 수 없음']]);v.innerHTML='<div class="panel area-empty"><b>분류를 찾지 못했습니다</b><button type="button" class="btn" data-area="story/words">Words로</button></div>';return}
   const parent=c.parentId?cat(c.parentId):null;
-  window.archiveCrumb?.([['story','Story'],['story/words','Words'],...(parent?[['wcat:'+parent.id,parent.name]]:[]),['',c.name]]);
+  window.archiveCrumb?.([['story','Story'],['story/words','Words'],['wcat:lang-ko','한국어'],...(parent?[['wcat:'+parent.id,parent.name]]:[]),['',c.name]]);
   const ws=sortW(cache.words.filter(w=>inCat(w,c)&&match(w,ui.q.trim())));
   v.innerHTML=`<div class="wpage-h"><div><span class="wst big">${c.parentId?`분류 ${esc(c.no||'')}`:'메뉴'}</span><h2>${c.icon?esc(c.icon)+' ':''}${esc(c.name)}</h2><h3>${esc(c.hint||'')}</h3></div><button type="button" class="btn" data-wcat-edit="${esc(c.id)}">편집</button></div>
    ${c.parentId?'':`<div class="wfolders">${kids(c.id).map(catCard).join('')}<button type="button" class="wfolder wfolder-add" data-wcat-new="${esc(c.id)}">＋ 분류 추가</button></div>`}
@@ -178,21 +189,21 @@
  /* ── 단어 페이지 ── */
  async function viewWordPage(v,id){await load();await window.archiveChars?.load?.().catch(()=>{});const w=cache.words.find(x=>x.id===id);
   if(!w){window.archiveCrumb?.([['story','Story'],['story/words','Words'],['','찾을 수 없음']]);v.innerHTML='<div class="panel area-empty"><b>단어를 찾지 못했습니다</b><p>삭제되었거나 다른 기기에서 아직 동기화되지 않았습니다.</p><button type="button" class="btn" data-area="story/words">Words로</button></div>';return}
-  window.archiveCrumb?.([['story','Story'],['story/words','Words'],['',w.term+sup(w.sense)]]);
+  const WL=langOf(w);window.archiveCrumb?.([['story','Story'],['story/words','Words'],['wcat:lang-'+WL,langName(WL)],['',w.term+sup(w.sense)]]);
   const chips=(l,link)=>l&&l.length?`<div class="wtags">${l.map(t=>{const hit=link&&cache.words.find(x=>x.term===t);return hit?`<button type="button" class="memo-tag" data-word-open="${esc(hit.id)}">${esc(t)}</button>`:`<span class="memo-tag plain">${esc(t)}</span>`}).join('')}</div>`:'';
   const row=(k,val)=>val?`<div class="wdl"><dt>${k}</dt><dd>${val}</dd></div>`:'';
   const src=SRC.find(s=>s[0]===(w.srcType||'own'))?.[1]||'';const used=usage(w);
   const tags=Object.entries(G).map(([g,[n]])=>row(n,chips(w[g])) ).join('');
-  v.innerHTML=`<div class="wpage-h"><div>${w.pos?`<span class="wst big">${esc(w.pos)}</span>`:''}<h2 class="wterm">${w.fav?'<span class="wfav">★</span>':''}${esc(w.term)}<sup>${sup(w.sense)}</sup>${cleanO(w.origin)?` <small>${esc(cleanO(w.origin))}</small>`:''}</h2><h3>${esc(w.meaning||'뜻 미입력')}</h3></div><div class="wpage-btns"><button type="button" class="btn" data-word-edit="${esc(w.id)}">편집</button><button type="button" class="btn wdel" data-word-del="${esc(w.id)}">삭제</button></div></div>
-   <div class="wtags wcats">${(w.cats||[]).map(cat).filter(Boolean).map(c=>`<button type="button" class="memo-tag" data-wcat-open="${esc(c.id)}">${esc(catLabel(c))}</button>`).join('')||'<span class="memo-tag-hint">연결한 분류 없음</span>'}</div>
-   ${dictLinks(w.term,'page')}${(w.dictRef||[]).length?`<p class="wdict-ref">📖 ${(w.dictRef||[]).map(r=>`${esc(dictName(r.k))}에서 확인 · ${esc(r.d)}`).join(' / ')}</p>`:''}
+  v.innerHTML=`<div class="wpage-h"><div>${w.pos?`<span class="wst big">${esc(w.pos)}</span>`:''}<h2 class="wterm">${w.fav?'<span class="wfav">★</span>':''}${esc(w.term)}<sup>${sup(w.sense)}</sup>${cleanO(w.origin)?` <small>${esc(cleanO(w.origin))}</small>`:''}</h2><h3>${w.reading?`<b>${esc(w.reading)}</b> · `:''}${esc(w.meaning||'뜻 미입력')}</h3></div><div class="wpage-btns"><button type="button" class="btn" data-word-edit="${esc(w.id)}">편집</button><button type="button" class="btn wdel" data-word-del="${esc(w.id)}">삭제</button></div></div>
+   <div class="wtags wcats">${(w.cats||[]).map(cat).filter(Boolean).map(c=>`<button type="button" class="memo-tag" data-wcat-open="${esc(c.id)}">${esc(catLabel(c))}</button>`).join('')||`<span class="memo-tag-hint">${WL==='ko'?'연결한 분류 없음':langName(WL)+' 단어'}</span>`}</div>
+   ${WL==='ko'?dictLinks(w.term,'page'):''}${(w.dictRef||[]).length?`<p class="wdict-ref">📖 ${(w.dictRef||[]).map(r=>`${/^https:\/\/(en\.wiktionary\.org|krdict\.korean\.go\.kr)\//.test(r.u||'')?`<a href="${esc(r.u)}" target="_blank" rel="noopener noreferrer">${esc(dictName(r.k))}</a>`:esc(dictName(r.k))}에서 확인 · ${esc(r.d)}`).join(' / ')}</p>`:''}
    ${w.example?`<blockquote class="panel wquote">${esc(w.example).replace(/\n/g,'<br>')}<cite>${esc(src)}${w.srcText?' · '+esc(w.srcText):''}</cite></blockquote>`:''}
    <section class="pday-sec"><div class="pday-h"><h4>표현 비교</h4></div><dl class="panel wdlist">${row('소분류',esc(w.sub||''))+row('유의어',chips(w.syn,1))+((w.pure||[]).length?row('다듬은 말',chips(w.pure,1)):'')+row('반의어',chips(w.ant,1))+row('관련 단어',chips(w.rel,1))+row('뉘앙스',esc(w.nuance||''))+row('대체 표현',esc(w.alt||''))+row('사용 시 주의점',esc(w.caution||''))+row('창작 예문',esc(w.cexample||'').replace(/\n/g,'<br>'))||'<p class="pday-none">아직 적지 않았습니다.</p>'}</dl></section>
    <section class="pday-sec"><div class="pday-h"><h4>다시 찾기 태그</h4></div><dl class="panel wdlist">${row('감정 강도',w.intensity?lvlDots(w.intensity)+` ${w.intensity}`:'')+tags+row('시대',[w.eraWork?'배경 '+esc(w.eraWork):'',w.eraWord?'단어 '+esc(w.eraWord):''].filter(Boolean).join(' · '))+row('활용 상황',chips(w.situ))+row('연상 키워드',chips(w.assoc))||'<p class="pday-none">아직 적지 않았습니다.</p>'}</dl></section>
    <section class="pday-sec"><div class="pday-h"><h4>관리 정보</h4></div><dl class="panel wdlist">${row('사용 빈도',`메모·일기에서 ${used}회`)+row('쓰는 캐릭터',(window.archiveChars?.byWord?.(w.id)||[]).map(c=>`<button type="button" class="memo-tag" data-char-open="${esc(c.id)}">${esc(c.name)}</button>`).join(' '))+row('사용 작품 · 장면',esc(w.works||'').replace(/\n/g,'<br>'))+row('중요도',['','낮음','보통','높음'][w.importance||0]||'')+row('검토 상태',w.status==='done'?'확인 완료':'미검토')+row('개인 메모',esc(w.memo||'').replace(/\n/g,'<br>'))+row('등록 · 수정',`${String(w.createdAt||'').slice(0,10)} · ${String(w.updatedAt||'').slice(0,10)}`)}</dl></section>`}
  /* ── 등록 · 편집 창 ── */
  async function wordSheet(w,pre={}){await load();const isNew=!w;
-  w=w?JSON.parse(JSON.stringify(w)):{id:uid(),type:'word',term:pre.term||'',sense:0,meaning:'',cats:pre.cat?[pre.cat]:[],example:'',srcType:'own',srcText:'',syn:[],ant:[],rel:[],pure:[],genre:[],mood:[],feel:[],dir:[],style:[],situ:[],assoc:[],intensity:0,importance:2,fav:false,status:'todo'};
+  w=w?JSON.parse(JSON.stringify(w)):{id:uid(),type:'word',term:pre.term||'',sense:0,meaning:'',cats:pre.cat?[pre.cat]:[],example:'',srcType:'own',srcText:'',syn:[],ant:[],rel:[],pure:[],genre:[],mood:[],feel:[],dir:[],style:[],situ:[],assoc:[],intensity:0,importance:2,fav:false,status:'todo',...(pre.lang&&pre.lang!=='ko'?{lang:pre.lang}:{})};
   /* PC(1024px 이상): 전체 항목 한 화면(B안) · 휴대폰·태블릿: 1차만 기본, 직전에 펼친 묶음은 기억(A안) */
   const ALL=window.__wordSheetAll??matchMedia('(min-width:1024px)').matches;
   const remembered=(()=>{try{return JSON.parse(localStorage.getItem('archive-word-sections')||'[]')}catch{return []}})();
@@ -201,14 +212,14 @@
   const wrap=document.createElement('div');wrap.className='memo-sheet plan-sheet word-sheet '+(ALL?'mode-all':'mode-fold');wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');document.body.append(wrap);document.body.classList.add('memo-open');
   const close=()=>{wrap.remove();document.body.classList.remove('memo-open')};
   const q=s=>wrap.querySelector(`[data-x="${s}"]`);
-  const keep=()=>{const v=s=>q(s)?.value??'';if(!q('term'))return;w.term=v('term').trim();w.meaning=v('meaning');w.example=v('example');w.srcText=v('srcText');
+  const keep=()=>{const v=s=>q(s)?.value??'';if(!q('term'))return;w.term=v('term').trim();if(q('reading'))w.reading=v('reading').trim();w.meaning=v('meaning');w.example=v('example');w.srcText=v('srcText');
    if(q('sub')){w.sub=v('sub');w.origin=cleanO(v('origin'));w.syn=list(v('syn'));if(q('pure'))w.pure=list(v('pure'));w.ant=list(v('ant'));w.rel=list(v('rel'));w.nuance=v('nuance');w.alt=v('alt');w.caution=v('caution');w.cexample=v('cexample')}
    if(q('eraWork')){w.eraWork=v('eraWork');w.eraWord=v('eraWord');w.situ=list(v('situ'));w.assoc=list(v('assoc'))}
    if(q('works')){w.works=v('works');w.memo=v('memo')}};
   const ch=(x,opts,cur,multi)=>`<div class="plan-chips">${opts.map(o=>{const [k,n]=Array.isArray(o)?o:[o,o];const on=multi?(cur||[]).includes(k):String(cur??'')===String(k);return `<button type="button" data-x="${x}" data-v="${esc(k)}" class="${on?'on':''}">${esc(n)}</button>`}).join('')}</div>`;
   const tagCh=g=>{const opts=[...new Set([...G[g][1],...cache.words.flatMap(x=>x[g]||[]),...(w[g]||[])])];return `${ch('tag-'+g,opts,w[g],true)}<input class="wtag-add" data-x-add="${g}" placeholder="+ 직접 추가 (Enter)">`};
   const sec=(id,title,sub,body)=>`<details class="wsec" data-sec="${id}" ${openSec.has(id)?'open':''}><summary><b>${title}</b><span>${sub}</span></summary><div class="wsec-b">${body}</div></details>`;
-  const dupes=()=>cache.words.filter(x=>x.id!==w.id&&x.term&&x.term===w.term.trim());
+  const dupes=()=>cache.words.filter(x=>x.id!==w.id&&x.term&&x.term===w.term.trim()&&langOf(x)===langOf(w));
   const dupeHtml=()=>{const d=w.term?dupes():[];return d.length?`<div class="wdupe"><b>같은 표제어가 이미 있습니다</b>${d.map(x=>`<button type="button" class="memo-tag" data-word-open="${esc(x.id)}" data-x="gotodupe">${esc(x.term)}${sup(x.sense||1)} · ${esc((x.meaning||'뜻 미입력').slice(0,24))}</button>`).join('')}<span>뜻이 다르면 그대로 저장하세요. 번호(${esc(w.term)}${sup((Math.max(0,...d.map(x=>x.sense||1)))+1)})가 붙어 따로 저장됩니다.</span></div>`:''};
   const dictHtml=()=>`<div class="wdf-bar"><button type="button" class="btn primary wdf-go" data-x="dictfetch" ${df.st==='load'?'disabled':''}>📖 사전에서 가져오기</button><span>표준국어대사전 · 없으면 우리말샘</span></div>${dfHtml()}${dictLinks(w.term.trim(),'sheet')}${(w.dictRef||[]).length?`<div class="wdict-ref">${w.dictRef.map((r,i)=>`<span class="memo-tag">📖 ${esc(dictName(r.k))}에서 확인 · ${esc(r.d)}<button type="button" data-x="undict" data-v="${i}" aria-label="확인 표시 지우기">×</button></span>`).join('')}</div>`:'<p class="wdict-tip">사전에서 뜻을 확인한 뒤 붙여 넣으면, 어느 사전에서 확인했는지 자동으로 남습니다.</p>'}`;
   const parsedHtml=()=>{const p=parsed,ex=p.senses.flatMap(x=>x.ex);const got=[p.pos&&'품사',p.senses.length&&'뜻',p.origin&&'한자',w.example&&'예문',p.syn.length&&`비슷한말 ${p.syn.length}`,p.ant.length&&`반대말 ${p.ant.length}`,p.rel.length&&`관련 단어 ${p.rel.length}`,(w.pure||[]).length&&`다듬은 말 ${(w.pure||[]).length}`,recSet.size&&`분류 추천 ${recSet.size}`].filter(Boolean);
@@ -269,7 +280,7 @@
     if(items.length===1){applyItem(items[0],j.source||'stdict');redraw();toast(`${j.sourceName||'사전'}에서 가져와 채웠습니다. 확인 후 등록해 주세요.`);return}
     df={st:'list',items,src:j.source||'stdict',name:j.sourceName||'사전',msg:''};redraw()}
    catch(err){if(!wrap.isConnected)return;df={st:'msg',items:[],src:'',name:'',msg:'사전 서버에 연결하지 못했습니다. 인터넷 연결을 확인하거나 잠시 후 다시 시도해 주세요.'};redraw()}}
-  const catField=()=>{const sel=w.cats.map(cat).filter(Boolean);return `<div class="plan-field wcat-field"><label>분류 <small>(여러 개 선택 가능)</small></label><div class="plan-links">${sel.map(c=>`<span class="memo-tag ${recSet.has(c.id)?'rec':''}">${recSet.has(c.id)?'✨ ':''}${esc(catLabel(c))}<button type="button" data-x="uncat" data-v="${esc(c.id)}" aria-label="분류 해제">×</button></span>`).join('')||'<span class="memo-tag-hint">아래에서 분류를 골라 주세요.</span>'}<button type="button" class="wpick-btn" data-x="pick">${pickOpen?'접기 ▲':'분류 고르기 ▼'}</button></div>
+  const catField=()=>{if(langOf(w)!=='ko')return '<div class="plan-field wcat-field"><label>분류</label><p class="memo-tag-hint">이 언어의 하위 분류는 다음에 추가됩니다.</p></div>';const sel=w.cats.map(cat).filter(Boolean);return `<div class="plan-field wcat-field"><label>분류 <small>(여러 개 선택 가능)</small></label><div class="plan-links">${sel.map(c=>`<span class="memo-tag ${recSet.has(c.id)?'rec':''}">${recSet.has(c.id)?'✨ ':''}${esc(catLabel(c))}<button type="button" data-x="uncat" data-v="${esc(c.id)}" aria-label="분류 해제">×</button></span>`).join('')||'<span class="memo-tag-hint">아래에서 분류를 골라 주세요.</span>'}<button type="button" class="wpick-btn" data-x="pick">${pickOpen?'접기 ▲':'분류 고르기 ▼'}</button></div>
      ${recCand.filter(id=>!w.cats.includes(id)&&cat(id)).length?`<div class="wrec"><span>✨ 추천</span>${recCand.filter(id=>!w.cats.includes(id)&&cat(id)).map(id=>`<button type="button" data-x="recadd" data-v="${esc(id)}">＋ ${esc(catLabel(cat(id)))}</button>`).join('')}</div>`:''}
      ${pickOpen?`<div class="wpick">${menus().map(m=>`<div class="wpick-m"><span>${esc(m.icon||'')} ${esc(m.name)}</span>${ch('cat',kids(m.id).map(c=>[c.id,catLabel(c)]),w.cats,true)}</div>`).join('')}</div>`:''}</div>`};
   const draw=()=>{const sel=w.cats.map(cat).filter(Boolean),hints=[...new Set(sel.flatMap(c=>list(c.hint||'')))].slice(0,16);
@@ -279,8 +290,10 @@
     <input class="memo-title" data-x="term" placeholder="표제어 (기본형)" maxlength="60" value="${esc(w.term)}" autocomplete="off">
     <textarea class="wline wmean" data-x="meaning" placeholder="뜻 요약 · 이 문맥에서의 뜻" maxlength="800" rows="${Math.max(1,String(w.meaning||'').split('\n').length)}">${esc(w.meaning)}</textarea>
     <div class="wdupe-slot">${dupeHtml()}</div>
-    <div class="wdict-slot">${dictHtml()}</div>
-    <div class="wpaste">${pasteOpen?`<textarea class="wta" data-x-paste rows="5" placeholder="사전 화면에서 단어 부분(표제어부터 예문 · 비슷한말까지)을 복사해 붙여 넣으세요."></textarea><div class="wpaste-a"><button type="button" class="btn primary" data-x="pasteapply">정리해서 채우기</button><button type="button" class="btn" data-x="pasteclose">닫기</button></div>`:`<button type="button" class="wpaste-btn" data-x="pasteopen">📋 사전 내용 붙여넣기 → 자동 채우기</button>`}${parsed?parsedHtml():''}</div>
+    <div class="plan-field"><label>언어</label>${ch('lang',LANGS.map(l=>[l[0],l[2]]),langOf(w))}</div>
+    ${langOf(w)!=='ko'?`<div class="plan-field"><label>읽는 법 <small>(병음 · 히라가나 · 발음)</small></label><input class="wline" data-x="reading" maxlength="80" value="${esc(w.reading||'')}"></div>`:''}
+    <div class="wdict-slot" ${langOf(w)!=='ko'?'hidden':''}>${dictHtml()}</div>
+    <div class="wpaste" ${langOf(w)!=='ko'?'hidden':''}>${pasteOpen?`<textarea class="wta" data-x-paste rows="5" placeholder="사전 화면에서 단어 부분(표제어부터 예문 · 비슷한말까지)을 복사해 붙여 넣으세요."></textarea><div class="wpaste-a"><button type="button" class="btn primary" data-x="pasteapply">정리해서 채우기</button><button type="button" class="btn" data-x="pasteclose">닫기</button></div>`:`<button type="button" class="wpaste-btn" data-x="pasteopen">📋 사전 내용 붙여넣기 → 자동 채우기</button>`}${parsed?parsedHtml():''}</div>
     <div class="plan-field"><label>품사</label>${ch('pos',POS,w.pos)}</div>
     ${catField()}
     <div class="plan-field"><label>예문</label><textarea class="wta" data-x="example" rows="2" placeholder="예문 (원문 인용은 따옴표로)">${esc(w.example)}</textarea>
@@ -340,6 +353,7 @@
    if(k==='pex'){const x=exAll()[Number(v)];if(pickE.get(x.si)===x.ei)pickE.delete(x.si);else pickE.set(x.si,x.ei);joinE();redraw();return}
    if(k==='undict'){w.dictRef=(w.dictRef||[]).filter((_,i)=>i!==Number(v));redraw();return}
    if(k==='src'){w.srcType=v;redraw();return}
+   if(k==='lang'){if(v==='ko')delete w.lang;else w.lang=v;redraw();return}
    if(k==='subpick'){w.sub=v;redraw();return}
    if(k==='pos'){w.pos=w.pos===v?'':v;redraw();return}
    if(k==='antnone'){w.ant=['해당 없음'];redraw();return}
@@ -350,9 +364,9 @@
    if(k==='imp'){w.importance=Number(v);redraw();return}
    if(k==='status'){w.status=v;redraw();return}
    if(k==='del'){if(!confirm(`'${w.term}' 단어를 삭제할까요?`))return;w.deletedAt=new Date().toISOString();await R().put(w);close();toast('단어를 삭제했습니다.');if(window.archiveArea?.area==='word')window.archiveShow?.('story','words');else refresh();return}
-   if(k==='save'){if(!w.term){q('term').focus();toast('표제어를 적어 주세요.');return}
+   if(k==='save'){if(langOf(w)!=='ko')w.cats=[];if(!w.term){q('term').focus();toast('표제어를 적어 주세요.');return}
     const d=dupes();if(d.length&&!w.sense){for(const x of d)if(!x.sense){x.sense=1;await R().put(x)}w.sense=Math.max(...d.map(x=>x.sense||1))+1}
-    w.title=w.term+sup(w.sense);w.text=[w.meaning,w.example,w.cexample].filter(Boolean).join(' ');await R().put(w);close();toast(isNew?`'${w.term}' 등록했습니다.`:'저장했습니다.');
+    w.title=w.term+sup(w.sense);w.text=[w.meaning,w.reading,w.example,w.cexample].filter(Boolean).join(' ');await R().put(w);close();toast(isNew?`'${w.term}' 등록했습니다.`:'저장했습니다.');
     if(isNew&&!pre.stay)openPage('word',w.id);else refresh()}});
  }
  /* ── 분류 편집 ── */
@@ -380,7 +394,7 @@
   if((b=t.closest('.word-sheet [data-word-open]'))){return}
   if((b=t.closest('[data-word-open]'))){stop();openPage('word',b.dataset.wordOpen);return}
   if((b=t.closest('[data-wcat-open]'))){stop();openPage('wcat',b.dataset.wcatOpen);return}
-  if((b=t.closest('[data-word-new]'))){stop();wordSheet(null,{cat:b.dataset.wordNew||'',term:b.dataset.term||''});return}
+  if((b=t.closest('[data-word-new]'))){stop();{const wn=b.dataset.wordNew||'',lg=/^lang-/.test(wn);wordSheet(null,{cat:lg?'':wn,lang:lg?wn.slice(5):'',term:b.dataset.term||''})};return}
   if((b=t.closest('[data-word-del]'))){stop();load().then(async()=>{const w=cache.words.find(x=>x.id===b.dataset.wordDel);if(!w||!confirm(`'${w.term}' 단어를 삭제할까요?`))return;await R().put({...w,deletedAt:new Date().toISOString()});toast('단어를 삭제했습니다.');window.archiveShow?.('story','words')});return}
   if((b=t.closest('[data-word-edit]'))){stop();load().then(()=>{const w=cache.words.find(x=>x.id===b.dataset.wordEdit);if(w)wordSheet(w)});return}
   if((b=t.closest('[data-wcat-edit]'))){stop();load().then(()=>{const c=cat(b.dataset.wcatEdit);if(c)catSheet(c)});return}
@@ -392,5 +406,5 @@
  /* 단어 편집 창 안의 '같은 표제어' 버튼: 창을 닫고 그 단어로 이동 */
  document.addEventListener('click',e=>{const b=e.target.closest('.word-sheet [data-word-open]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();const id=b.dataset.wordOpen;b.closest('.word-sheet')?.remove();document.body.classList.remove('memo-open');openPage('word',id)},true);
  window.archiveViews=Object.assign(window.archiveViews||{},{words:viewWords});
- window.archiveStory={tools:{load,cat,sup,today,dictName,words:()=>cache.words,recommend:recommendCats,pos:x=>POSMAP[String(x||'').trim()]||(x?'기타':'')},load,wordSheet,catSheet,viewCatPage,viewWordPage,ui,MENUS,CATS};
+ window.archiveStory={tools:{load,cat,menus,kids,sup,today,dictName,words:()=>cache.words,recommend:recommendCats,pos:x=>POSMAP[String(x||'').trim()]||(x?'기타':'')},load,wordSheet,catSheet,viewCatPage,viewWordPage,ui,MENUS,CATS};
 })();

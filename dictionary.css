@@ -1,0 +1,44 @@
+/* dictpage-20261227: Archive › Dictionary(사전) */
+.dc-q{display:flex;gap:12px;margin:0 0 18px}
+.dc-q input{flex:1;min-width:0;height:54px;box-sizing:border-box;border-radius:18px;border:1px solid #D9E3F4;background:rgba(255,255,255,.85);padding:0 18px;font:inherit;font-size:17px;color:#16244A;box-shadow:0 6px 18px rgba(30,80,230,.07)}
+.dc-q input:focus{outline:2px solid #3A87FE;outline-offset:1px}
+.dc-q button{flex:0 0 54px;height:54px;padding:0;border:0;border-radius:18px;background:linear-gradient(180deg,#4B86FF,#1E50E6);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 20px rgba(30,80,230,.28)}
+.dc-out{padding:18px!important;border-radius:26px!important}
+.dc-tabs{display:flex}
+.dc-tabs button{min-width:76px;height:44px;padding:0;border:1.5px solid #C9D8F8;border-width:1.5px 1.5px 0 0;background:#E9F0FE;color:#4A5878;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer}
+.dc-tabs button:first-child{border-left-width:1.5px;border-radius:14px 0 0 0}.dc-tabs button:last-child{border-radius:0 14px 0 0}
+.dc-tabs .on{position:relative;z-index:1;height:45.5px;margin-bottom:-1.5px;background:#fff;color:#1E50E6}
+.dc-tabs button:focus-visible{outline:2px solid #3A87FE;outline-offset:-3px}
+.dc-in{box-sizing:border-box;min-height:300px;padding:16px;border:1.5px solid #C9D8F8;border-radius:0 20px 20px 20px;background:#fff;color:#16244A}
+.dc-m{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:0 2px 12px;font-size:12.5px;color:#5B6B90}.dc-m b{color:#16244A}
+.dc-w{padding:14px 2px;border-top:1px solid #E6EDFB}
+.dc-t{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.dc-n{min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding-top:4px;overflow-wrap:anywhere}
+.dc-n strong{font-size:20px;line-height:1.35}.dc-n sup{font-size:12px;color:#5B6B90}
+.dc-n i{font-style:normal;font-size:13.5px;color:#5B6B90}
+.dc-n em{font-style:normal;font-size:12px;font-weight:600;color:#1E50E6;background:#E3ECFF;border-radius:6px;padding:2px 7px}
+.dc-w p,.dc-w li{margin:6px 0 0;font-size:14.5px;line-height:1.6;overflow-wrap:anywhere}.dc-w ol{margin:6px 0 0;padding-left:20px}.dc-w li{margin:3px 0 0}.dc-w li b{font-size:12px;color:#1E50E6}
+.dc-w p.x{margin-top:4px;font-size:13px;color:#5B6B90}.dc-w a{color:#1E50E6;text-decoration:none}
+.dc-b{flex:none;height:40px;padding:0 14px;border:0;border-radius:999px;background:#1E50E6;color:#fff;font:inherit;font-size:13.5px;font-weight:700;white-space:nowrap;cursor:pointer}
+.dc-b.done{background:#E7F6EC;color:#1D7A3E}
+.dc-e{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:266px;text-align:center;word-break:keep-all}
+.dc-e b{font-size:15.5px}.dc-e p{margin:0;font-size:13.5px;line-height:1.7;color:#5B6B90}.dc-e .btn{margin-top:6px}
+.dc-sheet{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(22,36,74,.38)}.dc-sheet:focus{outline:none}
+.dc-p{box-sizing:border-box;width:min(560px,calc(100vw - 32px));max-height:90vh;overflow:auto;overscroll-behavior:contain;padding:20px;border-radius:26px;background:#F8FBFF;color:#16244A;box-shadow:0 20px 50px rgba(22,36,74,.25)}
+.dc-h{display:flex;align-items:center;justify-content:space-between}.dc-h b{font-size:18px;color:#1E50E6}.dc-h button{width:44px;height:44px;margin:-8px -8px -8px 0;border:0;background:none;color:#5B6B90;font:inherit;font-size:17px;cursor:pointer}
+.dc-f{margin-top:13px}.dc-f>label,.dc-p .lb{display:block;margin-bottom:6px;font-size:13px;font-weight:700;color:#5B6B90}.dc-p small{font-weight:400;color:#6E7B9C}
+.dc-f input,.dc-f textarea{box-sizing:border-box;width:100%;min-height:44px;padding:10px 12px;border:1px solid #D9E3F4;border-radius:12px;background:#fff;color:#16244A;font:inherit;font-size:16px;line-height:1.5;resize:vertical}
+.dc-c{display:flex;flex-wrap:wrap;gap:7px}.dc-c button{min-height:38px;padding:0 13px;border:1px solid #D9E3F4;border-radius:999px;background:#fff;color:#3E5DA6;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.dc-c .on,.dc-ss .on{background:#1E50E6;border-color:#1E50E6;color:#fff}.dc-c .dash{border-style:dashed;border-color:#BFD2FB;color:#1E50E6}
+.dc-ss{display:flex;flex-direction:column;gap:6px;max-height:190px;overflow:auto}.dc-ss button{padding:9px 12px;border:1px solid #D9E3F4;border-radius:12px;background:#fff;color:#16244A;font:inherit;font-size:13.5px;line-height:1.45;text-align:left;cursor:pointer}
+.dc-all{margin-top:10px;padding:12px;border-radius:14px;background:rgba(230,236,248,.6);max-height:260px;overflow:auto}.dc-all .lb:not(:first-child){margin-top:12px}
+.dc-dup{margin:8px 0 0;padding:9px 12px;border-radius:12px;background:#FFF4E5;color:#8A5300;font-size:12.5px;line-height:1.5}
+.dc-act{position:sticky;bottom:-20px;display:flex;gap:10px;margin:18px -20px -20px;padding:12px 20px 20px;background:linear-gradient(180deg,rgba(248,251,255,0),#F8FBFF 30%)}
+.dc-act button{flex:0 0 96px;height:48px;border:0;border-radius:16px;background:#E9F0FE;color:#1E50E6;font:inherit;font-weight:700;cursor:pointer}.dc-act .go{flex:1;background:#1E50E6;color:#fff}.dc-act button:disabled{opacity:.6}
+@media (max-width:699px){.dc-out{padding:14px!important}.dc-sheet{align-items:flex-end}.dc-p{width:100%;border-radius:26px 26px 0 0}.dc-act{bottom:-20px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}}
+@media (max-width:360px){.dc-tabs button{min-width:0;flex:1}}
+/* Words: 언어 카드 */
+.wlang-i{font-size:15px!important;font-weight:800;color:#1E50E6;background:#E3ECFF;border-radius:10px;padding:5px 9px;margin-bottom:4px}
+.wrow-l{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:#EEF2FA;color:#3E5DA6;font-size:11px;font-weight:700;vertical-align:1px}
+.wpaste[hidden],.wdict-slot[hidden]{display:none}
+.wdict-ref a{color:inherit}

@@ -6,6 +6,7 @@
  if(window.SCRAP_GUEST_MODE||window.archiveLib)return;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const IC={
+  dictionary:'<path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M4 18a2 2 0 0 1 2-1h13M9 13l2.7-7 2.7 7M10 10.8h3.5"/>',
   scrap:'<path d="M7 3h10a1 1 0 0 1 1 1v17l-6-4-6 4V4a1 1 0 0 1 1-1z"/>',
   library:'<path d="M5 4h3v16H5zM10 4h3v16h-3z"/><path d="M15.4 5.3l2.9-.8 3.5 14.6-2.9.8z"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
@@ -41,10 +42,11 @@
  const head=(t,d)=>`<div class="section-head"><div><h2>${t}</h2><h3>${d}</h3></div></div>`;
  function viewArchive(v){
   const keep=v.querySelector('.lb-blk-body.scroll')?.scrollTop||0;
-  v.innerHTML=head('Archive','스크랩 · 도서 아카이브 — 앞으로 아카이브 종류가 늘어나면 여기에 추가됩니다')+`
+  v.innerHTML=head('Archive','스크랩 · 도서 아카이브 · 사전')+`
   <div class="area-cards">
    <button type="button" class="panel area-card" data-area="scrap">${icon('scrap',26)}<div><strong>Scrap</strong><div class="muted">플랫폼 ${Object.keys(platforms).length}개 · 폴더 ${folders.length}개 · 스크랩 ${posts.length}개</div></div><span class="muted">열기 →</span></button>
    <button type="button" class="panel area-card" data-area="library/home">${icon('library',26)}<div><strong>Library</strong><div class="muted" id="lbCount">도서 아카이브</div></div><span class="muted">열기 →</span></button>
+   <button type="button" class="panel area-card" data-area="dictionary">${icon('dictionary',26)}<div><strong>Dictionary</strong><div class="muted">사전 · 한국어 · 중국어 · 일본어 · 영어</div></div><span class="muted">열기 →</span></button>
    <div class="panel area-card lb-new"><b>＋ 새 아카이브</b><span>영화 · 전시 · 강의 등 — 추후 추가</span></div>
   </div>
   <div class="lb-blk-head"><div><b>최근 기록</b><span>블록 왼쪽 ⋮⋮ 를 끌어서 순서 변경</span></div><button type="button" class="lb-compact${ui.compact?' on':''}" data-lb-compact aria-pressed="${ui.compact}">${ui.compact?'펼쳐 보기':'간략 보기'}</button></div>
