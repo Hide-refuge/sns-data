@@ -70,11 +70,13 @@
    ${kids.length?`<div class="mf-row mf-sub">${chip(top,`${esc(fOf(top).emoji||'📁')} ${esc(fOf(top).name)} 전체`,cnt(top),fOf(top))}${kids.map(f=>chip(f.id,`${esc(f.emoji||'📁')} ${esc(f.name)}`,cnt(f.id),f)).join('')}</div>`:''}</div>`}
  const sortBar=()=>`<div class="ppl-sort mf-sort" role="group" aria-label="정렬"><button type="button" data-mf-sort="recent" class="${sortBy==='recent'?'on':''}">최근 순</button><button type="button" data-mf-sort="stars" class="${sortBy==='stars'?'on':''}">중요도 순</button></div>`;
  async function viewMemo(v){await loadFolders();if(memoFolder&&memoFolder!=='__none'&&!fOf(memoFolder))memoFolder='';showF=!memoFolder;const list=(await R().all('memo')).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
-  const q=memoQ.trim().toLowerCase();const inF=list.filter(r=>inFolder(r,memoFolder));const shown=sortList(q?inF.filter(r=>[r.title,r.text,(r.tags||[]).join(' ')].join(' ').toLowerCase().includes(q)):inF);
-  const pin=shown.filter(r=>r.pinned),rest=shown.filter(r=>!r.pinned);
+  /* imefix-20261227: 검색 중에는 목록만 다시 그림 — 입력칸을 새로 만들면 핀인 · 한글 조합이 끊김 */
+  const listHtml=()=>{const q=memoQ.trim().toLowerCase();const inF=list.filter(r=>inFolder(r,memoFolder));const shown=sortList(q?inF.filter(r=>[r.title,r.text,(r.tags||[]).join(' ')].join(' ').toLowerCase().includes(q)):inF);
+   const pin=shown.filter(r=>r.pinned),rest=shown.filter(r=>!r.pinned);
+   return !list.length?emptyBox('memo'):!shown.length?`<p class="memo-none">${q?'찾는 메모가 없습니다.':'이 폴더에 메모가 없습니다.'}</p>`:`${pin.length?`<h4 class="memo-h">📌 고정</h4><div class="memo-grid">${pin.map(card).join('')}</div>`:''}${rest.length?`<h4 class="memo-h">${pin.length?'최근':'전체 메모'} <span>${rest.length}</span></h4><div class="memo-grid">${rest.map(card).join('')}</div>`:''}`};
   v.insertAdjacentHTML('beforeend',`<div class="memo-tools"><input id="memoSearch" type="search" placeholder="메모 검색 · 제목 · 내용 · #키워드" value="${esc(memoQ)}" autocomplete="off"><button type="button" class="btn primary" data-memo-new="memo">＋ 새 메모</button></div>${folderBar('memo',list,memoFolder)}${list.length?sortBar():''}
-  <div id="memoListBody">${!list.length?emptyBox('memo'):!shown.length?`<p class="memo-none">${q?'찾는 메모가 없습니다.':'이 폴더에 메모가 없습니다.'}</p>`:`${pin.length?`<h4 class="memo-h">📌 고정</h4><div class="memo-grid">${pin.map(card).join('')}</div>`:''}${rest.length?`<h4 class="memo-h">${pin.length?'최근':'전체 메모'} <span>${rest.length}</span></h4><div class="memo-grid">${rest.map(card).join('')}</div>`:''}`}</div>`);
-  const s=document.getElementById('memoSearch');s.addEventListener('input',()=>{memoQ=s.value;clearTimeout(s._t);s._t=setTimeout(()=>window.archiveShow?.('records','memo'),250)});if(memoQ){s.focus();s.setSelectionRange(s.value.length,s.value.length)}}
+  <div id="memoListBody">${listHtml()}</div>`);
+  const s=document.getElementById('memoSearch');s.addEventListener('input',()=>{memoQ=s.value;document.getElementById('memoListBody').innerHTML=listHtml()});if(memoQ){s.focus();s.setSelectionRange(s.value.length,s.value.length)}}
  async function viewIdea(v){await loadFolders();if(ideaFolder&&ideaFolder!=='__none'&&!fOf(ideaFolder))ideaFolder='';showF=!ideaFolder;
   const all=(await R().all('idea')).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));const list=sortList(all.filter(r=>inFolder(r,ideaFolder)));
   const topics=[...new Set(list.map(r=>r.topic||'미분류'))].sort((a,b)=>a==='미분류'?1:b==='미분류'?-1:a.localeCompare(b,'ko'));

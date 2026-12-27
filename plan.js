@@ -89,7 +89,7 @@
    if(k==='save'){keep();if(!t.title.trim()){wrap.querySelector('[data-t="title"]').focus();toast('할 일을 적어 주세요.');return}t.title=t.title.trim();await R().put(t);close();toast(isNew?'할 일을 추가했습니다.':'저장했습니다.');window.archiveRefresh?.()}});
   wrap.addEventListener('change',e=>{if(e.target.matches('[data-t="datein"]')){keep();t.date=e.target.value;draw()}});
   wrap.addEventListener('input',e=>{if(e.target.matches('[data-t="linkq"]'))searchLinks(e.target.value)});
-  wrap.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.matches('[data-t="title"]'))wrap.querySelector('[data-t="save"]').click()})}
+  wrap.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229&&e.target.matches('[data-t="title"]'))wrap.querySelector('[data-t="save"]').click()})}
  /* ── Schedule 화면 ── */
  async function viewSchedule(v){await window.archiveWork?.load?.().catch(()=>{});const all=sortTasks(await tasks()),today=ds();
   const marks={};all.forEach(t=>{if(!t.date)return;const m=marks[t.date]||(marks[t.date]={n:0,o:0});m.n++;if(!t.done)m.o++});

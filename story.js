@@ -169,13 +169,15 @@
     <h4 class="memo-h">최근 등록 <span>${cache.words.length}</span></h4>${recent.length?`<div class="area-list panel">${recent.map(wordRow).join('')}</div>`:'<div class="panel area-empty"><b>아직 등록한 단어가 없습니다</b><p>＋ 단어로 표제어 · 뜻 · 분류 · 예문부터 적어 보세요. 한 단어를 여러 분류에 연결할 수 있습니다.</p></div>'}`};
   draw();const inp=v.querySelector('#wordQ');inp.addEventListener('input',()=>{ui.q=inp.value;draw()})}
  /* ── 분류 페이지 ── */
- async function viewLangPage(v,k){const n=langName(k),ws=sortW(cache.words.filter(w=>langOf(w)===k&&match(w,ui.q.trim())));
+ async function viewLangPage(v,k){const n=langName(k);
+  /* imefix-20261227: 검색 중에는 목록만 다시 그림 — 입력칸을 새로 만들면 핀인 · 한글 조합이 끊김 */
+  const listHtml=()=>{const ws=sortW(cache.words.filter(w=>langOf(w)===k&&match(w,ui.q.trim())));return `<h4 class="memo-h">단어 <span>${ws.length}</span></h4>${ws.length?`<div class="area-list panel">${ws.map(wordRow).join('')}</div>`:`<p class="pday-none">${ui.q.trim()?'찾는 단어가 없습니다.':'아직 저장한 단어가 없습니다.'}</p>`}`};
   window.archiveCrumb?.([['story','Story'],['story/words','Words'],['',n]]);
   v.innerHTML=`<div class="wpage-h"><div><span class="wst big">언어</span><h2>${n}</h2><h3>${k==='ko'?'분류별로 모은 한국어 단어':'사전에서 저장한 단어 · 하위 분류는 다음에 추가됩니다'}</h3></div><button type="button" class="btn" data-area="dictionary">사전에서 찾기</button></div>
    ${k==='ko'?`<h4 class="memo-h">분류 <span>${menus().length}</span></h4><div class="wfolders">${menus().map(catCard).join('')}</div>`:''}
    <div class="memo-tools"><input id="wordQ" type="search" placeholder="${n} 단어에서 검색" value="${esc(ui.q)}" autocomplete="off"><button type="button" class="btn primary" data-word-new="lang-${k}">＋ 단어</button>${k==='ko'?'<button type="button" class="btn" data-word-bulk="">＋ 여러 단어</button>':''}</div>
-   <h4 class="memo-h">단어 <span>${ws.length}</span></h4>${ws.length?`<div class="area-list panel">${ws.map(wordRow).join('')}</div>`:`<p class="pday-none">${ui.q?'찾는 단어가 없습니다.':'아직 저장한 단어가 없습니다.'}</p>`}`;
-  let t=0;const inp=v.querySelector('#wordQ');inp.addEventListener('input',()=>{ui.q=inp.value;clearTimeout(t);t=setTimeout(()=>{if(!inp.isConnected)return;viewLangPage(v,k);const i=v.querySelector('#wordQ');i.focus();i.setSelectionRange(i.value.length,i.value.length)},inp.value?220:0)})}
+   <div id="wordList">${listHtml()}</div>`;
+  const inp=v.querySelector('#wordQ');inp.addEventListener('input',()=>{ui.q=inp.value;v.querySelector('#wordList').innerHTML=listHtml()})}
  async function viewCatPage(v,id){await load();if(/^lang-/.test(id))return viewLangPage(v,LANGS.some(l=>l[0]===id.slice(5))?id.slice(5):'ko');const c=cat(id);
   if(!c){window.archiveCrumb?.([['story','Story'],['story/words','Words'],['','찾을 수 없음']]);v.innerHTML='<div class="panel area-empty"><b>분류를 찾지 못했습니다</b><button type="button" class="btn" data-area="story/words">Words로</button></div>';return}
   const parent=c.parentId?cat(c.parentId):null;
@@ -185,7 +187,7 @@
    ${c.parentId?'':`<div class="wfolders">${kids(c.id).map(catCard).join('')}<button type="button" class="wfolder wfolder-add" data-wcat-new="${esc(c.id)}">＋ 분류 추가</button></div>`}
    <div class="memo-tools"><input id="wordQ" type="search" placeholder="이 분류에서 검색" value="${esc(ui.q)}" autocomplete="off"><button type="button" class="btn primary" data-word-new="${c.parentId?esc(c.id):''}">＋ 단어</button><button type="button" class="btn" data-word-bulk="${c.parentId?esc(c.id):''}">＋ 여러 단어</button></div>
    <h4 class="memo-h">단어 <span>${ws.length}</span></h4>${ws.length?`<div class="area-list panel">${ws.map(wordRow).join('')}</div>`:`<p class="pday-none">${ui.q?'찾는 단어가 없습니다.':'아직 이 분류에 연결한 단어가 없습니다.'}</p>`}`;
-  const inp=v.querySelector('#wordQ');inp.addEventListener('change',()=>{ui.q=inp.value;refresh()});inp.addEventListener('keydown',e=>{if(e.key==='Enter'){ui.q=inp.value;refresh()}})}
+  const inp=v.querySelector('#wordQ');inp.addEventListener('change',()=>{ui.q=inp.value;refresh()});inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){ui.q=inp.value;refresh()}})}
  /* ── 단어 페이지 ── */
  async function viewWordPage(v,id){await load();await window.archiveChars?.load?.().catch(()=>{});const w=cache.words.find(x=>x.id===id);
   if(!w){window.archiveCrumb?.([['story','Story'],['story/words','Words'],['','찾을 수 없음']]);v.innerHTML='<div class="panel area-empty"><b>단어를 찾지 못했습니다</b><p>삭제되었거나 다른 기기에서 아직 동기화되지 않았습니다.</p><button type="button" class="btn" data-area="story/words">Words로</button></div>';return}

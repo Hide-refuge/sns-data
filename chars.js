@@ -49,7 +49,7 @@
   if(ui.work==='__none'){body.innerHTML=`<h4 class="memo-h">작품 없음 <span>${none.length}</span></h4>${grid(none)}`}
   else if(ui.work){const l=all.filter(c=>(c.works||[]).includes(ui.work));body.innerHTML=`<h4 class="memo-h">📖 ${esc(ui.work)} <span>${l.length}</span></h4>${grid(l)}`}
   else{body.innerHTML=ws.map(w=>{const l=all.filter(c=>(c.works||[]).includes(w));return l.length?`<h4 class="memo-h">📖 ${esc(w)} <span>${l.length}</span></h4>${grid(l)}`:''}).join('')+(none.length?`<h4 class="memo-h">${ws.length?'작품 없음':'캐릭터'} <span>${none.length}</span></h4>${grid(none)}`:'')||'<p class="pday-none">찾는 캐릭터가 없습니다.</p>'}
-  const inp=v.querySelector('#charQ');inp.addEventListener('keydown',e=>{if(e.key==='Enter'){ui.q=inp.value;refresh()}});inp.addEventListener('search',()=>{ui.q=inp.value;refresh()})}
+  const inp=v.querySelector('#charQ');inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){ui.q=inp.value;refresh()}});inp.addEventListener('search',()=>{ui.q=inp.value;refresh()})}
  /* ── 캐릭터 페이지 ── */
  async function viewCharPage(v,id){await load();const c=cache.chars.find(x=>x.id===id);
   if(!c){window.archiveCrumb?.([['story','Story'],['story/characters','Characters'],['','찾을 수 없음']]);v.innerHTML='<div class="panel area-empty"><b>캐릭터를 찾지 못했습니다</b><p>삭제되었거나 다른 기기에서 아직 동기화되지 않았습니다.</p><button type="button" class="btn" data-area="story/characters">Characters로</button></div>';return}
