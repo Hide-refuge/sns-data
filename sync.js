@@ -10,6 +10,10 @@ const errorText=e=>e?.message||String(e);
 const sync={active:false};window.scrapSync=sync;
 /* memo-20261218: 기록(records) 동기화 · 저장 형식 version 2 */
 const STORES=['folders','posts','records'];
+/* drivephotos-20261227: 사진은 따로, 글만 동기화 · Drive 저장 형식 version 3(이 기기 안의 형식은 그대로 2) */
+const TEXT_LIMIT=20*1024*1024,FORMAT='3';
+let remoteFormat=null,missingPhotos=0;
+const photos=()=>{const p=window.scrapDrivePhotos;if(!p)throw Error('drivephotos.js 파일이 없습니다. GitHub에 함께 올렸는지 확인해 주세요. 자료는 바꾸지 않았습니다.');p.use(request);return p};
 let token='',tokenClient=null,remoteId=null,revision=null,loaded=false,busy=false;
 // Only a logout preference is stored; Google access tokens are never persisted.
 const LOGOUT_KEY='curated-drive-manual-logout-v1';
@@ -130,35 +134,55 @@ function showTimingOnPage(entry){
 }
 let work=Promise.resolve();
 const clone=v=>JSON.parse(JSON.stringify(v));
-const bytes=v=>new TextEncoder().encode(JSON.stringify(v)).byteLength;
 const fmt=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';
 const stamp=()=>new Date().toISOString();
 function info(){
  if($('syncModeInfo'))$('syncModeInfo').textContent='Google Drive 앱 전용 저장소 · 수동 새로고침 · 저장 시 업로드';
- if($('syncUsageInfo'))$('syncUsageInfo').textContent='현재 데이터 크기(추정): '+fmt(bytes(snapshot));
+ const usage=$('syncUsageInfo');if(!usage)return;
+ const text=JSON.stringify(snapshot),pics=window.scrapDrivePhotos?.scan(text)||[],pic=pics.reduce((n,p)=>n+p.end-p.start,0);
+ usage.textContent='동기화로 보내는 글 자료(추정): '+fmt(Math.max(0,new TextEncoder().encode(text).byteLength-pic))+' / 최대 '+fmt(TEXT_LIMIT).replace('.00','')+(pics.length?' · 사진 '+pics.length+'장('+fmt(Math.round(pic*.75))+')은 '+(remoteFormat===FORMAT||!sync.active?'':'다음 동기화 때 ')+'사진 폴더에 따로 저장':'');
 }
 sync.usageRefresh=info;
+/* 사진을 뗀 매일 사본을 '가져오기'로 되살릴 때 사진을 다시 붙임 */
+sync.restorePhotos=async text=>{
+ if(!sync.active)throw Error('이 백업의 사진은 Google Drive에 있습니다. 먼저 Google 계정으로 로그인해 주세요.');
+ const r=await photos().unpack(text,[JSON.stringify(snapshot)]);window.scrapDrivePhotos.settled();
+ return r;
+};
 function enqueue(fn){const task=work.then(fn);work=task.catch(()=>{});return task}
-async function request(url,options={}){
+async function request(url,options={},as=''){
  if(!token)throw Error('Google 계정으로 로그인해 주세요.');
  const headers=new Headers(options.headers||{});headers.set('Authorization','Bearer '+token);
  const response=await fetch(url,{...options,headers});
  if(!response.ok){let body='';try{body=await response.text()}catch{}
- if(response.status===401){msg('Google 인증이 만료되었습니다. 다시 로그인해 주세요.');throw Error('Google 인증 만료: 다시 로그인해 주세요.')}
- if(response.status===403)throw Error('Google Drive 접근 거부: API 활성화와 drive.appdata 권한을 확인하세요. '+body.slice(0,200));
- throw Error('Drive HTTP '+response.status+': '+body.slice(0,300));}
+ if(response.status===401){msg('Google 인증이 만료되었습니다. 다시 로그인해 주세요.');throw Object.assign(Error('Google 인증 만료: 다시 로그인해 주세요.'),{status:401})}
+ if(response.status===403)throw Object.assign(Error('Google Drive 접근 거부: API 활성화와 drive.appdata 권한을 확인하세요. '+body.slice(0,200)),{status:403});
+ throw Object.assign(Error('Drive HTTP '+response.status+': '+body.slice(0,300)),{status:response.status});}
+ if(as==='response')return response;
  if(response.status===204)return null;
  const t=await response.text();return t?JSON.parse(t):null;
 }
 async function locate(){
  const q=encodeURIComponent("name='"+FILE+"' and trashed=false");
- const url=API+'?spaces=appDataFolder&q='+q+'&fields=nextPageToken,files(id,name,version,modifiedTime)&page_size=100';
+ const url=API+'?spaces=appDataFolder&q='+q+'&fields=nextPageToken,files(id,name,version,modifiedTime,appProperties)&page_size=100';
  const result=await request(url);
  const found=(result.files||[]).sort((a,b)=>String(b.modifiedTime||'').localeCompare(String(a.modifiedTime||'')))[0];
- remoteId=found?.id||null;revision=found?.version||null;
+ remoteId=found?.id||null;revision=found?.version||null;remoteFormat=found?(found.appProperties?.format||'2'):null;
 }
+/* Drive의 글을 받아 사진을 다시 붙임. 이 기기에 있는 사진은 새로 받지 않음 */
+async function readRemote(){
+ missingPhotos=0;
+ if(!remoteId)return {version:2,folders:[],posts:[],records:[],fontSettings:null,modifiedAt:null};
+ const raw=await request(API+'/'+encodeURIComponent(remoteId)+'?alt=media');
+ const text=JSON.stringify(validate(raw));
+ if(!text.includes('cbhimg://'))return JSON.parse(text);
+ const have=[JSON.stringify(snapshot)];if(baseSnapshot)have.push(JSON.stringify(baseSnapshot));
+ const r=await photos().unpack(text,have,(n,all)=>msg('사진 받는 중 '+n+' / '+all+'장'));missingPhotos=r.missing;
+ return validate(JSON.parse(r.text));
+}
+const missingNote=()=>missingPhotos?'\n사진 '+missingPhotos+'장을 Drive에서 찾지 못했습니다. 사진이 있는 다른 기기에서 내용을 고친 뒤 동기화하면 다시 저장됩니다.':'';
 function validate(data){
- if(!data||(data.version!==1&&data.version!==2)||!Array.isArray(data.folders)||!Array.isArray(data.posts)||(data.records!=null&&!Array.isArray(data.records)))throw Error('Drive 저장 파일 형식이 올바르지 않습니다. 기존 데이터를 덮어쓰지 않았습니다.');
+ if(!data||![1,2,3].includes(data.version)||!Array.isArray(data.folders)||!Array.isArray(data.posts)||(data.records!=null&&!Array.isArray(data.records)))throw Error('Drive 저장 파일 형식이 올바르지 않습니다. 기존 데이터를 덮어쓰지 않았습니다.');
  const records=Array.isArray(data.records)?data.records:[];
  if(data.folders.some(x=>!x||typeof x.id!=='string')||data.posts.some(x=>!x||typeof x.id!=='string')||records.some(x=>!x||typeof x.id!=='string'))throw Error('저장 데이터의 ID가 잘못되었습니다.');
  return {version:2,folders:data.folders,posts:data.posts,records,fontSettings:data.fontSettings??null,modifiedAt:data.modifiedAt??null};
@@ -171,10 +195,13 @@ async function download(){
   msg('미동기화 로컬 변경 사항이 있어 Drive 데이터로 덮어쓰지 않았습니다.');return;
  }
  await locate();
- const next=remoteId?validate(await request(API+'/'+encodeURIComponent(remoteId)+'?alt=media')):{version:2,folders:[],posts:[],records:[],fontSettings:null,modifiedAt:null};
+ /* 지난번에 받은 뒤 Drive 파일이 바뀌지 않았으면 다시 받지 않음 */
+ if(remoteId&&localReady&&baseRevision!=null&&String(baseRevision)===String(revision)&&!JSON.stringify(snapshot).includes('cbhimg://')){loaded=true;missingPhotos=0;info();syncState();return}
+ const next=await readRemote();
  const previous=clone(snapshot),oldBase=baseRevision;
  snapshot=next;baseRevision=revision;baseSnapshot=null;localReady=true;loaded=true;
  try{await rememberSnapshot()}catch(e){snapshot=previous;baseRevision=oldBase;throw e}
+ window.scrapDrivePhotos?.settled();
  info();syncState();
 }
 async function checkRevision(){
@@ -189,15 +216,25 @@ async function upload(next,operation='저장'){
  if(!loaded)throw Error('클라우드 데이터를 아직 불러오지 못했습니다.');
  const tRevision=clock();await checkRevision();mark('저장 전 버전 확인',tRevision);
  const data=validate({...next,modifiedAt:stamp()});
- if(bytes(data)>20*1024*1024)throw Error('Drive 데이터가 20MB를 초과했습니다. 이미지 분리 저장 방식이 필요합니다. 기존 Drive 데이터는 변경하지 않았습니다.');
+ const tPack=clock(),ph=photos(),packed=await ph.pack(JSON.stringify({...data,version:3}));mark('사진 분리',tPack);
+ if(new TextEncoder().encode(packed.text).byteLength>TEXT_LIMIT)throw Error('사진을 뺀 글 자료가 20MB를 초과했습니다. 기존 Drive 데이터는 변경하지 않았습니다.');
+ if(remoteId&&remoteFormat!==FORMAT){ // 처음 한 번: 바꾸기 전 파일을 통째로 보관
+  const tKeep=clock();msg('처음 한 번: 바꾸기 전 자료를 백업 폴더에 보관하는 중…');
+  const old=await request(API+'/'+encodeURIComponent(remoteId)+'?alt=media');
+  if(typeof window.scrapDriveKeepOriginal!=='function')throw Error('drivecopy.js 파일이 옛 버전입니다. GitHub에 함께 올렸는지 확인해 주세요.');
+  await window.scrapDriveKeepOriginal(old,request);mark('바꾸기 전 원본 보관',tKeep);
+ }
+ const tPhotos=clock(),put=await ph.ensure(packed.photos,data,(n,all)=>msg('사진 폴더에 저장하는 중 '+n+' / '+all+'장'));mark('사진 저장(새 사진 '+put.uploaded+'장)',tPhotos);
+ await checkRevision(); // 사진을 올리는 동안 다른 기기가 저장했는지 다시 확인
+ msg('글 자료 저장하는 중…');
  const tEncode=clock();
  const boundary='scraphub_'+Math.random().toString(36).slice(2);
- const meta=remoteId?{}:{name:FILE,parents:['appDataFolder'],mimeType:'application/json'};
- const body='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(data)+'\r\n--'+boundary+'--';
+ const meta={appProperties:{format:FORMAT},...(remoteId?{}:{name:FILE,parents:['appDataFolder'],mimeType:'application/json'})};
+ const body='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(meta)+'\r\n--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+packed.text+'\r\n--'+boundary+'--';
  const url='https://www.googleapis.com/upload/drive/v3/files'+(remoteId?'/'+encodeURIComponent(remoteId):'')+'?uploadType=multipart&fields=id,version';
  mark('JSON 직렬화 및 업로드 준비',tEncode);
  const tUpload=clock();const result=await request(url,{method:remoteId?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body});mark('Google Drive 업로드',tUpload);
- remoteId=result.id;
+ remoteId=result.id;remoteFormat=FORMAT;
  // Fetch the authoritative Drive revision after each successful upload.
  const tAfter=clock();const current=await request(API+'/'+encodeURIComponent(remoteId)+'?fields=id,version');mark('업로드 후 버전 재조회',tAfter);
  if(!current?.version)throw Error('Drive 저장은 완료되었지만 최신 버전을 확인하지 못했습니다. 지금 동기화 후 다시 시도해 주세요.');
@@ -327,7 +364,7 @@ async function uploadPending(){
   if(!baseSnapshot){
    if(baseRevision!==null)throw Error('기준 사본이 없는 기존 미동기화 수정은 안전하게 자동 병합할 수 없습니다. 로컬 자료를 보존하고 동기화를 중단했습니다.');
    // 최초 추가 병합: 기존 항목 수정 및 삭제는 허용하지 않습니다.
-   const remote=remoteId?validate(await request(API+'/'+encodeURIComponent(remoteId)+'?alt=media')):{version:2,folders:[],posts:[],records:[],fontSettings:null,modifiedAt:null};
+   const remote=await readRemote();
    const merged=clone(remote);let added=0;
    for(const store of STORES){
     const m=new Map(remote[store].map(x=>[x.id,x]));
@@ -344,7 +381,7 @@ async function uploadPending(){
    if(!confirm('최초 추가 병합: 새 항목 '+added+'개 / 결과 폴더 '+merged.folders.length+'개, 스크랩 '+merged.posts.length+'개. 업로드하시겠습니까?'))return false;
    await upload(merged,'최초 추가 병합');dirty=false;baseRevision=revision;baseSnapshot=null;await rememberSnapshot();syncState();return true;
   }
-  const remote=remoteId?validate(await request(API+'/'+encodeURIComponent(remoteId)+'?alt=media')):{version:2,folders:[],posts:[],records:[],fontSettings:null,modifiedAt:null};
+  const remote=await readRemote();
   const result=mergeThreeWay(baseSnapshot,snapshot,remote);
   const conflictCount=result.conflicts.length;
   // CBH_CONFLICT_MODAL_V1: 각 충돌 항목을 로컬 또는 Drive 기준으로 선택합니다.
@@ -387,7 +424,9 @@ async function reload(){
  try{
   await work;
   if(dirty){const done=await enqueue(uploadPending);if(done)msg('Google Drive 업로드 완료 · '+new Date().toLocaleTimeString('ko-KR'))}
-  else{await download();msg('Google Drive 최신 데이터 확인 완료 · '+new Date().toLocaleTimeString('ko-KR'))}
+  else{await download();
+   if(!dirty&&remoteId&&remoteFormat!==FORMAT){await enqueue(async()=>{if(dirty)return;await upload(clone(snapshot),'사진 분리 저장으로 전환');baseRevision=revision;await rememberSnapshot()});msg('사진을 「'+photos().FOLDER+'」 폴더로 옮겼습니다 · '+new Date().toLocaleTimeString('ko-KR'))}
+   else msg('Google Drive 최신 데이터 확인 완료 · '+new Date().toLocaleTimeString('ko-KR')+missingNote())}
   await window.scrapRefresh?.();await window.scrapFontCloudRefresh?.();syncState();
   window.scrapDriveCopy?.(clone(snapshot),request); /* drivecopy-20261220: 내 드라이브에 보이는 사본 저장(실패해도 동기화에는 영향 없음) */
  }catch(e){msg('동기화 중단: '+errorText(e));alert('동기화 중단: '+errorText(e)+'\n로컬 변경 사항은 유지됩니다.')}
@@ -437,8 +476,8 @@ async function importMigration(event){
 }
 function draw(){const root=$('syncControls');if(!root)return;
  if(!cfg.clientId){root.innerHTML='<p class="warning">Google OAuth 클라이언트 ID 설정이 없습니다.</p>';return}
- if(sync.active){root.innerHTML='<div class="actions"><button class="btn" id="syncNow">지금 동기화</button><button class="btn" id="migrateLocal">이 기기 로컬 자료 복사</button><button class="btn" id="importMigration">통합 JSON 복원</button><input type="file" id="migrationFile" accept=".json,application/json" style="display:none"><button class="btn" id="syncLogout">Google 로그아웃</button></div><p class="hint">Drive의 앱 전용 숨김 저장소에 저장하고, 동기화할 때마다 내 드라이브 「Curated by Hide 백업」 폴더에 보이는 사본(최근 30일)을 남깁니다. 다른 기기의 수정이 있다면 작업 전 지금 동기화를 누르세요. 기존 Supabase는 삭제하지 않았습니다.</p>';
- $('syncNow').onclick=reload;$('migrateLocal').onclick=migrateLocal;$('importMigration').onclick=()=>$('migrationFile').click();$('migrationFile').onchange=importMigration;$('syncLogout').onclick=()=>{setLoggedOutHere(true);clearSessionToken();token='';sync.active=false;loaded=false;remoteId=null;revision=null;draw();syncState();msg('로그아웃 상태 · 마지막 Drive 사본 표시(있는 경우, 읽기 전용)');window.scrapRefresh?.();window.scrapFontCloudRefresh?.()};
+ if(sync.active){root.innerHTML='<div class="actions"><button class="btn" id="syncNow">지금 동기화</button><button class="btn" id="migrateLocal">이 기기 로컬 자료 복사</button><button class="btn" id="importMigration">통합 JSON 복원</button><input type="file" id="migrationFile" accept=".json,application/json" style="display:none"><button class="btn" id="syncLogout">Google 로그아웃</button></div><p class="hint">글은 Drive의 앱 전용 숨김 저장소에, 사진은 내 드라이브 「Curated by Hide 사진」 폴더에 한 장씩 저장합니다. 사진 폴더를 지우면 다른 기기에서 사진이 보이지 않습니다. 동기화할 때마다 내 드라이브 「Curated by Hide 백업」 폴더에 보이는 사본(최근 30일)을 남깁니다. 다른 기기의 수정이 있다면 작업 전 지금 동기화를 누르세요. 기존 Supabase는 삭제하지 않았습니다.</p>';
+ $('syncNow').onclick=reload;$('migrateLocal').onclick=migrateLocal;$('importMigration').onclick=()=>$('migrationFile').click();$('migrationFile').onchange=importMigration;$('syncLogout').onclick=()=>{setLoggedOutHere(true);clearSessionToken();token='';sync.active=false;loaded=false;remoteId=null;revision=null;remoteFormat=null;window.scrapDrivePhotos?.reset();draw();syncState();msg('로그아웃 상태 · 마지막 Drive 사본 표시(있는 경우, 읽기 전용)');window.scrapRefresh?.();window.scrapFontCloudRefresh?.()};
  }else{root.innerHTML='<div class="actions"><button class="btn primary" id="googleLogin">Google 계정으로 로그인</button></div><p class="hint">저장용 Google 계정으로 로그인하세요.<br>최초 로그인 시 Drive 권한을 승인해야 합니다.</p>';
  $('googleLogin').onclick=()=>{
  if(!tokenClient){alert('Google 로그인 모듈을 불러오는 중입니다. 잠시 후 다시 시도해 주세요.');return}
@@ -456,7 +495,7 @@ async function onToken(response){
  silentAttempt=false;setLoggedOutHere(false);
  saveSessionToken(response.access_token,response.expires_in);
  token=response.access_token;sync.active=true;loaded=false;draw();msg('Google Drive 데이터를 불러오는 중…');
- try{await download();await window.scrapRefresh?.();await window.scrapFontCloudRefresh?.();msg('Google Drive 연결됨 · 폴더 '+snapshot.folders.length+'개 · 스크랩 '+snapshot.posts.length+'개')}
+ try{await download();await window.scrapRefresh?.();await window.scrapFontCloudRefresh?.();msg('Google Drive 연결됨 · 폴더 '+snapshot.folders.length+'개 · 스크랩 '+snapshot.posts.length+'개'+missingNote())}
  catch(e){sync.active=false;token='';loaded=false;clearSessionToken();draw();msg('연결 실패: '+errorText(e));alert('Google Drive 연결 실패: '+errorText(e))}
 }
 function initGIS(){
@@ -475,7 +514,7 @@ function initGIS(){
  const restored=readSessionToken();
  if(restored){
   token=restored;sync.active=true;draw();msg('이 탭의 Google Drive 연결을 복원하는 중…');
-  (async()=>{try{await download();await window.scrapRefresh?.();await window.scrapFontCloudRefresh?.();msg('Google Drive 연결 복원됨 · 폴더 '+snapshot.folders.length+'개 · 스크랩 '+snapshot.posts.length+'개')}
+  (async()=>{try{await download();await window.scrapRefresh?.();await window.scrapFontCloudRefresh?.();msg('Google Drive 연결 복원됨 · 폴더 '+snapshot.folders.length+'개 · 스크랩 '+snapshot.posts.length+'개'+missingNote())}
    catch(e){token='';sync.active=false;loaded=false;clearSessionToken();draw();msg('세션이 만료되었거나 연결이 실패했습니다. Google 로그인 버튼을 눌러 주세요.')}})();
   return;
  }

@@ -27,16 +27,27 @@
    :l.ok?`📁 보이는 사본: ${l.at} 저장 · 「${FOLDER}」 폴더의 ${l.name} (${l.size}) · 최근 ${KEEP}일치 보관${l.trashed?` · 오래된 사본 ${l.trashed}개 휴지통으로`:''}`
    :`📁 보이는 사본 저장 실패 (${l.at}): ${l.err} · 원본 동기화는 정상입니다`;
   el.classList.toggle('bad',!!l&&!l.ok)}
+ async function backupFolder(request){
+  const fq=encodeURIComponent(`name=${qs(FOLDER)} and mimeType=${qs(FOLDER_MIME)} and trashed=false`);
+  let folder=((await request(`${API}?q=${fq}&fields=files(id,name)&pageSize=10`))?.files||[])[0];
+  if(!folder)folder=await request(`${API}?fields=id,name`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:FOLDER,mimeType:FOLDER_MIME})});
+  return folder}
+ /* 사진 분리 저장으로 바꾸기 전 원본을 한 번 보관(30일 정리 대상이 아님 · '가져오기'로 되살릴 수 있는 형식) */
+ window.scrapDriveKeepOriginal=async(old,request,now=new Date())=>{
+  const folder=await backupFolder(request),name='사진 분리 전 원본-'+ymd(now)+'.json';
+  const nq=encodeURIComponent(`name=${qs(name)} and ${qs(folder.id)} in parents and trashed=false`);
+  if(((await request(`${API}?q=${nq}&fields=files(id)&pageSize=1`))?.files||[])[0])return;
+  const b='cbh'+Math.random().toString(36).slice(2),body=JSON.stringify({...old,version:1,exportedAt:ymd(now),records:old?.records||[]});
+  await request(`${UP}?uploadType=multipart&fields=id`,{method:'POST',headers:{'Content-Type':`multipart/related; boundary=${b}`},body:`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({name,parents:[folder.id],mimeType:'application/json'})}\r\n--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${body}\r\n--${b}--`})};
  /* 사본 저장: snap = 동기화가 끝난 Drive 원본 내용, request = sync.js의 인증된 요청 함수 */
  async function saveCopy(snap,request,now=new Date()){
   const today=ymd(now),name=PREFIX+today+'.json';
   try{
    const payload={version:1,exportedAt:today,copyOf:'curated-by-hide-v1.json',savedAt:now.toISOString(),folders:snap?.folders||[],posts:snap?.posts||[],records:snap?.records||[]};
-   const body=JSON.stringify(payload);
+   /* drivephotos-20261227: 사진 폴더에 있는 사진은 표시만 남겨 사본을 작게 만듦 */
+   let body=JSON.stringify(payload);const slim=await window.scrapDrivePhotos?.forCopy(body);if(slim&&slim!==body)body=JSON.stringify({...JSON.parse(slim),version:3,photos:'내 드라이브 「'+window.scrapDrivePhotos.FOLDER+'」 폴더'});
    /* 1) 폴더 찾기 → 없으면 만들기 */
-   const fq=encodeURIComponent(`name=${qs(FOLDER)} and mimeType=${qs(FOLDER_MIME)} and trashed=false`);
-   let folder=((await request(`${API}?q=${fq}&fields=files(id,name)&pageSize=10`))?.files||[])[0];
-   if(!folder)folder=await request(`${API}?fields=id,name`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:FOLDER,mimeType:FOLDER_MIME})});
+   const folder=await backupFolder(request);
    /* 2) 오늘 파일이 있으면 내용만 바꾸고, 없으면 새로 만들기 */
    const nq=encodeURIComponent(`name=${qs(name)} and ${qs(folder.id)} in parents and trashed=false`);
    const same=((await request(`${API}?q=${nq}&fields=files(id,name)&pageSize=10`))?.files||[])[0];
