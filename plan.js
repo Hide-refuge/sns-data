@@ -34,11 +34,11 @@
  document.addEventListener('click',e=>{const n=e.target.closest('[data-calnav]');if(!n)return;const k=n.dataset.calnav,v=Number(n.dataset.v);
   calMonth[k]=v===0?ds():addMonths((calMonth[k]||ds()).slice(0,8)+'01',v);window.archiveRefresh?.()});
  /* ── 할 일 ── */
- const taskRow=t=>{const over=!t.done&&t.date&&t.date<ds();const lk=(t.links||[]).length;
+ const taskRow=(t,o)=>{const over=!t.done&&t.date&&t.date<ds();const lk=(t.links||[]).length;
   return `<div class="ptask ${t.done?'done':''} p${t.priority||2}" data-task="${esc(t.id)}">
    <button type="button" class="ptask-chk" data-task-done="${esc(t.id)}" aria-label="${t.done?'완료 취소':'완료'}"></button>
    <button type="button" class="ptask-main" data-task-open="${esc(t.id)}"><span class="ptask-t">${esc(t.title||'제목 없음')}</span>
-    <span class="ptask-m">${t.date?`<em class="${over?'over':''}">${rel(t.date)} · ${label(t.date)}</em>`:'<em>날짜 없음</em>'}${t.repeat?`<em>↻ ${repLabel(t.repeat)}</em>`:''}${lk?`<em>🔗 ${lk}</em>`:''}${t.projectId&&window.archiveWork?.pname(t.projectId)?`<em class="proj">📁 ${esc(window.archiveWork.pname(t.projectId))}</em>`:''}<em class="pri">${PRI.find(p=>p[0]===(t.priority||2))[1]}</em></span></button></div>`};
+    <span class="ptask-m">${t.date?`<em class="${over?'over':''}">${rel(t.date)} · ${label(t.date)}</em>`:'<em>날짜 없음</em>'}${t.repeat?`<em>↻ ${repLabel(t.repeat)}</em>`:''}${lk?`<em>🔗 ${lk}</em>`:''}${typeof o?.proj==='string'?(o.proj?`<em class="proj">${esc(o.proj)}</em>`:''):t.projectId&&window.archiveWork?.pname(t.projectId)?`<em class="proj">📁 ${esc(window.archiveWork.pname(t.projectId))}</em>`:''}<em class="pri">${PRI.find(p=>p[0]===(t.priority||2))[1]}</em></span></button></div>`};
  async function tasks(){return (await R().all('task'))}
  const sortTasks=l=>l.sort((a,b)=>(a.done-b.done)||String(a.date||'9999').localeCompare(String(b.date||'9999'))||(a.priority||2)-(b.priority||2)||String(a.createdAt).localeCompare(String(b.createdAt)));
  async function toggleDone(id){const all=await tasks(),t=all.find(x=>x.id===id);if(!t)return;
@@ -55,6 +55,7 @@
   el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2600)}
  /* 할 일 편집 창 */
  async function taskSheet(t,date,pre={}){const isNew=!t;t=t?JSON.parse(JSON.stringify(t)):{id:uidP(),type:'task',title:'',date:date==null?ds():date,priority:2,repeat:'',done:false,links:[],projectId:pre.projectId||''};
+  const stg=()=>projs.find(p=>p.id===t.projectId)?.stages||[]; /* projtabs-20261231: 프로젝트의 단계 */
   await window.archiveWork?.load?.().catch(()=>{});const projs=(window.archiveWork?.projects?.()||[]).filter(p=>p.status!=='done'||p.id===t.projectId);
   const recs=(await R().all()).filter(r=>['memo','idea','diary'].includes(r.type));
   const wrap=document.createElement('div');wrap.className='memo-sheet plan-sheet';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');
@@ -66,6 +67,7 @@
    <div class="plan-field"><label>중요도</label><div class="plan-chips">${PRI.map(([v,n,c])=>`<button type="button" data-t="pri" data-v="${v}" class="${(t.priority||2)===v?'on':''} ${c}">${n}</button>`).join('')}</div></div>
    <div class="plan-field"><label>반복</label><div class="plan-chips">${REP.map(([k,n])=>`<button type="button" data-t="rep" data-v="${k}" class="${(t.repeat||'')===k?'on':''}">${n}</button>`).join('')}</div>${t.repeat&&!t.date?'<p class="plan-hint">반복하려면 날짜가 필요합니다.</p>':''}</div>
    ${projs.length?`<div class="plan-field"><label>프로젝트</label><div class="plan-chips"><button type="button" data-t="proj" data-v="" class="${!t.projectId?'on':''}">없음</button>${projs.map(p=>`<button type="button" data-t="proj" data-v="${esc(p.id)}" class="${t.projectId===p.id?'on':''}">📁 ${esc(p.title||'제목 없음')}</button>`).join('')}</div></div>`:''}
+   ${stg().length?`<div class="plan-field"><label>단계</label><div class="plan-chips">${[{id:'',name:'단계 없음'},...stg()].map(x=>`<button type="button" data-t="stage" data-v="${esc(x.id)}" class="${(stg().some(y=>y.id===t.stage)?t.stage:'')===x.id?'on':''}">${esc(x.name)}</button>`).join('')}</div></div>`:''}
    <div class="plan-field"><label>연결</label><div class="plan-links">${(t.links||[]).map((l,i)=>`<span class="memo-tag">🔗 ${esc(linkName(l))}<button type="button" data-t="unlink" data-v="${i}" aria-label="연결 해제">×</button></span>`).join('')||'<span class="memo-tag-hint">관련 메모·일기·스크랩을 붙일 수 있습니다.</span>'}</div>
     <input type="search" class="plan-linkq" data-t="linkq" placeholder="연결할 메모·스크랩 검색"><div class="plan-linkres"></div></div>
    <div class="plan-actions"><button type="button" class="btn primary" data-t="save">${isNew?'추가':'저장'}</button></div></div>`};
@@ -80,7 +82,8 @@
   wrap.addEventListener('click',async e=>{const b=e.target.closest('[data-t]');if(!b)return;const k=b.dataset.t;
    if(k==='close')return close();
    if(k==='date'){keep();t.date=b.dataset.v;if(!t.date)t.repeat='';draw();return}
-   if(k==='proj'){keep();t.projectId=b.dataset.v;draw();return}
+   if(k==='proj'){keep();if(t.projectId!==b.dataset.v){delete t.stage;delete t.srcDoc;delete t.srcText}t.projectId=b.dataset.v;draw();return}
+   if(k==='stage'){keep();if(b.dataset.v)t.stage=b.dataset.v;else delete t.stage;draw();return}
    if(k==='pri'){keep();t.priority=Number(b.dataset.v);draw();return}
    if(k==='rep'){keep();t.repeat=b.dataset.v;if(t.repeat&&!t.date)t.date=ds();draw();return}
    if(k==='unlink'){keep();t.links.splice(Number(b.dataset.v),1);draw();return}

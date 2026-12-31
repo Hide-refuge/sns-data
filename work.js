@@ -64,24 +64,17 @@
  async function viewProjectPage(v,id){await load();await window.archiveProjDoc?.load();const p=cache.projects.find(x=>x.id===id);
   if(!p){window.archiveCrumb?.([['work','Work'],['work/project','Project'],['','찾을 수 없음']]);v.innerHTML='<div class="panel area-empty"><b>프로젝트를 찾지 못했습니다</b><p>삭제되었거나 다른 기기에서 아직 동기화되지 않았습니다.</p><button type="button" class="btn" data-area="work/project">Project로</button></div>';return}
   window.archiveCrumb?.([['work','Work'],['work/project','Project'],['',p.title||'프로젝트']]);
-  const n=projProg(p),l=P()?.sortTasks?P().sortTasks(projTasks(p)):projTasks(p),g=cache.goals.find(x=>x.id===p.goalId),row=P()?.taskRow||(t=>esc(t.title));
+  const n=projProg(p),l=P()?.sortTasks?P().sortTasks(projTasks(p)):projTasks(p),g=cache.goals.find(x=>x.id===p.goalId);
   v.innerHTML=`<div class="wpage-h"><div><span class="wst big st-${esc(p.status||'todo')}">${stName(p.status)}</span><h2>${p.icon?esc(p.icon)+' ':''}${esc(p.title||'제목 없는 프로젝트')}</h2>
     <h3>${p.start||p.due?`${short(p.start)||'시작 미정'} ~ ${short(p.due)||'마감 미정'}${p.due&&p.status!=='done'?' · '+dday(p.due):''}`:'기간 미정'}</h3></div>
     <button type="button" class="btn" data-proj-edit="${esc(p.id)}">편집</button></div>
    <div class="plan-chips wst-chips" role="group" aria-label="상태 바꾸기">${ST.map(([k,nm])=>`<button type="button" data-proj-status="${k}" data-id="${esc(p.id)}" class="${(p.status||'todo')===k?'on':''} st-${k}">${nm}</button>`).join('')}</div>
    <div class="panel wprog"><div class="wprog-h"><b>${n}%</b><span>${l.length?`할 일 ${l.filter(t=>t.done).length}/${l.length} 완료`:p.status==='done'?'완료된 프로젝트':'할 일을 추가하면 진행률이 계산됩니다'}</span></div>${bar(n)}
     <div class="wprog-g">${g?`<button type="button" class="memo-tag" data-goal-open="${esc(g.id)}">◎ 목표 · ${esc(g.title)}</button>`:'<span class="memo-tag-hint">연결된 목표 없음 · 편집에서 목표를 고를 수 있습니다</span>'}</div></div>
-   <section class="pday-sec"><div class="pday-h"><h4>할 일 <span>${l.filter(t=>!t.done).length}/${l.length}</span></h4><button type="button" class="btn" data-task-new="" data-project="${esc(p.id)}">＋ 할 일</button></div>
-    <div class="memo-tools"><input id="projQuick" class="ptask-quick" placeholder="＋ 이 프로젝트에 할 일 빠르게 추가 (Enter)" autocomplete="off"></div>
-    ${l.length?`<div class="panel ptask-list">${l.map(row).join('')}</div>`:'<p class="pday-none">아직 할 일이 없습니다.</p>'}</section>
-   <section class="pday-sec"><div class="pday-h"><h4>설명</h4></div>${p.desc?`<div class="panel wdesc">${esc(p.desc).replace(/\n/g,'<br>')}</div>`:'<p class="pday-none">설명이 없습니다. 편집에서 적을 수 있습니다.</p>'}</section>
-   ${window.archiveProjDoc?.section(p)||''}
-   <section class="pday-sec"><div class="pday-h"><h4>연결한 메모 · 스크랩 <span>${(p.links||[]).length}</span></h4></div>${linksHtml(p.links)}</section>`;
-  const qk=document.getElementById('projQuick');qk?.addEventListener('keydown',async e=>{if(e.key!=='Enter'||e.isComposing)return;const t=qk.value.trim();if(!t)return;
-   await R().put({id:uid(),type:'task',title:t,date:'',priority:2,repeat:'',done:false,links:[],projectId:p.id});qk.value='';toast('할 일을 추가했습니다.');refresh()})}
+   <div id="projBody"></div>`;
+  /* projtabs-20261231: 아래쪽은 탭(projtabs.js) */
+  const T=window.archiveProjTabs,box=document.getElementById('projBody');if(T)T.mount(box,p,l,linkName);else box.innerHTML='<div class="warning">프로젝트 화면을 다 불러오지 못했습니다. 새로고침해 주세요.</div>'}
  function linkName(l){if(l.kind==='post'){const x=(typeof posts!=='undefined'?posts:[]).find(y=>y.id===l.id);return x?'스크랩 · '+(x.title||''):'삭제된 스크랩'}const r=(cache.recs||[]).find(y=>y.id===l.id);return r?KIND[r.type]+' · '+(r.title||(r.date||'제목 없음')):'삭제된 기록'}
- function linksHtml(ls){if(!ls||!ls.length)return '<p class="pday-none">연결한 항목이 없습니다. 편집에서 붙일 수 있습니다.</p>';
-  return `<div class="area-list panel">${ls.map(l=>l.kind==='post'?`<button type="button" class="area-row" data-area-post="${esc(l.id)}"><span class="area-row-t">${esc(linkName(l))}</span></button>`:`<button type="button" class="area-row" data-memo-open="${esc(l.id)}"><span class="area-row-t">${esc(linkName(l))}</span></button>`).join('')}</div>`}
  /* ── Goal 화면 ── */
  async function viewGoal(v){await load();const today=ds(),all=cache.goals.map(g=>({g,pr:periodOf(g)}));
   const ORD={year:0,quarter:1,month:2,custom:3};const srt=l=>l.sort((a,b)=>(ORD[a.g.period||'custom']-ORD[b.g.period||'custom'])||String(a.pr.end||'9999').localeCompare(String(b.pr.end||'9999')));
@@ -111,7 +104,9 @@
   wrap.addEventListener('keydown',e=>{if(e.key==='Escape')close()});return {wrap,draw,close}}
  const top=(name,isNew)=>`<div class="memo-top"><button type="button" class="memo-x" data-w="close" aria-label="닫기">✕</button><span class="memo-kind">${name}</span><span class="memo-state"></span>${isNew?'':'<button type="button" class="memo-ic danger" data-w="del" aria-label="삭제">🗑</button>'}</div>`;
  const chips=(w,list,cur)=>`<div class="plan-chips">${list.map(([k,n])=>`<button type="button" data-w="${w}" data-v="${esc(k)}" class="${String(cur??'')===String(k)?'on':''} st-${esc(k)}">${esc(n)}</button>`).join('')}</div>`;
- async function projectSheet(p,pre={}){await load();const isNew=!p;p=p?JSON.parse(JSON.stringify(p)):{id:uid(),type:'project',title:'',status:pre.status||'todo',start:ds(),due:'',goalId:pre.goalId||'',desc:'',links:[]};
+ /* 상태가 바뀐 날을 남김 (작업 기록에 표시, 최근 200개) */
+ const logSt=(p,from)=>{const a=from||'todo',b=p.status||'todo';if(a!==b)p.stlog=[...(p.stlog||[]),{at:new Date().toISOString(),a,b}].slice(-200)};
+ async function projectSheet(p,pre={}){await load();const isNew=!p,was=p?.status;p=p?JSON.parse(JSON.stringify(p)):{id:uid(),type:'project',title:'',status:pre.status||'todo',start:ds(),due:'',goalId:pre.goalId||'',desc:'',links:[]};
   const keep=w=>{p.title=w.querySelector('[data-w="title"]').value;p.desc=w.querySelector('[data-w="desc"]').value;p.start=w.querySelector('[data-w="start"]').value;p.due=w.querySelector('[data-w="due"]').value};
   const goals=cache.goals.filter(g=>{const pr=periodOf(g);return !pr.end||pr.end>=ds()||g.id===p.goalId});
   const s=sheet('project',()=>`${top('프로젝트',isNew)}<input class="memo-title" data-w="title" placeholder="프로젝트 이름" maxlength="120" value="${esc(p.title)}">
@@ -129,7 +124,7 @@
     if(k==='link'){p.links=[...(p.links||[]),{kind:b.dataset.kind,id:b.dataset.v}];draw();return}
     if(k==='del'){const nd=(await R().all('pdoc')).filter(d=>d.projectId===p.id).length;if(!confirm(`이 프로젝트를 삭제할까요? 묶여 있던 할 일은 Schedule에 그대로 남습니다.${nd?`\n프로젝트 문서 ${nd}개도 함께 휴지통으로 옮겨집니다.`:''}`))return;p.deletedAt=new Date().toISOString();await R().put(p);await window.archiveProjDoc?.dropWith(p.id,p.deletedAt);
      for(const t of cache.tasks.filter(t=>t.projectId===p.id)){t.projectId='';await R().put(t)}close();toast('프로젝트를 삭제했습니다.');if(window.archiveArea?.area==='proj')window.archiveShow?.('work','project');else refresh();return}
-    if(k==='save'){if(!p.title.trim()){wrap.querySelector('[data-w="title"]').focus();toast('프로젝트 이름을 적어 주세요.');return}p.title=p.title.trim();p.text=p.desc||'';await R().put(p);close();toast(isNew?'프로젝트를 만들었습니다.':'저장했습니다.');
+    if(k==='save'){if(!p.title.trim()){wrap.querySelector('[data-w="title"]').focus();toast('프로젝트 이름을 적어 주세요.');return}p.title=p.title.trim();p.text=p.desc||'';if(!isNew)logSt(p,was);await R().put(p);close();toast(isNew?'프로젝트를 만들었습니다.':'저장했습니다.');
      if(isNew&&!pre.stay)openPage('proj',p.id);else refresh()}},
    w=>linkSearch(w,()=>p.links));
   return s}
@@ -170,14 +165,14 @@
   if((b=t.closest('[data-goal-new]'))){e.preventDefault();e.stopPropagation();goalSheet(null);return}
   if((b=t.closest('[data-proj-edit]'))){e.preventDefault();e.stopPropagation();await load();const p=cache.projects.find(x=>x.id===b.dataset.projEdit);if(p)projectSheet(p);return}
   if((b=t.closest('[data-goal-edit]'))){e.preventDefault();e.stopPropagation();await load();const g=cache.goals.find(x=>x.id===b.dataset.goalEdit);if(g)goalSheet(g);return}
-  if((b=t.closest('[data-proj-status]'))){e.preventDefault();e.stopPropagation();await load();const p=cache.projects.find(x=>x.id===b.dataset.id);if(!p)return;p.status=b.dataset.projStatus;await R().put(p);toast(`상태: ${stName(p.status)}`);refresh();return}
-  if((b=t.closest('[data-proj-move]'))){e.preventDefault();e.stopPropagation();await load();const p=cache.projects.find(x=>x.id===b.dataset.projMove);if(!p)return;const i=ST.findIndex(x=>x[0]===(p.status||'todo'))+Number(b.dataset.v);if(i<0||i>=ST.length)return;p.status=ST[i][0];await R().put(p);toast(`${p.title} → ${ST[i][1]}`);refresh();return}
+  if((b=t.closest('[data-proj-status]'))){e.preventDefault();e.stopPropagation();await load();const p=cache.projects.find(x=>x.id===b.dataset.id);if(!p)return;const was=p.status;p.status=b.dataset.projStatus;logSt(p,was);await R().put(p);toast(`상태: ${stName(p.status)}`);refresh();return}
+  if((b=t.closest('[data-proj-move]'))){e.preventDefault();e.stopPropagation();await load();const p=cache.projects.find(x=>x.id===b.dataset.projMove);if(!p)return;const i=ST.findIndex(x=>x[0]===(p.status||'todo'))+Number(b.dataset.v);if(i<0||i>=ST.length)return;const was=p.status;p.status=ST[i][0];logSt(p,was);await R().put(p);toast(`${p.title} → ${ST[i][1]}`);refresh();return}
   if((b=t.closest('[data-goal-step]'))){e.preventDefault();e.stopPropagation();await load();const g=cache.goals.find(x=>x.id===b.dataset.id);if(!g)return;g.current=Math.max(0,(Number(g.current)||0)+Number(b.dataset.goalStep));await R().put(g);refresh();return}
   if((b=t.closest('[data-wview]'))){e.preventDefault();ui.view=b.dataset.wview;try{localStorage.setItem('archive-project-view',ui.view)}catch{}refresh();return}
   if((b=t.closest('[data-wcol]'))){e.preventDefault();ui.col=b.dataset.wcol;try{localStorage.setItem('archive-project-col',ui.col)}catch{}refresh();return}
   if((b=t.closest('[data-wfilter]'))){e.preventDefault();ui.filter=b.dataset.wfilter;refresh();return}
  },true);
  window.archiveViews=Object.assign(window.archiveViews||{},{project:viewProject,goal:viewGoal});
- window.archiveWork={load,pname,projectSheet,goalSheet,viewProjectPage,viewGoalPage,projects:()=>cache.projects};
+ window.archiveWork={load,pname,projectSheet,goalSheet,viewProjectPage,viewGoalPage,projects:()=>cache.projects,linkSearch};
  load().catch(()=>{});
 })();
