@@ -115,6 +115,10 @@
   const pos=h.pos(ss[0].pos||it.pos),x=ss.flatMap(s=>s.ex||[]).map(exT).find(Boolean);
   w={id:uid(),type:'word',term:it.term,lang:tab,reading:it.reading||'',sense:0,meaning:mean,cats:h.recommend({lang:tab,term:it.term,meaning:pre+ss[0].def,pos}),example:'',srcType:'own',srcText:'',syn:[],ant:[],rel:[],pure:[],genre:[],mood:[],feel:[],dir:[],style:[],situ:[],assoc:[],intensity:0,importance:2,fav:false,status:'todo',dictRef:[{k:src,d:h.today(),...(okLink(it.link)?{u:it.link}:{})}]};
   if(pos)w.pos=pos;if(it.alt)w.origin=it.alt;if(x){w.example=x;w.srcType='dict';w.srcText=`${name} 용례 · ${h.today()}`}return w}
+ /* 단어 하나 저장(같은 글자가 있으면 번호를 붙임). 오늘 카드도 함께 씀 */
+ async function saveWord(w){const h=H(),d=h.words().filter(x=>x.term===w.term&&(x.lang||'ko')===(w.lang||'ko'));
+  if(d.length){for(const x of d)if(!x.sense){x.sense=1;await R().put({...x,title:x.term+h.sup(1)})}w.sense=Math.max(...d.map(x=>x.sense||1))+1}
+  w.title=w.term+h.sup(w.sense);w.text=[w.meaning,w.reading,w.example].filter(Boolean).join(' ');const s=await R().put(w);h.words().push(s?.id?s:w)}
  function allSheet(){const h=H(),q=ui.asked;if(!KO.test(q)||document.querySelector('.dc-sheet'))return;
   document.getElementById('planToast')?.classList.remove('show');const back=document.activeElement,el=document.createElement('div');el.className='dc-sheet';el.tabIndex=-1;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','모든 언어 추가');document.body.append(el);
   const G=TABS.map(([k,s,n])=>({k,s,n,st:'load',l:[],err:''}));let busy=false,done=0,total=0;
@@ -130,9 +134,7 @@
    if(el.isConnected)draw()}
   draw();el.focus({preventScroll:true});G.forEach(get);
   async function save(){const L=on();busy=true;done=0;total=L.length;draw();const cnt={};let bad='';
-   try{await h.load();for(const r of L){const w=r.w,lg=w.lang||'ko',d=h.words().filter(x=>x.term===w.term&&(x.lang||'ko')===lg);
-     if(d.length){for(const x of d)if(!x.sense){x.sense=1;await R().put({...x,title:x.term+h.sup(1)})}w.sense=Math.max(...d.map(x=>x.sense||1))+1}
-     w.title=w.term+h.sup(w.sense);w.text=[w.meaning,w.reading,w.example].filter(Boolean).join(' ');const s=await R().put(w);h.words().push(s?.id?s:w);r.saved=true;r.on=false;cnt[lg]=(cnt[lg]||0)+1;done++;const b=el.querySelector('.go');if(b)b.textContent=`저장 중… ${done}/${total}`}}
+   try{await h.load();for(const r of L){const lg=r.w.lang||'ko';await saveWord(r.w);r.saved=true;r.on=false;cnt[lg]=(cnt[lg]||0)+1;done++;const b=el.querySelector('.go');if(b)b.textContent=`저장 중… ${done}/${total}`}}
    catch(e){bad=e?.message||'저장하지 못했습니다.'}
    busy=false;await h.load().catch(()=>{});paint();
    if(bad){if(el.isConnected)draw();toast(`${done}개를 저장했고, 나머지는 저장하지 못했습니다. ${bad}`);return}
@@ -148,5 +150,5 @@
   if(t.closest('[data-dc-bare]'))return sheet(null,'','');
   if((b=t.closest('[data-dc-add]'))){const r=res.get(key()),it=r?.items?.[Number(b.dataset.dcAdd)];if(it)sheet(it,r.src,r.name)}});
  async function count(){const all=await R().all('word');return {all:all.length}}
- window.archiveDict={view,count,ui,fit,pinyin,groupSame,reads};
+ window.archiveDict={view,count,ui,fit,pinyin,groupSame,reads,fetch:fetchItems,build:make,saveWord,toast};
 })();
