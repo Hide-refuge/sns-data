@@ -222,7 +222,7 @@
   window.archiveCrumb?.([['story','Story'],['story/words','Words'],['',n]]);
   v.innerHTML=`<div class="wpage-h"><div><span class="wst big">언어</span><h2>${n}</h2><h3>분류별로 모은 ${n} 단어</h3></div><button type="button" class="btn" data-area="dictionary">사전에서 찾기</button></div>
    <h4 class="memo-h">분류 <span>${menus().length}</span></h4><div class="wfolders">${menus().map(c=>catCard(c,k)).join('')}</div>
-   ${none?`<div class="panel wauto"><span>분류가 없는 단어 <b>${none}개</b></span><button type="button" class="btn" data-word-auto="${k}">✨ 뜻을 보고 자동 분류</button></div>`:''}
+   ${none?`<div class="panel wauto"><span>분류가 없는 단어 <b>${none}개</b></span><span class="wauto-b"><button type="button" class="btn" data-word-check="${k}">확인하기</button><button type="button" class="btn" data-word-auto="${k}">✨ 뜻을 보고 자동 분류</button></span></div>`:''}
    ${k==='ko'?'':tidyBar(k)}
    <div class="memo-tools"><input id="wordQ" type="search" placeholder="${n} 단어에서 검색" value="${esc(ui.q)}" autocomplete="off"><button type="button" class="btn primary" data-word-new="lang-${k}">＋ 단어</button>${k==='ko'?'<button type="button" class="btn" data-word-bulk="">＋ 여러 단어</button>':''}</div>
    <div id="wordList">${listHtml()}</div>`;
@@ -444,6 +444,30 @@
   if(!todo.length){toast('뜻에서 맞는 분류를 찾지 못했습니다. 단어의 편집 창에서 골라 주세요.');return}
   if(!confirm(`${langName(l)} 단어 ${L.length}개 가운데 ${todo.length}개를 분류할까요?\n\n${todo.slice(0,8).map(([w,c])=>`· ${w.term} → ${c.map(id=>cat(id).name).join(', ')}`).join('\n')}${todo.length>8?`\n· 그 밖에 ${todo.length-8}개`:''}`))return;
   b.disabled=true;let n=0;try{for(const [w,c] of todo){await R().put({...w,cats:c});n++}toast(`${n}개를 분류했습니다.${L.length>n?` 나머지 ${L.length-n}개는 편집 창에서 골라 주세요.`:''}`)}catch(e){toast(`${n}개까지 분류했습니다. ${e?.message||''}`)}refresh()}
+ /* wcheck-20270101: 분류가 없는 단어 확인하기 — 내용을 보고 단어마다 분류를 고름. 체크한 단어만 저장(뜻에서 찾은 분류는 미리 골라 둠) */
+ async function checkSheet(l,btn){btn.disabled=true;try{await load()}catch(e){toast(e?.message||'단어를 불러오지 못했습니다.');return}finally{btn.disabled=false}
+  const X=sortW(cache.words.filter(w=>langOf(w)===l&&!hasCat(w))).map(w=>{const rec=recommendCats(w),more=rankOf(w).filter(x=>x[1]>=.5).map(x=>x[0]);return {w,rec,sug:[...new Set([...rec,...more])].slice(0,4),cats:[...rec],on:!!rec.length,open:false}});
+  if(!X.length){toast('분류가 없는 단어가 없습니다.');refresh();return}
+  const wrap=document.createElement('div');wrap.className='memo-sheet plan-sheet wtidy wcheck';wrap.tabIndex=-1;wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');wrap.setAttribute('aria-label','분류가 없는 단어');document.body.append(wrap);document.body.classList.add('memo-open');let busy=false;
+  const close=()=>{if(busy)return;wrap.remove();document.body.classList.remove('memo-open');document.querySelector('[data-word-check]')?.focus({preventScroll:true})};
+  const chip=(x,i,id)=>{const c=cat(id),on=x.cats.includes(id);return c?`<button type="button" data-wk="cat" data-i="${i}" data-v="${esc(id)}" class="${on?'on':''}" aria-pressed="${on}">${x.rec.includes(id)?'✨ ':''}${esc(c.name)}</button>`:''};
+  const item=(x,i)=>{const w=x.w,ex=String(w.example||'').trim(),show=[...new Set([...x.sug,...x.cats])];return `<article class="wk${x.on?' on':''}"><button type="button" role="checkbox" class="dc-r" data-wk="on" data-i="${i}" aria-checked="${x.on}"><i aria-hidden="true">${x.on?'✓':''}</i><span><b lang="${l}">${esc(w.term)}${sup(w.sense)}</b>${w.reading?` <em lang="${l}">${esc(w.reading)}</em>`:''}${w.pos?` <em>${esc(w.pos)}</em>`:''}<small>${esc(w.meaning||'뜻 미입력').replace(/\n/g,'<br>')}</small>${ex?`<small>예) ${esc(ex)}</small>`:''}${w.memo?`<small>메모: ${esc(w.memo)}</small>`:''}</span></button>
+   <div class="dc-c">${show.map(id=>chip(x,i,id)).join('')}<button type="button" class="dash" data-wk="open" data-i="${i}" aria-expanded="${x.open}">${x.open?'접기 ▲':'분류 고르기 ▼'}</button></div>${x.open?`<div class="dc-all">${menus().map(m=>`<span class="lb">${esc(m.icon||'')} ${esc(m.name)}</span><div class="dc-c">${kids(m.id).map(c=>chip(x,i,c.id)).join('')}</div>`).join('')}</div>`:''}</article>`};
+  const sel=()=>X.filter(x=>x.on&&x.cats.length);
+  const draw=()=>{const y=wrap.querySelector('.memo-panel')?.scrollTop||0,ys=[...wrap.querySelectorAll('.wk')].map(a=>a.querySelector('.dc-all')?.scrollTop||0),n=sel().length;
+   wrap.innerHTML=`<div class="memo-panel plan-panel"><div class="memo-top"><button type="button" class="memo-x" data-wk="close" aria-label="닫기">✕</button><span class="memo-kind">분류가 없는 ${langName(l)} 단어 ${X.length}개</span></div><p class="dc-note">단어마다 분류를 골라 주세요. 체크한 단어만 저장합니다. ✨는 뜻을 보고 찾은 분류입니다.</p>${X.map(item).join('')}
+    <div class="plan-actions"><button type="button" class="btn primary" data-wk="go" ${n&&!busy?'':'disabled'}>${busy?'저장하는 중…':n?`${n}개 분류 저장`:'분류를 골라 주세요'}</button></div></div>`;
+   wrap.querySelector('.memo-panel').scrollTop=y;wrap.querySelectorAll('.wk').forEach((a,i)=>{const d=a.querySelector('.dc-all');if(d)d.scrollTop=ys[i]})};
+  draw();wrap.focus();wrap.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+  wrap.addEventListener('click',async e=>{const b=e.target.closest('[data-wk]');if(!b||busy)return;const k=b.dataset.wk,i=+b.dataset.i,x=X[i],v=b.dataset.v;if(k==='close')return close();
+   if(k!=='go'){const all=!!b.closest('.dc-all');
+    if(k==='open')x.open=!x.open;
+    else if(k==='cat'){x.cats=x.cats.includes(v)?x.cats.filter(c=>c!==v):[...x.cats,v];x.on=!!x.cats.length}
+    else{x.on=!x.on;if(x.on&&!x.cats.length)x.open=true}   // 고른 분류가 없는 단어를 체크하면 분류 목록을 펼침
+    draw();wrap.querySelectorAll('.wk')[i].querySelector(`${all?'.dc-all ':''}[data-wk="${k}"]${v?`[data-v="${CSS.escape(v)}"]`:''}`)?.focus({preventScroll:true});return}
+   const L=sel();if(!L.length)return;busy=true;draw();let n=0,bad='';
+   try{await load();for(const x of L){const w=cache.words.find(y=>y.id===x.w.id),c=x.cats.filter(id=>cat(id));if(!w||hasCat(w)||!c.length)continue;await R().put({...w,cats:c});n++}}catch(err){bad=err?.message||'저장하지 못했습니다.'}
+   busy=false;close();const left=X.length-n;toast(`${n}개를 분류했습니다.${bad?` 나머지는 저장하지 못했습니다. ${bad}`:left?` 분류가 없는 단어 ${left}개가 남았습니다.`:''}`);refresh()})}
  /* dictfin-20270101: 저장한 외국어 단어 정리 — 비어 있는 병음 채우기 · 나뉘어 저장된 같은 단어 합치기 (고른 것만, 저장 전 목록 확인) */
  const D=()=>window.archiveDict,ofLang=l=>cache.words.filter(w=>langOf(w)===l),HANZI=/\p{Script=Han}/u,needPy=w=>langOf(w)==='zh'&&!String(w.reading||'').trim()&&HANZI.test(w.term||'');
  const headOf=w=>/^([가-힣][가-힣 ]{0,29}) — /.exec(w.meaning||'')?.[1]||'';
@@ -493,6 +517,7 @@
   if((b=t.closest('[data-wcat-open]'))){stop();openPage('wcat',b.dataset.wcatOpen);return}
   if((b=t.closest('[data-word-new]'))){stop();{const wn=b.dataset.wordNew||'',lg=/^lang-/.test(wn),pc=parseCat(wn);wordSheet(null,{cat:lg?'':pc.id,lang:lg?wn.slice(5):pc.lang,term:b.dataset.term||''})};return}
   if((b=t.closest('[data-word-tidy]'))){stop();tidySheet(b.dataset.wordTidy,b);return}
+  if((b=t.closest('[data-word-check]'))){stop();checkSheet(b.dataset.wordCheck,b);return}
   if((b=t.closest('[data-word-auto]'))){stop();autoAll(b.dataset.wordAuto,b);return}
   if((b=t.closest('[data-word-del]'))){stop();load().then(async()=>{const w=cache.words.find(x=>x.id===b.dataset.wordDel);if(!w||!confirm(`'${w.term}' 단어를 삭제할까요?`))return;await R().put({...w,deletedAt:new Date().toISOString()});toast('단어를 삭제했습니다.');window.archiveShow?.('story','words')});return}
   if((b=t.closest('[data-word-edit]'))){stop();load().then(()=>{const w=cache.words.find(x=>x.id===b.dataset.wordEdit);if(w)wordSheet(w)});return}

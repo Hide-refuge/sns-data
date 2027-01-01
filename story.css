@@ -158,3 +158,8 @@ textarea.wta{overflow:hidden;resize:none}
 
 /* dictfin-20270101 */
 .wtidy .memo-panel>*{flex:0 0 auto}.wtidy .dc-g{margin-top:4px}.wtidy .dc-g p{margin:0 0 8px}.wtidy .plan-actions{position:sticky;bottom:0}
+/* wcheck-20270101: 분류가 없는 단어 확인하기 */
+.wauto-b{display:flex;flex-wrap:wrap;gap:8px}
+.wcheck .dc-note{margin:0}.wk{padding:12px;border:1px solid #D9E3F4;border-radius:18px;background:#fff}.wk.on{border-color:#8FB0FB;background:#F4F8FF}
+.wk .dc-r{margin:0 0 10px;padding:0;border:0;background:none}.wk .dc-r small{font-size:14px;line-height:1.55;color:#33426A}.wk .dc-r b{font-size:18px}.wk .lb{display:block;margin-bottom:6px;font-size:13px;font-weight:700;color:#5B6B90}.wk>.dc-c{padding-left:34px}.wk .dc-c button{min-height:40px}.wk .dc-c button:focus-visible{outline:2px solid #3A87FE;outline-offset:1px}
+@media (max-width:699px){.wk>.dc-c{padding-left:0}.wauto-b{width:100%}.wauto-b .btn{flex:1 1 auto}}
