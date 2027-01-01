@@ -1,4 +1,5 @@
-/* codenote-20270101: Learn › Coding — 여러 프로젝트에서 다시 꺼내 쓰는 지식(개념 · 오류 · 프롬프트). 코드 · 학습은 다음 차례
+/* codenote-20270101 · codeday: Learn › Coding — 여러 프로젝트에서 다시 꺼내 쓰는 지식(개념 · 오류 · 프롬프트). 코드는 다음 차례
+   - 학습 탭의 '오늘의 지식'은 codeday.js(여기서는 자리만 내어 줌)
    - 기록 종류 'cnote' {kind 분류, tpl 템플릿, title, f{칸:내용}, st 상태, group 프롬프트 갈래, hits 겪은 횟수, uses 복사 횟수, links[연결한 기록 id], text 검색용}
    - 모양은 아래 TPL 한 곳에서 정함. 칸 종류: l 한 줄 · t 여러 줄 · n 차례(줄마다 번호) · g 표 · u 링크
    - 프롬프트의 {빈칸}은 쓸 때 채워서 복사. 채운 값은 저장하지 않음
@@ -10,7 +11,7 @@
  const uid=()=>'cn-'+(crypto.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2));
  function toast(t){let el=document.getElementById('planToast');if(!el){el=document.createElement('div');el.id='planToast';el.className='plan-toast';el.setAttribute('aria-live','polite');document.body.append(el)}
   el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),3200)}
- const KIND={con:['📘','개념','모르는 용어를 비유로 쉽게 정리'],code:['✂️','코드','다시 쓸 코드와 설명 보관'],err:['🐞','오류','겪은 문제와 해결 방법'],pro:['💬','프롬프트','AI에게 부탁할 때 쓰는 문장'],stu:['🎓','학습','강의 노트와 단계별 계획']},LIVE=['con','err','pro'];
+ const KIND={con:['📘','개념','모르는 용어를 비유로 쉽게 정리'],code:['✂️','코드','다시 쓸 코드와 설명 보관'],err:['🐞','오류','겪은 문제와 해결 방법'],pro:['💬','프롬프트','AI에게 부탁할 때 쓰는 문장'],stu:['🎓','학습','매일 한 가지씩 기초 지식']},LIVE=['con','err','pro'];
  const ST={con:[['new','처음 봄','n'],['mid','헷갈림','s'],['ok','이해함','y']],err:[['open','해결 중','n'],['done','해결함','y']]},GROUP=['기능 요청','오류 수정','설명','디자인','기타'];
  const FIX=`{어느 화면}에서 {증상} 문제가 있습니다. {언제 일어나는지} 일어납니다.
 원인을 먼저 확인해서 쉬운 말로 알려 주고, 고친 뒤 확인한 것과 확인하지 못한 것을 나누어 적어 주세요.
@@ -24,7 +25,7 @@
 {코드}`;
  const FIRST={con:'모르는 용어를 내 말과 비유로 적어 두는 곳입니다.',err:'겪은 문제와 해결 방법을 적어 두면 다음에 바로 찾을 수 있습니다.',pro:'AI에게 자주 부탁하는 문장을 모아 두고 빈칸만 채워 씁니다.',code:'다시 쓸 코드를 설명과 함께 모으는 곳입니다.',stu:'강의 노트와 단계별 계획을 모으는 곳입니다.'};
  const TPL={
-  'con-card':['con','📘','개념 카드','한 줄 뜻 · 비유 · 언제 쓰나 · 예시',[['one','한 줄 뜻','어려운 말 없이 한 문장으로','t'],['meta','비유','일상에서 닮은 것 (예: 식당의 주문 창구)','t'],['when','언제 쓰나','이것이 필요한 상황','t'],['ex','예시 · 내 사이트에서는','실제로 본 곳이나 쓴 곳','t'],['ask','아직 궁금한 것','나중에 찾아볼 질문','t']]],
+  'con-card':['con','📘','개념 카드','한 줄 뜻 · 비유 · 언제 쓰나 · 예시',[['one','한 줄 뜻','어려운 말 없이 한 문장으로','t'],['meta','비유','일상에서 닮은 것 (예: 식당의 주문 창구)','t'],['when','언제 쓰나','이것이 필요한 상황','t'],['ex','예시 · 내 사이트에서는','실제로 본 곳이나 쓴 곳','t'],['ask','아직 궁금한 것','나중에 찾아볼 질문','t'],['own','내 말로','이해한 대로 한 문장','t']]],
   'con-cmp':['con','⚖️','비교 정리','둘 이상의 기술을 표로 비교',[['one','무엇을 고르려고 비교하나','예: 사진을 어디에 저장할지','t'],['rows','비교표','','g',['이름','좋은 점','아쉬운 점','이럴 때 고름']],['pick','내가 고른 것과 이유','','t']]],
   'con-tool':['con','🧰','도구 소개','무엇을 하는 도구 · 비용 · 시작 방법',[['one','무엇을 하는 도구인가','한 문장으로','t'],['cost','비용','무료 범위와 유료로 바뀌는 조건','t'],['start','시작 방법','한 줄에 하나씩 차례대로','n'],['use','나는 어디에 쓰나','','t'],['url','주소','https://','u']]],
   'err-card':['err','🐞','오류 해결 카드','증상 · 원인 · 해결 · 다시 막는 법',[['sym','증상','화면에 보인 그대로','t'],['msg','오류 문구','화면에 나온 글을 그대로 붙여 넣기','t'],['when','일어난 상황','무엇을 하다가, 어느 기기에서','t'],['tried','해 본 것','','t'],['cause','원인','알게 되면 적기','t'],['fix','해결','한 줄에 하나씩 차례대로','n'],['prev','다음에 막으려면','한 줄로 적기','t']]],
@@ -36,7 +37,8 @@
  const fields=t=>TPL[t]?.[4]||(TPL[t]?.[0]==='pro'?PRO:TPL['con-card'][4]),MAIN={con:'con-card',err:'err-card',pro:'pro-new'},tplOf=k=>Object.entries(TPL).filter(([,t])=>!k||t[0]===k);
  /* ── 자료 ── */
  let all=[],notes=[],docs=[],projs=[];
- async function load(){all=await R().all();notes=all.filter(r=>r.type==='cnote'&&LIVE.includes(r.kind)).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));projs=all.filter(r=>r.type==='project');docs=all.filter(r=>r.type==='pdoc'&&r.tplName==='오류 기록').sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)))}
+ const D=()=>window.archiveDay;
+ async function load(){all=await R().all();try{D()?.load(all)}catch{}notes=all.filter(r=>r.type==='cnote'&&LIVE.includes(r.kind)).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));projs=all.filter(r=>r.type==='project');docs=all.filter(r=>r.type==='pdoc'&&r.tplName==='오류 기록').sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)))}
  const flat=v=>Array.isArray(v)?v.flat().join(' '):String(v||''),of=k=>notes.filter(n=>n.kind===k),get=id=>notes.find(n=>n.id===id);
  async function put(r){r.text=Object.values(r.f||{}).map(flat).filter(Boolean).join(' ').replace(/\s+/g,' ').trim();return R().put(r)}
  /* 화면에 보이는 것은 오래됐을 수 있으므로 저장 직전 최신 기록에 바뀐 칸만 얹음 */
@@ -73,14 +75,14 @@
   if(!A.length&&!(k==='err'&&docs.length))return `<div class="panel cd-p"><div class="cd-ph"><h3>첫 ${KIND[k][1]} 적기</h3></div><p class="cd-none">${FIRST[k]} 아래에서 모양을 골라 시작해 보세요.</p>${tplCards(k)}</div>`;
   return `${bar}<div class="plan-chips pt-chips">${[['','전체',A.length],...F].map(([v,t,c])=>`<button type="button" data-cd="f" data-v="${esc(v)}" class="${(ui.f[k]||'')===v?'on':''}" aria-pressed="${(ui.f[k]||'')===v}">${t} ${c}</button>`).join('')}</div><div class="cd-main${k==='con'&&n?' two':''}">${n?detail(n):''}<div id="cdList">${listHtml(k)}</div></div>`}
  function homeHtml(){const again=[...of('err').filter(n=>n.st==='open'),...of('con').filter(n=>n.st==='mid'),...of('con').filter(n=>n.st==='new')].slice(0,6),top=[...of('pro')].filter(n=>n.uses).sort((a,b)=>b.uses-a.uses).slice(0,2);
-  const sub=k=>{const A=of(k);return !LIVE.includes(k)?'다음 업데이트':A.length?`${A.length}개${k==='err'&&A.some(n=>n.st==='open')?` · 해결 중 ${A.filter(n=>n.st==='open').length}`:k==='con'&&A.some(n=>n.st==='mid')?` · 헷갈림 ${A.filter(n=>n.st==='mid').length}`:''}`:'아직 없음'};
-  return `<div class="cd-5">${Object.entries(KIND).map(([k,t])=>`<button type="button" class="panel cd-k" data-cd="tab" data-v="${k}"><span class="i" aria-hidden="true">${t[0]}</span><strong>${t[1]}</strong><small>${sub(k)}</small><p>${t[2]}</p></button>`).join('')}</div>
-   ${again.length?`<h4 class="memo-h">다시 볼 것 <span>${again.length}</span></h4><div class="cd-l">${again.map(n=>row(n)).join('')}</div>`:''}${top.length?`<h4 class="memo-h">자주 쓰는 프롬프트</h4><div class="cd-l">${top.map(n=>row(n)).join('')}</div>`:''}
+  const sub=k=>{const A=of(k);return k==='stu'&&D()?D().summary():!LIVE.includes(k)?'다음 업데이트':A.length?`${A.length}개${k==='err'&&A.some(n=>n.st==='open')?` · 해결 중 ${A.filter(n=>n.st==='open').length}`:k==='con'&&A.some(n=>n.st==='mid')?` · 헷갈림 ${A.filter(n=>n.st==='mid').length}`:''}`:'아직 없음'};
+  const due=D()?.dueRows()||[];return `${D()?.homeCard()||''}<div class="cd-5">${Object.entries(KIND).map(([k,t])=>`<button type="button" class="panel cd-k" data-cd="tab" data-v="${k}"><span class="i" aria-hidden="true">${t[0]}</span><strong>${t[1]}</strong><small>${sub(k)}</small><p>${t[2]}</p></button>`).join('')}</div>
+   ${again.length+due.length?`<h4 class="memo-h">다시 볼 것 <span>${again.length+due.length}</span></h4><div class="cd-l">${due.join('')}${again.map(n=>row(n)).join('')}</div>`:''}${top.length?`<h4 class="memo-h">자주 쓰는 프롬프트</h4><div class="cd-l">${top.map(n=>row(n)).join('')}</div>`:''}
    ${notes.length?'':`<h4 class="memo-h">템플릿으로 시작하기</h4>${tplCards()}`}`}
  const TAB=[['home','모아 보기'],...Object.entries(KIND).map(([k,t])=>[k,t[1]])];
  const draftBar=()=>{const d=readDraft();return d&&!document.querySelector('.cd-m')?`<div class="panel cd-draft"><span>쓰던 글이 남아 있습니다: <b>${esc(d.d.title||TPL[d.d.tpl]?.[2]||'제목 없음')}</b></span><span><button type="button" class="btn" data-cd="ddel">지우기</button><button type="button" class="btn primary" data-cd="dgo">이어 쓰기</button></span></div>`:''};
  function paint(){const b=document.getElementById('cdBox');if(!b)return;const k=ui.tab;
-  b.innerHTML=`<div class="pt-tabs" role="tablist" aria-label="Coding 분류">${TAB.map(([v,t])=>`<button type="button" role="tab" data-cd="tab" data-v="${v}" class="${v===k?'on':''}" aria-selected="${v===k}">${t}</button>`).join('')}</div>${draftBar()}<div role="tabpanel">${k==='home'?homeHtml():LIVE.includes(k)?kindHtml(k):`<div class="panel area-empty"><b>${k==='code'?'코드는':'학습은'} 다음 업데이트에서 열립니다</b><p>${FIRST[k]}</p></div>`}</div>`;queueMicrotask(()=>window.scrapFontApply?.());grow(b)}
+  b.innerHTML=`<div class="pt-tabs" role="tablist" aria-label="Coding 분류">${TAB.map(([v,t])=>`<button type="button" role="tab" data-cd="tab" data-v="${v}" class="${v===k?'on':''}" aria-selected="${v===k}">${t}</button>`).join('')}</div>${draftBar()}<div role="tabpanel">${k==='home'?homeHtml():LIVE.includes(k)?kindHtml(k):k==='stu'&&D()?D().html():`<div class="panel area-empty"><b>${k==='code'?'코드는':'학습은'} 다음 업데이트에서 열립니다</b><p>${FIRST[k]}</p></div>`}</div>`;queueMicrotask(()=>window.scrapFontApply?.());grow(b);D()?.after()}
  const grow=b=>b.querySelectorAll('textarea[data-slot],.cd-mp textarea').forEach(fit),fit=t=>{t.style.height='auto';t.style.height=Math.min(360,t.scrollHeight+2)+'px'};
  async function view(v){await load();v.insertAdjacentHTML('beforeend','<div id="cdBox"></div>');paint()}
  const sel=(n,scroll)=>{ui.tab=n.kind;ui.sel[n.kind]=n.id;paint();if(scroll){const d=document.getElementById('cdDet');d?.focus({preventScroll:true});const r=d?.getBoundingClientRect();if(r&&(r.top<70||r.top>innerHeight*.6))scrollTo({top:r.top+scrollY-90})}};
@@ -121,7 +123,7 @@
   el.addEventListener('click',async e=>{if(!e.target.closest('[data-cm="cp"]'))return;const ok=await copy(el.querySelector('#cdAsk').value);toast(ok?'복사했습니다. AI 대화창에 붙여 넣어 주세요.':'복사하지 못했습니다. 글을 길게 눌러 직접 복사해 주세요.');if(ok)el._close()})}
  /* ── 누르기 ── */
  async function act(k,v,b){
-  if(k==='tab'){ui.tab=v;paint();document.querySelector(`#cdBox .pt-tabs [data-v="${v}"]`)?.focus({preventScroll:true});return}
+  if(k==='tab'){ui.tab=v;D()?.reset();paint();document.querySelector(`#cdBox .pt-tabs [data-v="${v}"]`)?.focus({preventScroll:true});return}
   if(k==='tpl')return pickTpl(v);if(k==='new'){const d=readDraft();if(d&&!confirm('쓰던 글이 남아 있습니다. 지우고 새로 쓸까요?'))return;setDraft(null);return edit(blank(v))}
   if(k==='dgo'){const d=readDraft();if(d){edit(d.d,true);paint()}return}if(k==='ddel'){if(confirm('쓰던 글을 지울까요?')){setDraft(null);paint()}return}
   if(k==='f'){ui.f[ui.tab]=v;const L=shown(ui.tab);if(!L.some(n=>n.id===ui.sel[ui.tab]))ui.sel[ui.tab]=WIDE()?L[0]?.id||'':'';paint();document.querySelector(`#cdBox [data-cd="f"][data-v="${CSS.escape(v)}"]`)?.focus({preventScroll:true});return}
@@ -135,5 +137,5 @@
  /* 찾기 · 빈칸은 입력칸을 새로 만들지 않고 결과만 다시 그림(한글 조합이 끊기지 않게) */
  document.addEventListener('input',e=>{const x=e.target;if(x.id==='cdQ'){ui.q[ui.tab]=x.value;document.getElementById('cdList').innerHTML=listHtml(ui.tab);return}
   if(x.dataset?.slot&&x.closest('#cdDet')){const n=get(ui.sel.pro);if(!n)return;(ui.slot[n.id]=ui.slot[n.id]||{})[x.dataset.slot]=x.value;document.getElementById('cdPre').innerHTML=filled(n,1);fit(x)}});
- window.archiveViews=Object.assign(window.archiveViews||{},{coding:view});window.archiveCode={load,view,ui,TPL};
+ window.archiveViews=Object.assign(window.archiveViews||{},{coding:view});window.archiveCode={load,view,ui,TPL,modal,top,put,patch,sel,paint,toast,grow,uid,notes:()=>notes};
 })();
