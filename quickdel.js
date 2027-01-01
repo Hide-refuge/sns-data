@@ -15,7 +15,7 @@
  const KINDS=[
   ['.memo-card[data-memo-open]','rec',d('memoOpen')],['.pdiary[data-memo-open]','rec',d('memoOpen')],['.wb-card[data-wboard-open]','rec',d('wboardOpen')],
   ['.pj-doc[data-pdoc-open]','rec',d('pdocOpen')],['.ptask[data-task]','rec',d('task')],['.wgoal-card[data-goal-open]','rec',d('goalOpen')],['.wcard:not(.wgoal-card)','rec',q('[data-proj-open]','projOpen')],
-  ['.wrow[data-word-open]','rec',d('wordOpen')],['.wfolder[data-wcat-open]','rec',e=>/^wc-.{12,}$/.test(e.dataset.wcatOpen)?e.dataset.wcatOpen:''],['.ccard[data-char-open]','rec',d('charOpen')],
+  ['.wrow[data-word-open]','rec',d('wordOpen')],['.wfolder[data-wcat-open]','rec',e=>/^(?:(?:zh|ja|en)\.)?(wc-.{12,})$/.exec(e.dataset.wcatOpen)?.[1]||''],['.ccard[data-char-open]','rec',d('charOpen')],
   ['.rbcard[data-rboard-open]','rec',e=>e.querySelector('.rbcard-t em')?'':e.dataset.rboardOpen],['.ppl-card[data-person-open]','rec',d('personOpen')],
   ['.lb-book[data-book-open]','rec',d('bookOpen')],['.lb-lrow[data-book-open]','rec',d('bookOpen')],['.sv-sp[data-book-open]','rec',d('bookOpen'),false],['.sv-t tbody tr','rec',q('[data-book-open]','bookOpen'),false],
   ['.lb-note','note',q('[data-bn="edit"]','v')],['.kc','know',q('[data-kn="edit"]','k')],['.kr','know',q('[data-kn="edit"]','k')],
@@ -71,7 +71,7 @@
   const L=[rows.length===1?`${WHAT[rows[0].w]||'기록'} '${names[0]}'을(를) 삭제할까요?`:`${types.length===1?WHAT[types[0]]+' ':''}${rows.length}개를 삭제할까요?\n${names.slice(0,3).map(n=>'· '+n).join('\n')}${names.length>3?`\n· 그 밖에 ${names.length-3}개`:''}`];
   if(nF)L.push(`폴더 안의 하위 폴더 ${nF-rows.filter(r=>r.t==='folder').length}개와 스크랩까지, 모두 스크랩 ${pIds.size}개가 함께 옮겨집니다.`);
   if(has('project')){L.push('프로젝트에 묶인 할 일은 Schedule에 그대로 남습니다.');const ps=rows.filter(r=>r.w==='project').map(r=>r.r.id),nd=all.filter(x=>x.type==='pdoc'&&ps.includes(x.projectId)).length;if(nd)L.push(`프로젝트 문서 ${nd}개도 함께 휴지통으로 옮겨집니다.`)}if(has('goal'))L.push('목표에 연결된 프로젝트는 그대로 남습니다.');
-  if(has('wcat'))L.push('분류에 연결된 단어는 지워지지 않습니다.');if(has('relation'))L.push('캐릭터와 연결선은 그대로 남습니다.');if(has('board'))L.push('보드에 불러온 원본 기록은 지워지지 않습니다.');
+  if(has('wcat'))L.push('분류에 연결된 단어는 지워지지 않습니다. 한국어 · 중국어 · 일본어 · 영어에서 함께 사라집니다.');if(has('relation'))L.push('캐릭터와 연결선은 그대로 남습니다.');if(has('board'))L.push('보드에 불러온 원본 기록은 지워지지 않습니다.');
   if(has('book'))L.push('책의 독서 노트는 지워지지 않고 남습니다.');if(has('note'))L.push('기록에 적은 문장 · 아이디어 · 질문 · 실천도 지식 보관함에서 함께 빠집니다.');
   L.push(...extra);
   if(lostNote)L.push(`⚠ 독서 노트에서 온 ${lostNote}개는 노트에서도 지워지고, 휴지통으로 가지 않아 되돌릴 수 없습니다.`);

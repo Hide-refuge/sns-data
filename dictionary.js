@@ -2,6 +2,7 @@
    - 입력칸 + ↵, 아래 KO · CN · JP · EN 탭. 탭을 바꾸면 같은 단어를 그 언어의 사전에서 찾음
    - KO: 표준국어대사전(없으면 우리말샘) · /api/dict / 나머지: 한국어기초사전 번역 또는 Wiktionary · /api/lang
    - 찾은 단어는 Story › Words에 저장(기록 종류 word, 한국어가 아니면 lang에 언어를 적음)
+   - langcat-20270101: 언어는 보고 있는 탭으로, 하위 분류는 뜻을 보고 자동으로 정함(저장 전에 바꿀 수 있음)
    - 저장 창은 .dc-sheet — 다른 앱에 다녀와도 비밀번호를 묻지 않음 */
 (()=>{
  if(window.SCRAP_GUEST_MODE||window.archiveDict)return;
@@ -63,7 +64,7 @@
   const chosen=()=>it?[...pick].sort((a,b)=>a-b).map(i=>it.senses[i]):[];
   const auto=()=>{const l=chosen().map(s=>s.def),t=l.length>1?l.map((x,i)=>`${i+1}. ${x}`).join('\n'):l[0]||'';return it?.ko?`${it.ko} — ${t}`:t};
   const base=()=>it&&ui.tab==='ko'&&window.archiveWordBulk?.build?window.archiveWordBulk.build(it,Math.min(...pick),src,''):null;
-  const reco=()=>{const w=base();rec=w?w.cats:[];cats=[...rec]};meaning=auto();reco();
+  let more=[];const reco=()=>{const w=base();if(w||!it||ui.tab==='ko'){rec=w?w.cats:[];more=[]}else{const x={lang:ui.tab,term:it.term,meaning:auto(),pos:h.pos(chosen()[0]?.pos||it.pos)};rec=h.recommend(x);more=h.rank(x).filter(y=>y[1]>=.5&&!rec.includes(y[0])).slice(0,3).map(y=>y[0])}cats=[...rec]};meaning=auto();reco();
   const keep=()=>{const g=n=>el.querySelector(`[data-f="${n}"]`);if(!g('term'))return;f.term=g('term').value;if(g('reading'))f.reading=g('reading').value;f.memo=g('memo').value;meaning=g('meaning').value};
   const dup=()=>h.words().filter(w=>w.term===f.term.trim()&&(w.lang||'ko')===lang);
   const chip=(id)=>{const c=h.cat(id);return c?`<button type="button" data-c="cat" data-v="${esc(id)}" class="${cats.includes(id)?'on':''}" aria-pressed="${cats.includes(id)}">${rec.includes(id)?'✨ ':''}${esc(c.name)}</button>`:''};
@@ -75,7 +76,7 @@
     ${it&&it.senses.length>1?`<div class="dc-f"><span class="lb">뜻 고르기 <small>(여러 개 선택 가능)</small></span><div class="dc-ss">${it.senses.map((s,i)=>`<button type="button" data-c="sense" data-v="${i}" class="${pick.has(i)?'on':''}" aria-pressed="${pick.has(i)}">${i+1}. ${esc(s.def.length>70?s.def.slice(0,70)+'…':s.def)}</button>`).join('')}</div></div>`:''}
     <div class="dc-f"><label for="dcMean">뜻${src==='wiktionary'?' <small>(영어 풀이 · 한국어로 바꿔 적어도 됩니다)</small>':''}</label><textarea id="dcMean" data-f="meaning" rows="3" maxlength="2000">${esc(meaning)}</textarea></div>
     <div class="dc-f"><span class="lb">저장 위치</span><div class="dc-c">${TABS.map(([k,,n])=>`<button type="button" data-c="lang" data-v="${k}" class="${lang===k?'on':''}" aria-pressed="${lang===k}">${n}</button>`).join('')}</div></div>
-    ${lang==='ko'?`<div class="dc-f"><span class="lb">하위 분류 <small>(여러 개 선택 가능)</small></span><div class="dc-c">${[...new Set([...rec,...cats])].map(chip).join('')}<button type="button" class="dash" data-c="open" aria-expanded="${open}">${open?'접기 ▲':'분류 고르기 ▼'}</button></div>${open?`<div class="dc-all">${h.menus().map(m=>`<span class="lb">${esc(m.icon||'')} ${esc(m.name)}</span><div class="dc-c">${h.kids(m.id).map(c=>chip(c.id)).join('')}</div>`).join('')}</div>`:''}</div>`:''}
+    <div class="dc-f"><span class="lb">하위 분류 <small>${rec.length?'(✨ 뜻을 보고 자동 선택 · 바꿀 수 있습니다)':it&&ui.tab!=='ko'?'(뜻만으로 정하지 못했습니다 · 골라 주세요)':'(여러 개 선택 가능)'}</small></span><div class="dc-c">${[...new Set([...rec,...cats,...more])].map(chip).join('')}<button type="button" class="dash" data-c="open" aria-expanded="${open}">${open?'접기 ▲':'분류 고르기 ▼'}</button></div>${open?`<div class="dc-all">${h.menus().map(m=>`<span class="lb">${esc(m.icon||'')} ${esc(m.name)}</span><div class="dc-c">${h.kids(m.id).map(c=>chip(c.id)).join('')}</div>`).join('')}</div>`:''}</div>
     <div class="dc-f"><label for="dcMemo">메모</label><textarea id="dcMemo" data-f="memo" rows="2" maxlength="1000" placeholder="기억할 점 (선택)">${esc(f.memo)}</textarea></div>
     <div class="dc-act"><button type="button" data-c="close">취소</button><button type="button" class="go" data-c="save" ${busy?'disabled':''}>${busy?'저장 중…':'저장'}</button></div></div>`;el.querySelector('.dc-p').scrollTop=y};
   draw();el.tabIndex=-1;el.focus({preventScroll:true});
@@ -87,11 +88,11 @@
    else if(k==='save'){const term=f.term.replace(/\s+/g,' ').trim();if(!term){toast('단어를 적어 주세요.');el.querySelector('[data-f="term"]').focus();return}
     busy=true;draw();
     try{await h.load();const w=base()||{id:uid(),type:'word',sense:0,cats:[],example:'',srcType:'own',srcText:'',syn:[],ant:[],rel:[],pure:[],genre:[],mood:[],feel:[],dir:[],style:[],situ:[],assoc:[],intensity:0,importance:2,fav:false,status:'todo'};
-     w.term=term;w.meaning=meaning.trim();w.memo=f.memo.trim();w.cats=lang==='ko'?cats:[];
+     w.term=term;w.meaning=meaning.trim();w.memo=f.memo.trim();w.cats=cats;
      if(lang!=='ko'){w.lang=lang;w.reading=f.reading.trim()}
      if(it&&ui.tab!=='ko'){const s=chosen(),x=s.flatMap(y=>y.ex||[]).map(exT).find(Boolean);if(it.alt)w.origin=it.alt;const p=h.pos(s[0]?.pos||it.pos);if(p)w.pos=p;w.dictRef=[{k:src,d:h.today(),...(okLink(it.link)?{u:it.link}:{})}];if(x){w.example=x;w.srcType='dict';w.srcText=`${name} 용례 · ${h.today()}`}}
      const d=h.words().filter(x=>x.term===term&&(x.lang||'ko')===lang);if(d.length){for(const x of d)if(!x.sense){x.sense=1;await R().put(x)}w.sense=Math.max(...d.map(x=>x.sense||1))+1}
-     w.title=w.term+h.sup(w.sense);w.text=[w.meaning,w.reading,w.example].filter(Boolean).join(' ');await R().put(w);await h.load();close();paint();toast(`'${w.term}'을(를) ${TABS.find(t=>t[0]===lang)[2]} 단어장에 저장했습니다.`)}
+     w.title=w.term+h.sup(w.sense);w.text=[w.meaning,w.reading,w.example].filter(Boolean).join(' ');await R().put(w);await h.load();close();paint();const cn=cats.map(c=>h.cat(c)?.name).filter(Boolean);toast(`'${w.term}' 저장 · ${TABS.find(t=>t[0]===lang)[2]}${cn.length?' › '+cn.slice(0,2).join(', ')+(cn.length>2?` 외 ${cn.length-2}`:''):''}`)}
     catch(err){busy=false;if(el.isConnected)draw();toast('저장하지 못했습니다. '+(err?.message||''))}return}
    draw()})}
 

@@ -158,7 +158,7 @@
   if(window.archiveRel&&st.area==='story'&&sub==='relations'){window.archiveRel.boardSheet(null);return}
   if(window.archivePeople&&st.area==='story'&&sub==='people'){window.archivePeople.personSheet(null);return}
   if(window.archiveRel&&st.area==='rboard'){window.archiveRel.addNodes(st.item);return}
-  const S=window.archiveStory;if(S&&((st.area==='story'&&sub==='words')||st.area==='word')){S.wordSheet(null);return}if(S&&st.area==='wcat'){S.load().then(c=>{const k=c.cats.find(x=>x.id===st.item);S.wordSheet(null,{cat:k&&k.parentId?k.id:'',lang:/^lang-/.test(st.item)?st.item.slice(5):''})});return}const today=window.archivePlan?.ds?.();
+  const S=window.archiveStory;if(S&&((st.area==='story'&&sub==='words')||st.area==='word')){S.wordSheet(null);return}if(S&&st.area==='wcat'){S.load().then(c=>{const pc=S.tools.parseCat(st.item),k=c.cats.find(x=>x.id===pc.id);S.wordSheet(null,{cat:k&&k.parentId?k.id:'',lang:/^lang-/.test(st.item)?st.item.slice(5):pc.lang})});return}const today=window.archivePlan?.ds?.();
   if(st.area==='work'&&sub==='schedule'&&window.archivePlan){window.archivePlan.taskSheet(null,today);return}
   if(st.area==='records'&&sub==='diary'&&window.archiveMemo){window.archiveMemo.open(null,'diary',{date:today});return}
   if(st.area==='day'&&window.archiveMemo){window.archiveMemo.open(null,'diary',{date:st.day});return}
