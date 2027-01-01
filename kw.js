@@ -1,4 +1,4 @@
-/* kw-20261220 · cnkw-20270101(코딩 개념 카드): 4단계 키워드 모아보기
+/* kw-20261220 · cnkw-20270101(코딩 개념 · 코드): 4단계 키워드 모아보기
    - 모으는 곳: 인물(키워드 메모 · 태그) · 캐릭터(키워드 칸 · 칸 메모의 #태그) · 단어(다시 찾기 태그) · 메모 · 브레인스토밍(#태그)
    - 키워드 페이지(#/@kw/키워드): 종류별 묶음 · 종류 거르기 · 함께 쓰인 키워드
    - 키워드 목록(#/@kw/*): 많이 쓴 순 · 가나다순 · 최근 순, 많이 쓴 키워드일수록 크게
@@ -12,7 +12,7 @@
  const kwList=t=>[...new Set(String(t||'').split(/[\s,，、#]+/).map(x=>x.trim()).filter(Boolean))];
  const hashIn=t=>[...String(t||'').matchAll(/#([^\s#,，、.!?()[\]{}<>"'`]{1,30})/g)].map(m=>m[1]);
  const WORDTAG=['genre','mood','feel','dir','style','situ','assoc'];
- const GROUPS=[['person','인물'],['character','캐릭터'],['word','단어'],['memo','메모'],['diary','일기'],['cnote','코딩 개념']];
+ const GROUPS=[['person','인물'],['character','캐릭터'],['word','단어'],['memo','메모'],['diary','일기'],['cnote','코딩']];
  /* ── 모으기 ── */
  let idx=null;
  async function collect(){const all=await R().all();const map=new Map();
@@ -24,14 +24,14 @@
    else if(r.type==='word'){WORDTAG.forEach(f=>(r[f]||[]).forEach(t=>add(t,r,'word','다시 찾기 태그')))}
    else if(r.type==='memo'||r.type==='idea'){(r.tags||[]).forEach(t=>add(t,r,'memo',r.type==='idea'?'브레인스토밍':'메모'))}
    else if(r.type==='diary'){(r.tags||[]).forEach(t=>add(t,r,'diary','일기'))}
-   else if(r.type==='cnote'&&r.kind==='con'){(window.archiveCode?.tagsOf(r)||r.tags||[]).forEach(t=>add(t,r,'cnote','코딩 개념'))}}
+   else if(r.type==='cnote'&&(r.kind==='con'||r.kind==='code')){(window.archiveCode?.tagsOf(r)||r.tags||[]).forEach(t=>add(t,r,'cnote','코딩'))}}
   idx=map;return map}
  const titleOf=r=>r.type==='word'?r.term:r.type==='person'||r.type==='character'?r.name:(r.title||(r.type==='diary'?r.tplName||`${r.date} 일기`:String(r.text||'').slice(0,40))||'제목 없음');
  const subOf=(r,via)=>{if(r.type==='word')return r.meaning||'';if(r.type==='person')return [r.desc,via].filter(Boolean).join(' · ');if(r.type==='character')return [r.role,via].filter(Boolean).join(' · ');if(r.type==='diary')return [r.date,String(window.archiveDiaryTpl?.snip(r)??r.text??'').replace(/\s+/g,' ').slice(0,60)].filter(Boolean).join(' · ');return String(r.text||'').replace(/\s+/g,' ').slice(0,60)};
  const openAttr=r=>r.type==='person'?`data-person-open="${esc(r.id)}"`:r.type==='character'?`data-char-open="${esc(r.id)}"`:r.type==='word'?`data-word-open="${esc(r.id)}"`:r.type==='cnote'?`data-cnote-open="${esc(r.id)}"`:`data-memo-open="${esc(r.id)}"`;
- const ini=r=>esc(r.type==='diary'?'📔':r.type==='cnote'?'📘':String(titleOf(r)||'?').trim().slice(0,1));
+ const ini=r=>esc(r.type==='diary'?'📔':r.type==='cnote'?(r.kind==='code'?'✂️':'📘'):String(titleOf(r)||'?').trim().slice(0,1));
  const icOf=x=>{const img=x.r.type==='person'?x.r.icon:x.r.type==='character'?x.r.cover:'';return img?`<img class="kw-ic ${x.g} kw-img" src="${esc(img)}" alt="">`:`<span class="kw-ic ${x.g}">${ini(x.r)}</span>`};
- const badge=(r,via)=>r.type==='person'?'인물':r.type==='character'?'캐릭터':r.type==='word'?'단어':r.type==='diary'?'일기':r.type==='cnote'?'개념':via==='브레인스토밍'?'브레인스토밍':'메모';
+ const badge=(r,via)=>r.type==='person'?'인물':r.type==='character'?'캐릭터':r.type==='word'?'단어':r.type==='diary'?'일기':r.type==='cnote'?(r.kind==='code'?'코드':'개념'):via==='브레인스토밍'?'브레인스토밍':'메모';
  /* ── 이동 ── */
  function openKw(t){const st=window.archiveArea;if(!st)return;st.item=t==='*'?'*':norm(t);window.archiveShow?.('kw')}
  /* ── 화면 ── */
