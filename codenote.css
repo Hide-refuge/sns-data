@@ -51,3 +51,5 @@
 .cm-two{display:block;box-sizing:border-box;width:100%;min-height:44px;margin-top:10px;padding:12px 16px;border:0;border-radius:16px;background:linear-gradient(90deg,#1E50E6,#3A7BFF);color:#fff;font:inherit;text-align:left;cursor:pointer}.cm-two b{display:block;font-size:14.5px;margin-bottom:2px}.cm-two span{font-size:13.5px;line-height:1.5;word-break:keep-all}
 @media (min-width:700px) and (max-width:1023px){.cm-r1 button{font-size:14px;padding:0 3px}}
 @media (min-width:1024px){.cm-r1 button{padding:0 4px;font-size:14.5px}}
+/* oaicmds-20270101: 쓰는 곳 표시 */
+.cm-w{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto;font-style:normal}.cm-c .cm-w em{margin:0}.cd-t.cm-o{background:#DFF3EC;color:#12614A}
