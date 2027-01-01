@@ -67,14 +67,17 @@
  /* ── 개념 카드로 저장 ── */
  function saveSheet(t){const c=C(),el=c.modal('개념 카드로 저장');let st='ok',busy=false;const F=[['title','제목',t.title],['one','한 줄 뜻',t.one],['meta','비유',t.meta],['own','내 말로 적어 보기 (선택)','','이해한 대로 한 문장만 적어 보세요']];
   const chips=()=>[['new','처음 봄'],['mid','헷갈림'],['ok','이해함']].map(([v,x])=>`<button type="button" data-cm="st" data-v="${v}" class="${st===v?'on':''}" aria-pressed="${st===v}">${x}</button>`).join('');
-  el.innerHTML=`<div class="cd-mp">${c.top('📘 개념 카드로 저장')}<div class="plan-chips">${chips()}</div>${F.map(([k,l,v,p])=>`<div class="cd-f dy-f"><label for="dyF-${k}">${l}</label>${k==='title'?`<input id="dyF-${k}" maxlength="120" value="${esc(v)}">`:`<textarea id="dyF-${k}" rows="2" maxlength="5000" placeholder="${p||''}">${esc(v)}</textarea>`}</div>`).join('')}<div class="cd-act"><button type="button" class="btn" data-cm="close">건너뛰기</button><button type="button" class="btn primary" data-cm="save">저장</button></div></div>`;
-  const val=k=>el.querySelector('#dyF-'+k).value.trim();c.grow(el);el.focus();el._can=()=>!busy&&(!val('own')||confirm('적은 내용이 저장되지 않습니다. 닫을까요?'));
+  el.innerHTML=`<div class="cd-mp">${c.top('📘 개념 카드로 저장')}<div class="plan-chips">${chips()}</div>${F.map(([k,l,v,p])=>`<div class="cd-f dy-f"><label for="dyF-${k}">${l}</label>${k==='title'?`<input id="dyF-${k}" maxlength="120" value="${esc(v)}">`:`<textarea id="dyF-${k}" rows="2" maxlength="5000" placeholder="${p||''}">${esc(v)}</textarea>`}</div>`).join('')}<div class="cd-f dy-f" id="dyKw"></div><div class="cd-act"><button type="button" class="btn" data-cm="close">건너뛰기</button><button type="button" class="btn primary" data-cm="save">저장</button></div></div>`;
+  const val=k=>el.querySelector('#dyF-'+k).value.trim();let kw=tags(t.id);const box=c.tagBox(el.querySelector('#dyKw'),()=>kw,v=>{kw=v});c.grow(el);el.focus();el._can=()=>!busy&&(!val('own')||confirm('적은 내용이 저장되지 않습니다. 닫을까요?'));
   el.addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA')c.grow(el)});
   el.addEventListener('click',async e=>{const b=e.target.closest('[data-cm]');if(!b||busy)return;
    if(b.dataset.cm==='st'){st=b.dataset.v;el.querySelector('.plan-chips').innerHTML=chips();el.querySelector(`[data-cm="st"][data-v="${st}"]`).focus();return}
    if(b.dataset.cm!=='save')return;if(!val('title')){c.toast('제목을 적어 주세요.');el.querySelector('#dyF-title').focus();return}busy=true;b.disabled=true;
-   try{const f={one:val('one'),meta:val('meta'),ex:t.site,own:val('own')};Object.keys(f).forEach(k=>{if(!f[k])delete f[k]});await c.put({id:c.uid(),type:'cnote',kind:'con',tpl:'con-card',title:val('title'),f,links:[],st,day:t.id});if(st!=='ok')await answer(t.id,st==='mid'?'mid':'no');await c.load();busy=false;el.querySelector('#dyF-own').value='';el._close(true);c.paint();c.toast('개념 카드로 저장했습니다.')}
+   try{const f={one:val('one'),meta:val('meta'),ex:t.site,own:val('own')};Object.keys(f).forEach(k=>{if(!f[k])delete f[k]});await c.put({id:c.uid(),type:'cnote',kind:'con',tpl:'con-card',title:val('title'),f,links:[],tags:(box.flush(),kw),st,day:t.id});if(st!=='ok')await answer(t.id,st==='mid'?'mid':'no');await c.load();busy=false;el.querySelector('#dyF-own').value='';el._close(true);c.paint();c.toast('개념 카드로 저장했습니다.')}
    catch(err){busy=false;b.disabled=false;c.toast('저장하지 못했습니다. 다시 눌러 주세요. '+(err?.message||''))}})}
+ /* 분류 키워드: 주제에 정해 둔 것. 직접 쓰는 개념 카드는 제목이 주제와 같으면 그 키워드, 아니면 글에 나온 말로 고름(4개까지) */
+ const TAGS=window.archiveDayTags||{},bare=s=>String(s||'').replace(/\(.*?\)/g,'').replace(/\s+/g,'').toLowerCase(),CUE=[['오류',/오류|버그|에러|디버깅/],['보안',/보안|비밀번호|암호|개인정보|로그인/],['API',/\bapi/i],['AI',/\bAI\b|인공지능|프롬프트|챗봇/],['Git',/\bgit|커밋|브랜치|깃허브/i],['배포',/배포|업데이트|호스팅/],['HTML',/\bhtml/i],['CSS',/\bcss/i],['JavaScript',/javascript|자바스크립트/i],['문법',/변수|함수|배열|객체|조건문|반복문/],['데이터',/데이터|\bjson/i],['저장',/저장|백업|동기화|드라이브/],['서버',/서버/],['주소',/주소|\burl|도메인/i],['디자인',/디자인|색상|글꼴|폰트/],['화면',/화면|버튼|메뉴|입력칸/],['웹',/웹|사이트|브라우저|인터넷/]];
+ const tags=id=>[...(TAGS[id]||[])],guess=(title,text)=>{const k=bare(title),t=k&&ALL.find(x=>bare(x.title)===k);if(t)return tags(t.id);const hit=x=>CUE.filter(c=>c[1].test(x||'')).map(c=>c[0]);return [...new Set([...hit(title),...hit(text)])].slice(0,4)};
  /* ── 누르기 ── */
  const show=()=>{C().paint();const a=document.getElementById('dyArt'),r=a?.getBoundingClientRect();a?.focus({preventScroll:true});if(r&&(r.top<70||r.top>innerHeight*.6))scrollTo({top:r.top+scrollY-90})};
  let lock=false;
@@ -83,5 +86,5 @@
   if(k==='open'||k==='go'||k==='back'){C().ui.tab='stu';ui.v='today';ui.id=k==='open'&&v!==open()?.id?v:'';show();return}
   if(k==='more'){ui.more=ds();ui.id='';show();return}
   if(k==='ans'){lock=true;try{const t=by.get(b.dataset.i);await answer(t.id,v);ui.id='';ui.more='';const c=card(t);if(c?.day===t.id){const st=v==='ok'?'ok':'mid';if(c.st!==st)try{await C().patch(c.id,{st})}catch{}}show();if(v==='ok'&&!c)saveSheet(t);else if(v!=='ok')C().toast(`${v==='no'?'내일':'3일 뒤'} 다시 보여 드립니다.`)}finally{lock=false}}});
- window.archiveDay={load,html,after,homeCard,dueRows,summary,reset:()=>{ui.v='today';ui.id='';ui.more=''}};
+ window.archiveDay={load,html,after,homeCard,dueRows,summary,tags,guess,reset:()=>{ui.v='today';ui.id='';ui.more=''}};
 })();

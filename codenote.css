@@ -25,3 +25,7 @@
 #cdBox button:focus-visible,.cd-m button:focus-visible{outline:2px solid #1E50E6;outline-offset:2px}@media (hover:hover){.cd-r:hover,.cd-tp:hover{border-color:#8FB0FB}}
 @media (max-width:1023px){.cd-5{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:699px){.cd-5{grid-template-columns:1fr 1fr;gap:10px}.cd-2,.cd-fs{grid-template-columns:1fr}.cd-tg{grid-template-columns:1fr 1fr}.cd-r u{display:none}.cd-p{padding:16px!important}.cd-m{padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}.cd-mp{padding:16px}.cd-sc{margin:0 -16px;padding:0 16px 6px}.cd-gr{flex-wrap:wrap;padding:8px;border-radius:14px;background:#EEF3FF}.cd-gr textarea{flex:1 1 100%}.cd-gr button{margin-left:auto}}
+/* cnkw-20270101: 개념 카드 분류 키워드 */
+.cd-kr{display:flex;gap:7px;overflow-x:auto;margin:-2px -4px 12px;padding:2px 4px;scrollbar-width:none}.cd-kr::-webkit-scrollbar{display:none}.cd-kr button{flex:none;min-height:38px;padding:0 13px;border:1px solid transparent;border-radius:999px;background:#EEF3FF;color:#1E50E6;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}.cd-kr i{font-style:normal;font-size:12px;color:#4A5878;font-weight:500}.cd-kr .on{background:#1E50E6;color:#fff}.cd-kr .on i{color:#DCE7FF}
+@media (min-width:1024px){.cd-kr{flex-wrap:wrap;overflow:visible}}
+.cd-kw:empty{display:none}.cd-ka{display:flex;gap:8px;margin-top:8px}.cd-ka input{flex:1}.cd-ka .btn{flex:none;min-height:46px}

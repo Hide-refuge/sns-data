@@ -1,4 +1,4 @@
-/* daytopics-20270101: Coding › 학습 › 오늘의 지식 주제 60개(6묶음 × 10)
+/* daytopics-20270101 · cnkw: Coding › 학습 › 오늘의 지식 주제 60개(6묶음 × 10)
    - 글은 이 사이트를 위해 직접 씀. [id, 제목, 한 줄 뜻, 비유, 내 사이트에서는, 짧은 코드(없으면 ''), 위키백과 문서 제목(없으면 ''), MDN 용어 주소(없으면 '')]
    - 순서가 곧 배우는 순서. 답한 기록은 id로 남으므로 이미 있는 id는 바꾸지 말 것(순서 · 글은 바꿔도 됨) */
 window.archiveDayTopics=[
@@ -69,3 +69,5 @@ window.archiveDayTopics=[
 ['debug','디버깅','버그의 원인을 찾아 고치는 일입니다.','집에 불이 안 켜질 때 전구, 스위치, 차단기를 하나씩 확인하는 것과 같습니다. 한 번에 하나만 바꿔야 원인을 알 수 있습니다.','「오류」 탭의 원인 찾기 순서가 디버깅을 돕는 표입니다. 언제, 어느 화면에서, 무엇을 눌렀는지 적어 두면 빨리 찾습니다.','','디버그',''],
 ['test','테스트','만든 것이 생각대로 움직이는지 확인하는 일입니다.','요리를 내기 전에 간을 보는 것과 같습니다. 잘되는 경우뿐 아니라 잘못 쓰는 경우도 확인합니다.','새 기능을 받으시면 빈칸으로 저장해 보기, 휴대폰에서 열어 보기처럼 평소와 다른 사용도 한 번씩 해 보시면 좋습니다.','','소프트웨어 테스트','']]]
 ];
+/* 개념 카드로 저장할 때 자동으로 붙는 분류 키워드(주제 id 키워드 …) */
+window.archiveDayTags=Object.fromEntries('program 컴퓨터기초 프로그래밍|file 컴퓨터기초 저장|web 웹 컴퓨터기초|website 웹 화면|url 웹 주소|browser 웹 화면|server 웹 서버|client 웹 서버|domain 웹 주소|hosting 웹 서버 배포|html 화면 HTML|tag 화면 HTML|text 화면 HTML|link 화면 HTML 주소|image 화면 HTML 디자인|button 화면 HTML 디자인|input 화면 HTML|css 화면 CSS 디자인|font 화면 CSS 디자인|responsive 화면 CSS 디자인|js 프로그래밍 JavaScript|variable 프로그래밍 JavaScript 문법|type 프로그래밍 JavaScript 문법|if 프로그래밍 JavaScript 문법|loop 프로그래밍 JavaScript 문법|function 프로그래밍 JavaScript 문법|array 프로그래밍 JavaScript 문법 데이터|object 프로그래밍 JavaScript 문법 데이터|event 프로그래밍 JavaScript 화면|bug 프로그래밍 오류|data 데이터 컴퓨터기초|json 데이터 문법|storage 데이터 저장|database 데이터 저장|sync 데이터 저장|backup 데이터 저장 보안|api API 데이터 서버|http API 웹 서버|apikey API 보안|privacy 데이터 보안|git Git 작업기록|repo Git 저장|commit Git 작업기록|branch Git 작업기록|merge Git 작업기록|github Git 배포|deploy 배포 서버|version 배포 작업기록|cache 배포 웹 저장|update 배포 작업기록|password 보안 로그인|encrypt 보안 데이터|https 보안 웹|cookie 웹 저장 로그인|login 보안 로그인|llm AI 컴퓨터기초|prompt AI 질문법|token AI 질문법|debug 오류 프로그래밍|test 오류 배포'.split('|').map(x=>{const [id,...t]=x.split(' ');return [id,t]}));
