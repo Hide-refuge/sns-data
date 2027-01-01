@@ -3,6 +3,7 @@
    - KO: 표준국어대사전(없으면 우리말샘) · /api/dict / 나머지: 한국어기초사전 번역 또는 Wiktionary · /api/lang
    - 찾은 단어는 Story › Words에 저장(기록 종류 word, 한국어가 아니면 lang에 언어를 적음)
    - langcat-20270101: 언어는 보고 있는 탭으로, 하위 분류는 뜻을 보고 자동으로 정함(저장 전에 바꿀 수 있음)
+   - addall-20270101: 한국어로 찾았을 때 '모든 언어 추가' — 네 사전을 모두 찾아 목록을 보여 주고, 고른 단어를 각 언어 단어장에 한 번에 저장
    - 저장 창은 .dc-sheet — 다른 앱에 다녀와도 비밀번호를 묻지 않음 */
 (()=>{
  if(window.SCRAP_GUEST_MODE||window.archiveDict)return;
@@ -30,7 +31,7 @@
   if(mine===seq||k===key())paint()}
  const words=()=>window.archiveStory?H().words():[];
  const first=it=>it.senses[0]?.def||'';
- const savedOf=(it,all)=>{const same=words().filter(w=>w.term===it.term&&(w.lang||'ko')===ui.tab);if(!same.length)return null;if(all.filter(x=>x.term===it.term).length===1)return same[0];return same.find(w=>it.senses.some(s=>s.def&&String(w.meaning||'').includes(s.def)))||null};
+ const savedOf=(it,all,tab=ui.tab)=>{const same=words().filter(w=>w.term===it.term&&(w.lang||'ko')===tab);if(!same.length)return null;if(all.filter(x=>x.term===it.term).length===1)return same[0];return same.find(w=>it.senses.some(s=>s.def&&String(w.meaning||'').includes(s.def)))||null};
  const exT=e=>String(e?.t??e??'').trim();
  function card(it,i,all){const w=savedOf(it,all),many=it.senses.length>1,sup=all.filter(x=>x.term===it.term).length>1&&Number(it.no)?`<sup>${esc(it.no)}</sup>`:'',L=HL[ui.tab];
   const ex=it.senses.flatMap(s=>s.ex||[]).map(exT).filter(Boolean).slice(0,2),link=okLink(it.link);
@@ -45,11 +46,11 @@
   if(!r.items.length)return `<div class="dc-e"><b>'${esc(ui.asked)}' 결과가 없습니다</b><p>${esc(r.name)}에서 찾지 못했습니다. 기본형(예: 예쁜 → 예쁘다)으로 적었는지 확인해 주세요.</p><button type="button" class="btn" data-dc-bare>＋ 직접 적어서 추가</button></div>`;
   return `<div class="dc-m"><b>'${esc(ui.asked)}' 찾은 결과 ${r.items.length}개</b><span>${esc(r.name)}${ui.tab!=='ko'&&r.src==='krdict'?` · ${n} 번역`:''}${r.src==='wiktionary'?' · 영어 풀이 · CC BY-SA':''}</span></div>${r.items.map(card).join('')}`}
  function paint(){const v=document.getElementById('dcIn');if(!v)return;v.innerHTML=bodyHtml();v.setAttribute('aria-labelledby','dcT-'+ui.tab);
-  document.querySelectorAll('[data-dc-tab]').forEach(b=>{const on=b.dataset.dcTab===ui.tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});queueMicrotask(()=>window.scrapFontApply?.())}
+  document.querySelectorAll('[data-dc-tab]').forEach(b=>{const on=b.dataset.dcTab===ui.tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1});const ab=document.querySelector('[data-dc-all]');if(ab)ab.hidden=!KO.test(ui.asked);queueMicrotask(()=>window.scrapFontApply?.())}
  async function view(v){if(window.archiveStory)await H().load();
   v.innerHTML=`<div class="section-head"><div><h2>Dictionary</h2><h3>사전 · 네 가지 언어의 단어를 찾아 단어장에 저장</h3></div></div>
   <form class="dc-q" id="dcForm" role="search"><input id="dcQ" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="찾을 단어" aria-label="찾을 단어" value="${esc(ui.q)}"><button type="submit" aria-label="찾기"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 6v6a2 2 0 0 1-2 2H5M9 10l-4 4 4 4"/></svg></button></form>
-  <section class="panel dc-out"><div class="dc-tabs" role="tablist" aria-label="사전 언어">${TABS.map(([k,s,n])=>`<button type="button" role="tab" id="dcT-${k}" data-dc-tab="${k}" aria-controls="dcIn" title="${n}">${s}</button>`).join('')}</div><div class="dc-in" id="dcIn" role="tabpanel" aria-live="polite"></div></section>`;
+  <section class="panel dc-out"><div class="dc-top"><div class="dc-tabs" role="tablist" aria-label="사전 언어">${TABS.map(([k,s,n])=>`<button type="button" role="tab" id="dcT-${k}" data-dc-tab="${k}" aria-controls="dcIn" title="${n}">${s}</button>`).join('')}</div><button type="button" class="dc-b dc-addall" data-dc-all aria-label="모든 언어 추가" hidden>＋ <span>모든 언어</span><span class="s">모두</span> 추가</button></div><div class="dc-in" id="dcIn" role="tabpanel" aria-live="polite"></div></section>`;
   const inp=v.querySelector('#dcQ');inp.addEventListener('input',()=>{ui.q=inp.value});
   v.querySelector('#dcForm').addEventListener('submit',e=>{e.preventDefault();ui.q=inp.value;const q=ui.q.normalize('NFC').replace(/\s+/g,' ').trim();if(!q){inp.focus();return}ui.asked=q;ui.tab=fit(q,ui.tab);if(!res.get(key())?.items)res.delete(key());inp.blur();find()});
   const tabs=v.querySelector('.dc-tabs');tabs.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();const i=TABS.findIndex(t=>t[0]===ui.tab);pick(TABS[(i+d+4)%4][0]);document.getElementById('dcT-'+ui.tab)?.focus()});
@@ -96,7 +97,42 @@
     catch(err){busy=false;if(el.isConnected)draw();toast('저장하지 못했습니다. '+(err?.message||''))}return}
    draw()})}
 
- document.addEventListener('click',e=>{const t=e.target;let b;if(!document.getElementById('dcIn')?.contains(t)&&!t.closest('.dc-tabs'))return;
+ /* ── 모든 언어 추가 ── */
+ const joinDef=l=>l.length>1?l.map((x,i)=>`${i+1}. ${x}`).join('\n'):l[0]||'';
+ function make(it,tab,src,name){const h=H(),ss=it.senses.slice(0,6),pre=it.ko?it.ko+' — ':'',mean=pre+joinDef(ss.map(s=>s.def));let w;
+  if(tab==='ko'){w=window.archiveWordBulk.build(it,0,src,'');w.meaning=mean;return w}
+  const pos=h.pos(ss[0].pos||it.pos),x=ss.flatMap(s=>s.ex||[]).map(exT).find(Boolean);
+  w={id:uid(),type:'word',term:it.term,lang:tab,reading:it.reading||'',sense:0,meaning:mean,cats:h.recommend({lang:tab,term:it.term,meaning:pre+ss[0].def,pos}),example:'',srcType:'own',srcText:'',syn:[],ant:[],rel:[],pure:[],genre:[],mood:[],feel:[],dir:[],style:[],situ:[],assoc:[],intensity:0,importance:2,fav:false,status:'todo',dictRef:[{k:src,d:h.today(),...(okLink(it.link)?{u:it.link}:{})}]};
+  if(pos)w.pos=pos;if(it.alt)w.origin=it.alt;if(x){w.example=x;w.srcType='dict';w.srcText=`${name} 용례 · ${h.today()}`}return w}
+ function allSheet(){const h=H(),q=ui.asked;if(!KO.test(q)||document.querySelector('.dc-sheet'))return;
+  document.getElementById('planToast')?.classList.remove('show');const back=document.activeElement,el=document.createElement('div');el.className='dc-sheet';el.tabIndex=-1;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','모든 언어 추가');document.body.append(el);
+  const G=TABS.map(([k,s,n])=>({k,s,n,st:'load',l:[],err:''}));let busy=false,done=0,total=0;
+  const close=()=>{if(busy)return;el.remove();document.removeEventListener('keydown',esck,true);back?.isConnected&&back.focus?.({preventScroll:true})};const esck=e=>{if(e.key==='Escape'){e.stopPropagation();close()}};document.addEventListener('keydown',esck,true);
+  const on=()=>G.flatMap(g=>g.l.filter(r=>r.on&&!r.saved)),free=g=>g.l.filter(r=>!r.saved);
+  const row=(g,r,i)=>{const w=r.w,cn=w.cats.map(c=>h.cat(c)?.name).filter(Boolean),sub=[w.origin,w.reading].filter(Boolean).join(' · ');
+   return `<button type="button" role="checkbox" class="dc-r" data-a="it" data-g="${g.k}" data-v="${i}" aria-checked="${r.saved||r.on}" ${r.saved?'disabled':''}><i aria-hidden="true">${r.saved||r.on?'✓':''}</i><span><b lang="${HL[g.k]}">${esc(w.term)}</b>${sub?` <em lang="${HL[g.k]}">${esc(sub)}</em>`:''}<small>${esc(r.it.senses[0].def.length>56?r.it.senses[0].def.slice(0,56)+'…':r.it.senses[0].def)}${r.it.senses.length>1?` (뜻 ${Math.min(6,r.it.senses.length)}개)`:''}</small><small class="c">${r.saved?'이미 저장됨':'📁 '+esc(g.n+(cn.length?' › '+cn.join(', '):' · 하위 분류 없음'))}</small></span></button>`};
+  const draw=()=>{const y=el.querySelector('.dc-p')?.scrollTop||0,n=on().length,wait=G.some(g=>g.st==='load');
+   el.innerHTML=`<div class="dc-p"><div class="dc-h"><b>'${esc(q)}' 모든 언어 추가</b><button type="button" data-a="close" aria-label="닫기">✕</button></div><p class="dc-note">각 언어 단어장에 저장합니다. 빼고 싶은 단어는 눌러서 해제하세요.</p>
+    ${G.map(g=>{const f=free(g),full=f.length&&f.every(r=>r.on);return `<section class="dc-g"><div><b>${g.n}</b><span>${g.st==='load'?'찾는 중…':g.st==='err'?'':`${g.l.length}개`}</span>${f.length>1?`<button type="button" data-a="grp" data-g="${g.k}">${full?'모두 해제':'모두 선택'}</button>`:''}${g.st==='err'?`<button type="button" data-a="retry" data-g="${g.k}">다시 시도</button>`:''}</div>${g.st==='err'?`<p>${esc(g.err)}</p>`:g.st==='ok'&&!g.l.length?'<p>찾은 단어가 없습니다.</p>':g.l.map((r,i)=>row(g,r,i)).join('')}</section>`}).join('')}
+    <div class="dc-act"><button type="button" data-a="close" ${busy?'disabled':''}>취소</button><button type="button" class="go" data-a="save" ${busy||wait||!n?'disabled':''}>${busy?`저장 중… ${done}/${total}`:wait?'찾는 중…':n?`${n}개 모두 추가`:'추가할 단어 없음'}</button></div></div>`;el.querySelector('.dc-p').scrollTop=y};
+  async function get(g){g.st='load';g.err='';draw();const k=g.k+'|'+q;try{let r=res.get(k);if(!r?.items){r=await fetchItems(g.k,q);res.set(k,r)}await h.load();g.l=r.items.map(it=>{const saved=!!savedOf(it,r.items,g.k);return {it,w:make(it,g.k,r.src,r.name),saved,on:!saved}});g.st='ok'}catch(e){g.st='err';g.err=e.message;g.l=[]}
+   if(el.isConnected)draw()}
+  draw();el.focus({preventScroll:true});G.forEach(get);
+  async function save(){const L=on();busy=true;done=0;total=L.length;draw();const cnt={};let bad='';
+   try{await h.load();for(const r of L){const w=r.w,lg=w.lang||'ko',d=h.words().filter(x=>x.term===w.term&&(x.lang||'ko')===lg);
+     if(d.length){for(const x of d)if(!x.sense){x.sense=1;await R().put({...x,title:x.term+h.sup(1)})}w.sense=Math.max(...d.map(x=>x.sense||1))+1}
+     w.title=w.term+h.sup(w.sense);w.text=[w.meaning,w.reading,w.example].filter(Boolean).join(' ');const s=await R().put(w);h.words().push(s?.id?s:w);r.saved=true;r.on=false;cnt[lg]=(cnt[lg]||0)+1;done++;const b=el.querySelector('.go');if(b)b.textContent=`저장 중… ${done}/${total}`}}
+   catch(e){bad=e?.message||'저장하지 못했습니다.'}
+   busy=false;await h.load().catch(()=>{});paint();
+   if(bad){if(el.isConnected)draw();toast(`${done}개를 저장했고, 나머지는 저장하지 못했습니다. ${bad}`);return}
+   close();toast(`${done}개 추가 · ${TABS.filter(t=>cnt[t[0]]).map(t=>`${t[2]} ${cnt[t[0]]}`).join(' · ')}`)}
+  el.addEventListener('click',e=>{if(e.target===el)return close();const b=e.target.closest('[data-a]');if(!b||busy)return;const k=b.dataset.a,g=G.find(x=>x.k===b.dataset.g);
+   if(k==='close')return close();if(k==='retry')return get(g);if(k==='save')return save();
+   if(k==='it'){const r=g.l[+b.dataset.v];r.on=!r.on}else if(k==='grp'){const f=free(g),v=!f.every(r=>r.on);f.forEach(r=>r.on=v)}
+   const a=k==='it'?`[data-a="it"][data-g="${g.k}"][data-v="${b.dataset.v}"]`:`[data-a="grp"][data-g="${g.k}"]`;draw();el.querySelector(a)?.focus({preventScroll:true})})}
+
+ document.addEventListener('click',e=>{const t=e.target;let b;if(!document.getElementById('dcIn')?.contains(t)&&!t.closest('.dc-top'))return;
+  if(t.closest('[data-dc-all]'))return allSheet();
   if((b=t.closest('[data-dc-tab]')))return pick(b.dataset.dcTab);if(t.closest('[data-dc-retry]')){res.delete(key());return find()}
   if(t.closest('[data-dc-bare]'))return sheet(null,'','');
   if((b=t.closest('[data-dc-add]'))){const r=res.get(key()),it=r?.items?.[Number(b.dataset.dcAdd)];if(it)sheet(it,r.src,r.name)}});
