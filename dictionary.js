@@ -4,6 +4,7 @@
    - 찾은 단어는 Story › Words에 저장(기록 종류 word, 한국어가 아니면 lang에 언어를 적음)
    - langcat-20270101: 언어는 보고 있는 탭으로, 하위 분류는 뜻을 보고 자동으로 정함(저장 전에 바꿀 수 있음)
    - addall-20270101: 한국어로 찾았을 때 '모든 언어 추가' — 네 사전을 모두 찾아 목록을 보여 주고, 고른 단어를 각 언어 단어장에 한 번에 저장
+   - dictfin-20270101: 한국어로 찾은 결과에서 글자와 읽는 법이 겹치는 단어를 하나로 합치고, 중국어에 병음을 채움(pinyin.js는 필요할 때만 불러옴)
    - 저장 창은 .dc-sheet — 다른 앱에 다녀와도 비밀번호를 묻지 않음 */
 (()=>{
  if(window.SCRAP_GUEST_MODE||window.archiveDict)return;
@@ -18,11 +19,21 @@
  const KO=/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7a3]/,KANA=/[\u3040-\u30ff]/,HAN=/\p{Script=Han}/u,LAT=/[A-Za-z]/;
  /* 적은 글자에 맞는 탭: 한글은 보던 탭 그대로, 가나는 JP, 알파벳은 EN, 한자는 CN(보던 탭이 JP면 그대로) */
  const fit=(q,tab)=>KO.test(q)?tab:KANA.test(q)?'ja':HAN.test(q)?(tab==='ja'?'ja':'zh'):LAT.test(q)?'en':tab;
+ /* ── 병음 · 합치기 (단어장의 '정리하기'도 함께 씀) ── */
+ let pyP=null;const pinyin=()=>window.archivePinyin?Promise.resolve(window.archivePinyin):pyP||(pyP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='./pinyin.js?v=dictfin-20270101';const bad=()=>{pyP=null;s.remove();no(Error('병음 자료를 불러오지 못했습니다.'))};const t=setTimeout(bad,15000);s.onload=()=>{clearTimeout(t);window.archivePinyin?ok(window.archivePinyin):bad()};s.onerror=()=>{clearTimeout(t);bad()};document.head.append(s)}));
+ const reads=s=>String(s||'').normalize('NFC').split(/[・·,、，\/／;；]/).map(x=>x.trim()).filter(Boolean),uniq=a=>[...new Set(a)];
+ /* 글자가 같고 읽는 법이 하나라도 겹치면(둘 다 없으면 포함) 같은 단어. 生物(せいぶつ · なまもの)처럼 겹치지 않으면 따로 둠 */
+ const sameRead=(a,b)=>{const x=reads(a),y=reads(b);return !x.length&&!y.length||x.some(r=>y.includes(r))};
+ function groupSame(l,term,read){const out=[];l.forEach(it=>{const hit=out.filter(g=>g.some(x=>term(x)===term(it)&&sameRead(read(x),read(it))));if(!hit.length)return out.push([it]);hit[0].push(it);hit.slice(1).forEach(g=>{hit[0].push(...g);out.splice(out.indexOf(g),1)})});return out}
+ const mergeItems=l=>groupSame(l,x=>x.term,x=>x.reading).map(g=>{if(g.length===1)return g[0];const ss=[];g.flatMap(x=>x.senses).forEach(s=>{if(!ss.some(y=>y.def===s.def))ss.push(s)});
+  return {...g[0],alt:uniq(g.flatMap(x=>reads(x.alt))).join(' · '),reading:uniq(g.flatMap(x=>reads(x.reading))).join('・'),link:g.map(x=>x.link).find(Boolean)||'',senses:ss}});
+ async function polish(tab,src,l){if(tab==='ko')return l;if(src==='krdict')l=mergeItems(l);
+  if(tab==='zh'&&l.some(x=>!x.reading&&HAN.test(x.term))){try{const py=await pinyin();l=l.map(x=>{const r=!x.reading&&py(x.term);return r?{...x,reading:r,autoRead:true}:x})}catch{}}return l}
  async function fetchItems(tab,q){const base=String(window.DICT_PROXY_URL||'').replace(/\/+$/,'');if(!base)throw Error('사전 서버 주소가 설정되지 않았습니다.');
   const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),22000);
   try{const r=await fetch(tab==='ko'?`${base}/api/dict?q=${encodeURIComponent(q)}`:`${base}/api/lang?lang=${tab}&q=${encodeURIComponent(q)}`,{signal:ac.signal}),j=await r.json().catch(()=>null);
    if(!r.ok)throw Object.assign(Error(j?.message||(r.status===404?'사전 서버가 아직 새 버전이 아닙니다. Vercel 배포가 끝났는지 확인해 주세요.':'사전에서 답을 받지 못했습니다. 잠시 후 다시 시도해 주세요.')),{told:true});
-   return {src:j?.source||'',name:j?.sourceName||'사전',items:(j?.items||[]).filter(x=>x.term&&(x.senses||[]).length)}}
+   return {src:j?.source||'',name:j?.sourceName||'사전',items:await polish(tab,j?.source||'',(j?.items||[]).filter(x=>x.term&&(x.senses||[]).length))}}
   catch(e){throw e.told?e:Error('사전 서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.')}finally{clearTimeout(tm)}}
  async function find(){const k=key(),q=ui.asked,tab=ui.tab,mine=++seq;if(!q)return paint();if(res.get(k)?.items)return paint();
   if(tab==='ko'&&!KO.test(q)){res.set(k,{note:'KO 탭은 한국어 단어를 찾습니다. 외국어는 CN · JP · EN 탭에서 찾아 주세요.'});return paint()}
@@ -73,7 +84,7 @@
    el.innerHTML=`<div class="dc-p"><div class="dc-h"><b>단어장에 추가</b><button type="button" data-c="close" aria-label="닫기">✕</button></div>
     <div class="dc-f"><label for="dcTerm">단어</label><input id="dcTerm" data-f="term" lang="${L}" maxlength="60" autocomplete="off" value="${esc(f.term)}"></div>
     ${d.length?`<p class="dc-dup">같은 단어가 이미 있습니다: ${esc((d[0].meaning||'뜻 미입력').slice(0,40))}<br>그대로 저장하면 번호를 붙여 따로 저장합니다.</p>`:''}
-    ${lang==='ko'?'':`<div class="dc-f"><label for="dcRead">읽는 법 <small>(병음 · 히라가나 · 발음)</small></label><input id="dcRead" data-f="reading" lang="${L}" maxlength="80" autocomplete="off" value="${esc(f.reading)}" placeholder="${lang==='zh'?'예: wǎnxiá':lang==='ja'?'예: ゆうやけ':'예: /ˈsʌn.sɛt/'}"></div>`}
+    ${lang==='ko'?'':`<div class="dc-f"><label for="dcRead">읽는 법 <small>${it?.autoRead&&lang==='zh'?'(병음을 자동으로 채움 · 고칠 수 있습니다)':'(병음 · 히라가나 · 발음)'}</small></label><input id="dcRead" data-f="reading" lang="${L}" maxlength="80" autocomplete="off" value="${esc(f.reading)}" placeholder="${lang==='zh'?'예: wǎnxiá':lang==='ja'?'예: ゆうやけ':'예: /ˈsʌn.sɛt/'}"></div>`}
     ${it&&it.senses.length>1?`<div class="dc-f"><span class="lb">뜻 고르기 <small>(여러 개 선택 가능)</small></span><div class="dc-ss">${it.senses.map((s,i)=>`<button type="button" data-c="sense" data-v="${i}" class="${pick.has(i)?'on':''}" aria-pressed="${pick.has(i)}">${i+1}. ${esc(s.def.length>70?s.def.slice(0,70)+'…':s.def)}</button>`).join('')}</div></div>`:''}
     <div class="dc-f"><label for="dcMean">뜻${src==='wiktionary'?' <small>(영어 풀이 · 한국어로 바꿔 적어도 됩니다)</small>':''}</label><textarea id="dcMean" data-f="meaning" rows="3" maxlength="2000">${esc(meaning)}</textarea></div>
     <div class="dc-f"><span class="lb">저장 위치</span><div class="dc-c">${TABS.map(([k,,n])=>`<button type="button" data-c="lang" data-v="${k}" class="${lang===k?'on':''}" aria-pressed="${lang===k}">${n}</button>`).join('')}</div></div>
@@ -137,5 +148,5 @@
   if(t.closest('[data-dc-bare]'))return sheet(null,'','');
   if((b=t.closest('[data-dc-add]'))){const r=res.get(key()),it=r?.items?.[Number(b.dataset.dcAdd)];if(it)sheet(it,r.src,r.name)}});
  async function count(){const all=await R().all('word');return {all:all.length}}
- window.archiveDict={view,count,ui,fit};
+ window.archiveDict={view,count,ui,fit,pinyin,groupSame,reads};
 })();

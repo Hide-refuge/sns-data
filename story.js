@@ -223,6 +223,7 @@
   v.innerHTML=`<div class="wpage-h"><div><span class="wst big">언어</span><h2>${n}</h2><h3>분류별로 모은 ${n} 단어</h3></div><button type="button" class="btn" data-area="dictionary">사전에서 찾기</button></div>
    <h4 class="memo-h">분류 <span>${menus().length}</span></h4><div class="wfolders">${menus().map(c=>catCard(c,k)).join('')}</div>
    ${none?`<div class="panel wauto"><span>분류가 없는 단어 <b>${none}개</b></span><button type="button" class="btn" data-word-auto="${k}">✨ 뜻을 보고 자동 분류</button></div>`:''}
+   ${k==='ko'?'':tidyBar(k)}
    <div class="memo-tools"><input id="wordQ" type="search" placeholder="${n} 단어에서 검색" value="${esc(ui.q)}" autocomplete="off"><button type="button" class="btn primary" data-word-new="lang-${k}">＋ 단어</button>${k==='ko'?'<button type="button" class="btn" data-word-bulk="">＋ 여러 단어</button>':''}</div>
    <div id="wordList">${listHtml()}</div>`;
   const inp=v.querySelector('#wordQ');inp.addEventListener('input',()=>{ui.q=inp.value;v.querySelector('#wordList').innerHTML=listHtml()})}
@@ -443,6 +444,46 @@
   if(!todo.length){toast('뜻에서 맞는 분류를 찾지 못했습니다. 단어의 편집 창에서 골라 주세요.');return}
   if(!confirm(`${langName(l)} 단어 ${L.length}개 가운데 ${todo.length}개를 분류할까요?\n\n${todo.slice(0,8).map(([w,c])=>`· ${w.term} → ${c.map(id=>cat(id).name).join(', ')}`).join('\n')}${todo.length>8?`\n· 그 밖에 ${todo.length-8}개`:''}`))return;
   b.disabled=true;let n=0;try{for(const [w,c] of todo){await R().put({...w,cats:c});n++}toast(`${n}개를 분류했습니다.${L.length>n?` 나머지 ${L.length-n}개는 편집 창에서 골라 주세요.`:''}`)}catch(e){toast(`${n}개까지 분류했습니다. ${e?.message||''}`)}refresh()}
+ /* dictfin-20270101: 저장한 외국어 단어 정리 — 비어 있는 병음 채우기 · 나뉘어 저장된 같은 단어 합치기 (고른 것만, 저장 전 목록 확인) */
+ const D=()=>window.archiveDict,ofLang=l=>cache.words.filter(w=>langOf(w)===l),HANZI=/\p{Script=Han}/u,needPy=w=>langOf(w)==='zh'&&!String(w.reading||'').trim()&&HANZI.test(w.term||'');
+ const headOf=w=>/^([가-힣][가-힣 ]{0,29}) — /.exec(w.meaning||'')?.[1]||'';
+ const sameGroups=(l,read)=>D()?.groupSame?D().groupSame([...ofLang(l)].sort((a,b)=>(a.sense||0)-(b.sense||0)||String(a.createdAt).localeCompare(String(b.createdAt))),w=>w.term,read).filter(g=>g.length>1):[];
+ function tidyBar(l){const a=ofLang(l).filter(needPy).length,b=sameGroups(l,w=>w.reading).length;return a||b?`<div class="panel wauto"><span>${[a?`병음이 없는 단어 <b>${a}개</b>`:'',b?`나뉘어 저장된 단어 <b>${b}개</b>`:''].filter(Boolean).join(' · ')}</span><button type="button" class="btn" data-word-tidy="${l}">정리하기</button></div>`:''}
+ const uq=a=>[...new Set(a.filter(x=>x!=null&&x!==''))];
+ function mergeWords(g,read){const k=g[0],line=w=>{const h=headOf(w),t=String(w.meaning||'').slice(h?h.length+3:0);return t.split('\n').map(x=>x.replace(/^\s*\d+\.\s*/,'').trim()).filter(Boolean).map(x=>[h,x])},one=uq(g.map(headOf)).length<2&&(g.every(headOf)||!g.some(headOf));
+  const L=uq(g.flatMap(line).map(([h,x])=>one||!h?x:h+' — '+x)),txt=L.length>1?L.map((x,i)=>`${i+1}. ${x}`).join('\n'):L[0]||'',pick=f=>g.map(w=>w[f]).find(x=>x!=null&&String(x).trim()!=='');
+  const m={...k,meaning:(one&&headOf(k)?headOf(k)+' — ':'')+txt,reading:uq(g.flatMap(w=>D().reads(read(w)))).join(langOf(k)==='ja'?'・':' / '),createdAt:g.map(w=>w.createdAt).filter(Boolean).sort()[0]||k.createdAt,fav:g.some(w=>w.fav),status:g.some(w=>w.status==='done')?'done':k.status,importance:Math.max(...g.map(w=>w.importance||0)),intensity:Math.max(...g.map(w=>w.intensity||0))};
+  ['cats','syn','ant','rel','pure','genre','mood','feel','dir','style','situ','assoc'].forEach(f=>{m[f]=uq(g.flatMap(w=>w[f]||[]))});['memo','works','nuance','alt','caution','cexample'].forEach(f=>{const t=uq(g.map(w=>String(w[f]||'').trim())).join('\n');if(t)m[f]=t});
+  ['origin','pos','sub','eraWork','eraWord'].forEach(f=>{const x=pick(f);if(x!=null)m[f]=x});const ex=g.find(w=>String(w.example||'').trim());if(ex)['example','srcType','srcText'].forEach(f=>{m[f]=ex[f]});
+  const r=[];g.flatMap(w=>w.dictRef||[]).forEach(x=>{if(!r.some(y=>y.k===x.k&&y.u===x.u))r.push(x)});m.dictRef=r;return m}
+ const putWord=w=>{w.title=w.term+sup(w.sense);w.text=[w.meaning,w.reading,w.example,w.cexample].filter(Boolean).join(' ');return R().put(w)};
+ async function tidySheet(l,btn){btn.disabled=true;await load();let py=null,note='';
+  if(ofLang(l).some(needPy)){try{py=await D().pinyin()}catch(e){note=e.message+' 인터넷 연결을 확인하고 다시 눌러 주세요.'}}btn.disabled=false;
+  const fill=py?ofLang(l).filter(needPy).map(w=>({w,r:py(w.term),on:true})).filter(x=>x.r):[],rd=w=>fill.find(x=>x.w.id===w.id)?.r||w.reading||'';
+  /* 같은 한국어로 찾은 단어끼리만 미리 선택 — 글자만 같고 뜻이 다른 단어(長 cháng · zhǎng 등)를 잘못 합치지 않게 */
+  const join=sameGroups(l,rd).map(g=>({g,m:mergeWords(g,rd),on:!!headOf(g[0])&&g.every(w=>headOf(w)===headOf(g[0]))}));
+  if(!fill.length&&!join.length){toast(note||'정리할 단어가 없습니다.');return}
+  const wrap=document.createElement('div');wrap.className='memo-sheet plan-sheet wtidy';wrap.tabIndex=-1;wrap.setAttribute('role','dialog');wrap.setAttribute('aria-modal','true');wrap.setAttribute('aria-label','단어 정리');document.body.append(wrap);document.body.classList.add('memo-open');let busy=false;
+  const close=()=>{if(busy)return;wrap.remove();document.body.classList.remove('memo-open')},L=langName(l);
+  const row=(k,i,on,a,b,c)=>`<button type="button" role="checkbox" class="dc-r" data-ti="${k}" data-v="${i}" aria-checked="${on}"><i aria-hidden="true">${on?'✓':''}</i><span><b>${a}</b> <em>${b}</em><small>${c}</small></span></button>`;
+  const draw=()=>{const y=wrap.querySelector('.memo-panel')?.scrollTop||0,a=fill.filter(x=>x.on).length,b=join.filter(x=>x.on).length;
+   wrap.innerHTML=`<div class="memo-panel plan-panel"><div class="memo-top"><button type="button" class="memo-x" data-ti="close" aria-label="닫기">✕</button><span class="memo-kind">${L} 단어 정리</span></div>${note?`<p class="dc-dup">${esc(note)}</p>`:''}
+    ${join.length?`<section class="dc-g"><div><b>같은 단어 합치기</b><span>${join.length}개</span></div><p>뜻 · 분류 · 메모를 한 단어에 모읍니다. 나머지는 휴지통에서 30일 안에 되돌릴 수 있습니다.</p>${join.map((x,i)=>row('join',i,x.on,esc(x.m.term),`${esc(x.m.reading||'')} · ${x.g.length}개 → 1개`,esc(x.m.meaning).replace(/\n/g,'<br>')+(x.on||headOf(x.g[0])&&x.g.every(w=>headOf(w)===headOf(x.g[0]))?'':'<br>뜻이 다른 단어일 수 있어 선택하지 않았습니다.'))).join('')}</section>`:''}
+    ${fill.length?`<section class="dc-g"><div><b>병음 채우기</b><span>${fill.length}개</span></div>${fill.map((x,i)=>row('fill',i,x.on,esc(x.w.term),esc(x.r),esc(String(x.w.meaning||'뜻 미입력').split('\n')[0].slice(0,60)))).join('')}</section>`:''}
+    <div class="plan-actions"><button type="button" class="btn primary" data-ti="go" ${a+b&&!busy?'':'disabled'}>${busy?'정리하는 중…':`${a+b}개 정리`}</button></div></div>`;wrap.querySelector('.memo-panel').scrollTop=y};
+  draw();wrap.focus();wrap.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+  wrap.addEventListener('click',async e=>{const b=e.target.closest('[data-ti]');if(!b||busy)return;const k=b.dataset.ti,v=+b.dataset.v;if(k==='close')return close();
+   if(k!=='go'){const x=(k==='fill'?fill:join)[v];x.on=!x.on;draw();wrap.querySelector(`[data-ti="${k}"][data-v="${v}"]`)?.focus({preventScroll:true});return}
+   busy=true;draw();let nf=0,nj=0,bad='';
+   try{await load();const now=id=>cache.words.find(w=>w.id===id);
+    for(const x of fill.filter(x=>x.on)){const w=now(x.w.id);if(w&&needPy(w)){w.reading=x.r;await putWord(w);nf++}}
+    for(const x of join.filter(x=>x.on)){const g=x.g.map(w=>now(w.id)).filter(Boolean);if(g.length<2)continue;const gone=g.slice(1).map(w=>w.id),m=mergeWords(g,w=>w.reading||rd(w)),rest=cache.words.filter(w=>w.term===m.term&&langOf(w)===l&&!g.some(y=>y.id===w.id));
+     if(!rest.length)m.sense=0;await putWord(m);
+     /* 캐릭터에 연결한 단어 카드는 합친 단어로 옮김 */
+     for(const c of await R().all('character')){let hit=false;const secs=(c.secs||[]).map(s=>{if(!(s.words||[]).some(id=>gone.includes(id)))return s;hit=true;return {...s,words:[...new Set(s.words.map(id=>gone.includes(id)?m.id:id))]}});if(hit)await R().put({...c,secs})}
+     for(const w of g.slice(1))await R().put({...w,deletedAt:new Date().toISOString()});await load();nj++}}
+   catch(err){bad=err?.message||'저장하지 못했습니다.'}
+   busy=false;close();toast([nj?`${nj}개 단어를 합쳤습니다.`:'',nf?`병음 ${nf}개를 채웠습니다.`:'',bad?`나머지는 정리하지 못했습니다. ${bad}`:''].filter(Boolean).join(' '));refresh()})}
  /* ── 클릭 ── */
  function openPage(area,id){const st=window.archiveArea;if(!st)return;st.item=id;if(area==='wcat')ui.q='';window.archiveShow?.(area)}
  document.addEventListener('click',e=>{const t=e.target;let b;const stop=()=>{e.preventDefault();e.stopImmediatePropagation()};
@@ -451,6 +492,7 @@
   if((b=t.closest('[data-word-open]'))){stop();openPage('word',b.dataset.wordOpen);return}
   if((b=t.closest('[data-wcat-open]'))){stop();openPage('wcat',b.dataset.wcatOpen);return}
   if((b=t.closest('[data-word-new]'))){stop();{const wn=b.dataset.wordNew||'',lg=/^lang-/.test(wn),pc=parseCat(wn);wordSheet(null,{cat:lg?'':pc.id,lang:lg?wn.slice(5):pc.lang,term:b.dataset.term||''})};return}
+  if((b=t.closest('[data-word-tidy]'))){stop();tidySheet(b.dataset.wordTidy,b);return}
   if((b=t.closest('[data-word-auto]'))){stop();autoAll(b.dataset.wordAuto,b);return}
   if((b=t.closest('[data-word-del]'))){stop();load().then(async()=>{const w=cache.words.find(x=>x.id===b.dataset.wordDel);if(!w||!confirm(`'${w.term}' 단어를 삭제할까요?`))return;await R().put({...w,deletedAt:new Date().toISOString()});toast('단어를 삭제했습니다.');window.archiveShow?.('story','words')});return}
   if((b=t.closest('[data-word-edit]'))){stop();load().then(()=>{const w=cache.words.find(x=>x.id===b.dataset.wordEdit);if(w)wordSheet(w)});return}
