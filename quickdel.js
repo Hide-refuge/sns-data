@@ -51,7 +51,7 @@
  const WHAT={memo:'메모',idea:'아이디어',diary:'일기',board:'보드',pdoc:'프로젝트 문서',task:'할 일',project:'프로젝트',goal:'목표',word:'단어',wcat:'단어 분류',character:'캐릭터',relation:'배치판',person:'인물',book:'책',note:'독서 기록',know:'지식 보관함 항목',post:'스크랩',folder:'폴더'};
  const nameOf=r=>cut(r.type==='diary'?(r.title||r.date+' 일기'):(r.term||r.name||r.title||r.text||'제목 없음'));
  async function removeRec(r,all){const at=new Date().toISOString();
-  await R().put({...r,...(r.type==='relation'?{kind:'board'}:{}),deletedAt:at});
+  await R().put({...r,...(r.type==='relation'&&r.kind!=='mind'?{kind:'board'}:{}),deletedAt:at});
   const un=r.type==='project'?['task','projectId']:r.type==='goal'?['project','goalId']:null;
   if(r.type==='project')await window.archiveProjDoc?.dropWith(r.id,at);
   if(un)for(const x of all.filter(x=>x.type===un[0]&&x[un[1]]===r.id&&!x.deletedAt)){x[un[1]]='';await R().put({...x})}}

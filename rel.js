@@ -23,7 +23,7 @@
  const cmpWhen=(a,b)=>String(a.when||'').localeCompare(String(b.when||''),'ko',{numeric:true})||String(a.at||'').localeCompare(String(b.at||''));
  /* ── 데이터 ── */
  let cache={chars:[],boards:[],links:[],recs:[],emo:[]};
- async function load(){const all=await R().all();const chars=all.filter(r=>r.type==='character');const rel=all.filter(r=>r.type==='relation');
+ async function load(){await window.archiveMind?.load();const all=await R().all();const chars=all.filter(r=>r.type==='character');const rel=all.filter(r=>r.type==='relation');
   const saved=rel.filter(r=>r.kind==='board'),works=[...new Set(chars.flatMap(c=>c.works||[]))];
   const boards=[...saved];works.forEach(w=>{const id='rbw-'+hash(w);if(!boards.some(b=>b.id===id))boards.push({id,type:'relation',kind:'board',name:w,work:w,nodes:[],notes:[],hidden:[],virtual:true})});
   const words=all.filter(r=>r.type==='word');
@@ -56,13 +56,13 @@
    <path d="${d}" class="rg-line"/>${ev.map((e,i)=>`<circle cx="${x(i)}" cy="${y(e.lvl)}" r="${mini?2.6:4.5}" class="rg-dot"/>${mini?'':`<text x="${x(i)}" y="${y(e.lvl)-10}" text-anchor="middle" class="rg-kw">${esc((e.kw||[])[0]||'')}</text><text x="${x(i)}" y="${h-2}" text-anchor="middle" class="rg-ax">${esc(String(e.when||'').slice(0,6))}</text>`}`).join('')}</svg>`}
  /* ── 배치판 목록 ── */
  async function viewRelations(v){await load();
-  v.insertAdjacentHTML('beforeend',`<div class="wtools"><span class="pdiary-sum">배치판 ${cache.boards.length}개 · 관계 ${cache.links.length}개</span><button type="button" class="btn primary" data-rboard-new>＋ 배치판</button></div>`);
-  if(!cache.boards.length){v.insertAdjacentHTML('beforeend',`<div class="panel area-empty"><b>아직 배치판이 없습니다</b><p>Characters에서 작품 키워드를 붙이면 작품마다 배치판이 자동으로 생깁니다. ＋ 배치판으로 직접 만들 수도 있습니다.</p></div>`);return}
+  v.insertAdjacentHTML('beforeend',`<div class="wtools"><span class="pdiary-sum">배치판 ${cache.boards.length}개 · 마인드맵 ${window.archiveMind?.count()||0}개 · 관계 ${cache.links.length}개</span><span class="mm-btns"><button type="button" class="btn primary" data-rboard-new>＋ 배치판</button>${window.archiveMind?'<button type="button" class="btn" data-mm-new>＋ 마인드맵</button>':''}</span></div>`);
+  if(!cache.boards.length&&!window.archiveMind?.count()){v.insertAdjacentHTML('beforeend',`<div class="panel area-empty"><b>아직 배치판이 없습니다</b><p>Characters에서 작품 키워드를 붙이면 작품마다 배치판이 자동으로 생깁니다. ＋ 배치판으로 직접 만들 수도 있습니다.</p></div>`);return}
   v.insertAdjacentHTML('beforeend',`<div class="rboards">${cache.boards.map(b=>{const ns=boardNodes(b),ids=new Set(ns.map(n=>n.cid)),ls=cache.links.filter(l=>ids.has(l.a)&&ids.has(l.b));
-   return `<button type="button" class="panel rbcard" data-rboard-open="${esc(b.id)}"><span class="rbcard-t">${b.work?'📖 ':''}<b>${esc(b.name)}</b>${b.virtual?'<em>자동</em>':''}</span><span class="rbcard-av">${ns.slice(0,6).map(n=>avatar(ch(n.cid))).join('')}${ns.length>6?`<i>+${ns.length-6}</i>`:''}</span><span class="rbcard-m">인물 ${ns.length}명 · 관계 ${ls.length}개</span></button>`}).join('')}</div>`)}
+   return `<button type="button" class="panel rbcard" data-rboard-open="${esc(b.id)}"><span class="rbcard-t">${b.work?'📖 ':''}<b>${esc(b.name)}</b>${b.virtual?'<em>자동</em>':''}</span><span class="rbcard-av">${ns.slice(0,6).map(n=>avatar(ch(n.cid))).join('')}${ns.length>6?`<i>+${ns.length-6}</i>`:''}</span><span class="rbcard-m">인물 ${ns.length}명 · 관계 ${ls.length}개</span></button>`}).join('')}${window.archiveMind?.cards()||''}</div>`)}
  /* ── 배치판 페이지 ── */
  const view={zoom:0,linking:null,mode:'move'};
- async function viewBoardPage(v,id){await load();const b=cache.boards.find(x=>x.id===id);
+ async function viewBoardPage(v,id){await load();if(window.archiveMind?.has(id))return window.archiveMind.viewPage(v,id);const b=cache.boards.find(x=>x.id===id);
   if(!b){window.archiveCrumb?.([['story','Story'],['story/relations','Relations'],['','찾을 수 없음']]);v.innerHTML='<div class="panel area-empty"><b>배치판을 찾지 못했습니다</b><p>작품 키워드가 바뀌었거나 삭제되었습니다.</p><button type="button" class="btn" data-area="story/relations">Relations로</button></div>';return}
   window.archiveCrumb?.([['story','Story'],['story/relations','Relations'],['',b.name]]);
   const nodes=boardNodes(b),ids=new Set(nodes.map(n=>n.cid)),links=cache.links.filter(l=>ids.has(l.a)&&ids.has(l.b)),ppl=boardPeople(b,nodes);
@@ -176,7 +176,7 @@
    if(k==='save'){await saveLink(l);close();toast('저장했습니다.');refresh()}});
  }
  /* ── 인물 추가 · 메모 · 배치판 편집 ── */
- async function addNodes(bid){await load();const b=cache.boards.find(x=>x.id===bid);if(!b)return;const nodes=boardNodes(b),have=new Set(nodes.map(n=>n.cid));const pick=new Set();
+ async function addNodes(bid){await load();if(window.archiveMind?.has(bid))return window.archiveMind.addChild();const b=cache.boards.find(x=>x.id===bid);if(!b)return;const nodes=boardNodes(b),have=new Set(nodes.map(n=>n.cid));const pick=new Set();
   const wrap=document.createElement('div');wrap.className='memo-sheet plan-sheet';wrap.setAttribute('role','dialog');document.body.append(wrap);document.body.classList.add('memo-open');
   const close=()=>{wrap.remove();document.body.classList.remove('memo-open')};const rest=cache.chars.filter(c=>!have.has(c.id)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko'));
   wrap.innerHTML=`<div class="memo-panel plan-panel"><div class="memo-top"><button type="button" class="memo-x" data-n="close" aria-label="닫기">✕</button><span class="memo-kind">인물 놓기 · ${esc(b.name)}</span><span class="memo-state"></span></div>

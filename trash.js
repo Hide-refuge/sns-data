@@ -7,18 +7,18 @@
  const R=()=>window.archiveRecords;
  const DAYS=30,DAY=864e5;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const TN={memo:'메모',idea:'브레인스토밍',diary:'일기',task:'일정',project:'프로젝트',goal:'목표',word:'단어',wcat:'단어 분류',character:'캐릭터',relation:'관계도',person:'인물',pcat:'인물 하위 분류',book:'도서',bcol:'도서 컬렉션',bnote:'독서 노트',kitem:'지식 보관함',board:'화이트보드',pdoc:'프로젝트 문서',cnote:'코딩 노트'};
+ const TN={memo:'메모',idea:'브레인스토밍',diary:'일기',task:'일정',project:'프로젝트',goal:'목표',word:'단어',wcat:'단어 분류',character:'캐릭터',relation:'관계도',mind:'마인드맵',person:'인물',pcat:'인물 하위 분류',book:'도서',bcol:'도서 컬렉션',bnote:'독서 노트',kitem:'지식 보관함',board:'화이트보드',pdoc:'프로젝트 문서',cnote:'코딩 노트'};
  const ORDER=Object.keys(TN);
  function toast(t){let el=document.getElementById('planToast');if(!el){el=document.createElement('div');el.id='planToast';el.className='plan-toast';el.setAttribute('aria-live','polite');document.body.append(el)}
   el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2600)}
- const kindOf=r=>r.type==='relation'?(r.kind==='board'?'relation':'rlink'):r.type;
- const typeName=r=>r.type==='relation'&&r.kind!=='board'?'관계 연결선':(TN[r.type]||'기록');
+ const kindOf=r=>r.type==='relation'?(r.kind==='board'?'relation':r.kind==='mind'?'mind':'rlink'):r.type;
+ const typeName=r=>r.type==='relation'&&r.kind==='mind'?'마인드맵':r.type==='relation'&&r.kind!=='board'?'관계 연결선':(TN[r.type]||'기록');
  const ymd=s=>{const d=new Date(s);return isNaN(d)?'':`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
  const left=r=>Math.max(0,Math.ceil((new Date(r.deletedAt).getTime()+DAYS*DAY-Date.now())/DAY));
  let all=[],deleted=[],filter='';
  async function load(){all=(await R().allRaw())||[];deleted=all.filter(r=>r&&r.deletedAt).sort((a,b)=>String(b.deletedAt).localeCompare(String(a.deletedAt)));return deleted}
  const nameOfChar=id=>all.find(r=>r.id===id)?.name||'?';
- const titleOf=r=>{if(r.type==='relation'&&r.kind!=='board')return `${nameOfChar(r.a)} ↔ ${nameOfChar(r.b)}`;
+ const titleOf=r=>{if(r.type==='relation'&&r.kind!=='board'&&r.kind!=='mind')return `${nameOfChar(r.a)} ↔ ${nameOfChar(r.b)}`;
   return String(r.title||r.term||r.name||(r.type==='diary'&&r.date?`${r.date} 일기`:'')||String(r.text||'').slice(0,40)||'제목 없음').trim()};
  const subOf=r=>{const t=String(r.meaning||r.summary||r.intro||r.text||'').replace(/\s+/g,' ').trim();return t&&t!==titleOf(r)?t.slice(0,60):''};
  /* 30일 지난 기록 자동 정리 */
