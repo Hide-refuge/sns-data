@@ -95,3 +95,4 @@
 .mm-shapes{margin:0 0 10px}
 .mm-shapes button{display:inline-flex;align-items:center;justify-content:center;min-width:56px;min-height:44px;padding:0 10px}
 .mm-shapes svg{width:36px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.mm-page .rtools>.btn:disabled{opacity:.4;cursor:default}

@@ -75,7 +75,15 @@
  const SRC={character:['캐릭터','chars',r=>r.name,r=>r.role||''],word:['단어','words',r=>r.term||r.title,r=>r.meaning||''],memo:['메모','memos',r=>r.title||String(r.text||'').slice(0,40)||'제목 없음',r=>String(r.text||'').slice(0,60)]};
  const refOf=n=>n.ref&&SRC[n.ref.type]?data[SRC[n.ref.type][1]].find(r=>r.id===n.ref.id):null;
  const label=n=>{const r=refOf(n);return String((r?SRC[n.ref.type][2](r):n.text)||'')};
- async function save(m){m.title=dn(m);m.text=m.nodes.map(label).filter(Boolean).join(' ');await R().put(m)}
+ /* 이전 · 복구: 이 화면에서 바꾼 내용을 50번까지 기억 (새로고침하면 비워짐) */
+ let hist={id:'',now:'',past:[],future:[]};
+ const snap=m=>JSON.stringify({name:m.name,line:m.line||'',nodes:m.nodes});
+ function track(m){if(hist.id!==m.id||hist.now!==snap(m))hist={id:m.id,now:snap(m),past:[],future:[]}}
+ function record(m){if(hist.id!==m.id)return;const s=snap(m);if(s===hist.now)return;hist.past.push(hist.now);if(hist.past.length>50)hist.past.shift();hist.future=[];hist.now=s;syncUndo()}
+ function syncUndo(){const u=root?.querySelector('[data-mm-undo]'),r=root?.querySelector('[data-mm-redo]');if(u)u.disabled=!hist.past.length;if(r)r.disabled=!hist.future.length}
+ async function step(back){const m=cur,from=back?hist.past:hist.future;if(!m||hist.id!==m.id||!from.length)return;(back?hist.future:hist.past).push(hist.now);hist.now=from.pop();Object.assign(m,JSON.parse(hist.now));view.sel='';
+  window.archiveCrumb?.([['story','Story'],['story/relations','Relations'],['',dn(m)]]);draw();await save(m)}
+ async function save(m){record(m);m.title=dn(m);m.text=m.nodes.map(label).filter(Boolean).join(' ');await R().put(m)}
  function toast(t){let el=document.getElementById('planToast');if(!el){el=document.createElement('div');el.id='planToast';el.className='plan-toast';el.setAttribute('aria-live','polite');document.body.append(el)}
   el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2600)}
  function sheet(html){const wrap=document.createElement('div');wrap.className='memo-sheet plan-sheet mm-sheet';wrap.setAttribute('role','dialog');wrap.innerHTML=`<div class="memo-panel plan-panel">${html}</div>`;document.body.append(wrap);document.body.classList.add('memo-open');
@@ -109,11 +117,11 @@
  function zoomApply(){const wrap=root.querySelector('.mm-wrap'),stage=wrap.querySelector('.mm-stage'),box=wrap.querySelector('.mm-size');const z=view.zoom||fit(wrap,geo.W);stage.style.transform=`scale(${z})`;box.style.width=geo.W*z+'px';box.style.height=geo.H*z+'px';wrap.dataset.z=z}
  function draw(){const m=cur;if(!root?.isConnected||!m)return;closeMenu();const old=root.querySelector('.mm-wrap'),sx=old?.scrollLeft,sy=old?.scrollTop;
   root.innerHTML=`<div class="wpage-h"><div><span class="wst big">Mind Map · ${tName(m.mtype)}</span><h2>${esc(dn(m))}</h2><h3>칸 ${m.nodes.length}개 · 누르면 내용 · 끌면 이동 · 길게 누르거나 우클릭하면 선택창(누른 채 움직이면 이동)</h3></div><button type="button" class="btn" data-mm-edit>편집</button></div>
-   <div class="rtools"><button type="button" class="btn" data-mm-add>＋ 칸</button>${m.mtype==='timeline'?'':`<button type="button" class="btn" data-mm-shape aria-expanded="${!!view.shapes}">선 모양 ${view.shapes?'▴':'▾'}</button>`}<span class="rzoom"><button type="button" data-mm-zoom="-1" aria-label="축소">−</button><button type="button" data-mm-zoom="0" aria-label="화면에 맞추기">맞춤</button><button type="button" data-mm-zoom="1" aria-label="확대">＋</button></span></div>
+   <div class="rtools"><button type="button" class="btn" data-mm-undo>↩ 이전</button><button type="button" class="btn" data-mm-redo>↪ 복구</button><button type="button" class="btn" data-mm-add>＋ 칸</button>${m.mtype==='timeline'?'':`<button type="button" class="btn" data-mm-shape aria-expanded="${!!view.shapes}">선 모양 ${view.shapes?'▴':'▾'}</button>`}<span class="rzoom"><button type="button" data-mm-zoom="-1" aria-label="축소">−</button><button type="button" data-mm-zoom="0" aria-label="화면에 맞추기">맞춤</button><button type="button" data-mm-zoom="1" aria-label="확대">＋</button></span></div>
    ${view.shapes&&m.mtype!=='timeline'?`<div class="plan-chips mm-shapes">${SHAPES.map(([k,t])=>`<button type="button" data-mm-line="${k}" class="${(m.line||'')===k?'on':''}" aria-label="${t}" title="${t}">${icon(k,m.mtype)}</button>`).join('')}</div>`:''}
    <div class="rwrap mm-wrap"><div class="mm-size"><div class="mm-stage t-${m.mtype}"><svg></svg>${m.nodes.map(nodeHTML).join('')}</div></div></div>`;
   const wrap=root.querySelector('.mm-wrap'),stage=root.querySelector('.mm-stage');
-  window.scrapFontApply?.();layout();document.fonts?.ready.then(()=>{if(stage.isConnected)layout()});
+  window.scrapFontApply?.();syncUndo();layout();document.fonts?.ready.then(()=>{if(stage.isConnected)layout()});
   const z=()=>Number(wrap.dataset.z)||1;
   if(view.centered!==m.id){view.centered=m.id;const r=m.nodes.find(n=>n.shape==='root');if(r&&!['flow','timeline','brace'].includes(m.mtype)){wrap.scrollLeft=Math.max(0,((['compare','fishbone'].includes(m.mtype)?532+NW/2:cx(r))+geo.off.x)*z()-wrap.clientWidth/2);wrap.scrollTop=Math.max(0,(cy(r)+geo.off.y)*z()-wrap.clientHeight/2)}}
   else{wrap.scrollLeft=sx||0;wrap.scrollTop=sy||0}
@@ -153,9 +161,11 @@
    fill();layout();await save(m)})}
  async function viewPage(v,id){await load();const m=data.minds.find(x=>x.id===id);if(!m)return;
   window.archiveCrumb?.([['story','Story'],['story/relations','Relations'],['',dn(m)]]);
-  cur=m;cur.nodes=cur.nodes||[];v.innerHTML='<div class="mm-page"></div>';root=v.firstChild;view.centered='';draw();
+  cur=m;cur.nodes=cur.nodes||[];track(cur);v.innerHTML='<div class="mm-page"></div>';root=v.firstChild;view.centered='';draw();
   root.addEventListener('click',e=>{let b;
    if((b=e.target.closest('[data-mm-zoom]'))){const d=Number(b.dataset.mmZoom),now=Number(root.querySelector('.mm-wrap').dataset.z);view.zoom=d?Math.max(.35,Math.min(1.6,+(now+d*.15).toFixed(2))):0;draw();return}
+   if(e.target.closest('[data-mm-undo]')){step(true);return}
+   if(e.target.closest('[data-mm-redo]')){step(false);return}
    if(e.target.closest('[data-mm-add]')){addChild(view.sel);return}
    if(e.target.closest('[data-mm-shape]')){view.shapes=!view.shapes;draw();return}
    if((b=e.target.closest('[data-mm-line]'))){cur.line=b.dataset.mmLine;draw();save(cur);return}
