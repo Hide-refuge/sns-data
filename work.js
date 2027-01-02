@@ -106,6 +106,8 @@
  const chips=(w,list,cur)=>`<div class="plan-chips">${list.map(([k,n])=>`<button type="button" data-w="${w}" data-v="${esc(k)}" class="${String(cur??'')===String(k)?'on':''} st-${esc(k)}">${esc(n)}</button>`).join('')}</div>`;
  /* 상태가 바뀐 날을 남김 (작업 기록에 표시, 최근 200개) */
  const logSt=(p,from)=>{const a=from||'todo',b=p.status||'todo';if(a!==b)p.stlog=[...(p.stlog||[]),{at:new Date().toISOString(),a,b}].slice(-200)};
+ /* projfiles-20270102: 편집 창을 열어 둔 사이에 올라간 파일 목록을 덮어쓰지 않게 */
+ async function keepFiles(p){const f=(await R().all('project')).find(x=>x.id===p.id);if(f?.files){p.files=f.files;p.fileDir=f.fileDir}}
  async function projectSheet(p,pre={}){await load();const isNew=!p,was=p?.status;p=p?JSON.parse(JSON.stringify(p)):{id:uid(),type:'project',title:'',status:pre.status||'todo',start:ds(),due:'',goalId:pre.goalId||'',desc:'',links:[]};
   const keep=w=>{p.title=w.querySelector('[data-w="title"]').value;p.desc=w.querySelector('[data-w="desc"]').value;p.start=w.querySelector('[data-w="start"]').value;p.due=w.querySelector('[data-w="due"]').value};
   const goals=cache.goals.filter(g=>{const pr=periodOf(g);return !pr.end||pr.end>=ds()||g.id===p.goalId});
@@ -122,9 +124,9 @@
     if(k==='goal'){p.goalId=b.dataset.v;draw();return}
     if(k==='unlink'){p.links.splice(Number(b.dataset.v),1);draw();return}
     if(k==='link'){p.links=[...(p.links||[]),{kind:b.dataset.kind,id:b.dataset.v}];draw();return}
-    if(k==='del'){const nd=(await R().all('pdoc')).filter(d=>d.projectId===p.id).length;if(!confirm(`이 프로젝트를 삭제할까요? 묶여 있던 할 일은 Schedule에 그대로 남습니다.${nd?`\n프로젝트 문서 ${nd}개도 함께 휴지통으로 옮겨집니다.`:''}`))return;p.deletedAt=new Date().toISOString();await R().put(p);await window.archiveProjDoc?.dropWith(p.id,p.deletedAt);
+    if(k==='del'){const nd=(await R().all('pdoc')).filter(d=>d.projectId===p.id).length;if(!confirm(`이 프로젝트를 삭제할까요? 묶여 있던 할 일은 Schedule에 그대로 남습니다.${nd?`\n프로젝트 문서 ${nd}개도 함께 휴지통으로 옮겨집니다.`:''}`))return;p.deletedAt=new Date().toISOString();await keepFiles(p);await R().put(p);await window.archiveProjDoc?.dropWith(p.id,p.deletedAt);
      for(const t of cache.tasks.filter(t=>t.projectId===p.id)){t.projectId='';await R().put(t)}close();toast('프로젝트를 삭제했습니다.');if(window.archiveArea?.area==='proj')window.archiveShow?.('work','project');else refresh();return}
-    if(k==='save'){if(!p.title.trim()){wrap.querySelector('[data-w="title"]').focus();toast('프로젝트 이름을 적어 주세요.');return}p.title=p.title.trim();p.text=p.desc||'';if(!isNew)logSt(p,was);await R().put(p);close();toast(isNew?'프로젝트를 만들었습니다.':'저장했습니다.');
+    if(k==='save'){if(!p.title.trim()){wrap.querySelector('[data-w="title"]').focus();toast('프로젝트 이름을 적어 주세요.');return}p.title=p.title.trim();p.text=p.desc||'';if(!isNew){logSt(p,was);await keepFiles(p)}await R().put(p);window.archiveFiles?.syncName(p);close();toast(isNew?'프로젝트를 만들었습니다.':'저장했습니다.');
      if(isNew&&!pre.stay)openPage('proj',p.id);else refresh()}},
    w=>linkSearch(w,()=>p.links));
   return s}

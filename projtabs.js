@@ -65,6 +65,8 @@
    (d.edits||[]).forEach(at=>{if(dayOf(at)!==w)add(at,dayOf(at),'doc','✎','문서 수정',d.title,o)})});
   const rg=new Map();(p.res||[]).forEach(r=>{const k=dayOf(r.at);if(k)rg.set(k,[...(rg.get(k)||[]),r])});
   rg.forEach((l,k)=>add(l.map(r=>r.at).sort().pop(),k,'res','🔗','자료 추가',l.length>1?`${l[0].name} 외 ${l.length-1}개`:l[0].name,'data-pt="tab" data-v="res"'));
+  const fg=new Map();(p.files||[]).forEach(f=>{const k=dayOf(f.at);if(k)fg.set(k,[...(fg.get(k)||[]),f])});
+  fg.forEach((l,k)=>add(l.map(f=>f.at).sort().pop(),k,'res','📎','파일 첨부',l.length>1?`${l[0].name} 외 ${l.length-1}개`:l[0].name,'data-pt="tab" data-v="res"'));
   const S={todo:'진행 전',doing:'진행 중',hold:'보류',done:'완료'};(p.stlog||[]).forEach(x=>add(x.at,dayOf(x.at),'st','⇄','상태 변경',`${S[x.a]||''} → ${S[x.b]||''}`));
   if(p.createdAt)add(p.createdAt,dayOf(p.createdAt),'st','★','프로젝트 만듦',p.title);
   return E.sort((a,b)=>b.day.localeCompare(a.day)||String(b.at).localeCompare(String(a.at)))}
@@ -80,7 +82,7 @@
  const okUrl=s=>{s=norm(s);if(!s)return '';if(!/^[a-z][a-z\d+.-]*:/i.test(s)||/^[\w.-]+:\d/.test(s))s='https://'+s;try{const u=new URL(s);return /^https?:$/.test(u.protocol)&&/\.|^localhost$/.test(u.hostname)?u.href:''}catch{return ''}};
  const showUrl=u=>{let s=String(u).replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'');try{s=decodeURIComponent(s)}catch{}return s};
  function viewRes(){const {p,linkName}=cur,res=p.res||[],ls=p.links||[];
-  return `<section class="pday-sec"><div class="pday-h"><h4>링크 <span>${res.length}</span></h4><button type="button" class="btn" data-pt="res-new">＋ 링크</button></div>${res.length?`<div class="pt-links">${res.map(r=>{const u=okUrl(r.url);return `<div class="pt-link">${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">`:'<a>'}<i aria-hidden="true">${esc(r.icon||'🔗')}</i><span><b>${esc(r.name)}</b><em>${esc(showUrl(r.url))}</em>${r.memo?`<small>${esc(r.memo)}</small>`:''}</span></a><button type="button" data-pt="res-edit" data-v="${esc(r.id)}" aria-label="${esc(r.name)} 편집">편집</button></div>`}).join('')}</div>`:'<p class="pday-none">저장소, 사이트, 참고 글처럼 자주 여는 주소를 모아 둘 수 있습니다.</p>'}</section>
+  return `<section class="pday-sec" data-pf-box="project" data-p="${esc(p.id)}"></section><section class="pday-sec"><div class="pday-h"><h4>링크 <span>${res.length}</span></h4><button type="button" class="btn" data-pt="res-new">＋ 링크</button></div>${res.length?`<div class="pt-links">${res.map(r=>{const u=okUrl(r.url);return `<div class="pt-link">${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">`:'<a>'}<i aria-hidden="true">${esc(r.icon||'🔗')}</i><span><b>${esc(r.name)}</b><em>${esc(showUrl(r.url))}</em>${r.memo?`<small>${esc(r.memo)}</small>`:''}</span></a><button type="button" data-pt="res-edit" data-v="${esc(r.id)}" aria-label="${esc(r.name)} 편집">편집</button></div>`}).join('')}</div>`:'<p class="pday-none">저장소, 사이트, 참고 글처럼 자주 여는 주소를 모아 둘 수 있습니다.</p>'}</section>
    <section class="pday-sec"><div class="pday-h"><h4>메모 · 스크랩 <span>${ls.length}</span></h4><button type="button" class="btn" data-pt="link">＋ 연결</button></div>${ls.length?`<div class="pt-links">${ls.map((l,i)=>{const n=linkName(l),[k,...r]=n.split(' · '),gone=!r.length;return `<div class="pt-link"><button type="button" ${gone?'disabled':l.kind==='post'?`data-area-post="${esc(l.id)}"`:`data-memo-open="${esc(l.id)}"`}><i aria-hidden="true">${l.kind==='post'?'📌':'📝'}</i><span><b>${esc(gone?n:r.join(' · ')||'제목 없음')}</b><em>${gone?'원본이 없습니다':esc(k)}</em></span></button><button type="button" data-pt="unlink" data-v="${esc(l.id)}" aria-label="연결 해제">해제</button></div>`}).join('')}</div>`:'<p class="pday-none">연결한 메모나 스크랩이 없습니다.</p>'}</section>`}
  /* ── 개요 ── */
  function viewHome(){const {p,tasks,docs}=cur,today=ds(),open=P().sortTasks(tasks.filter(t=>!t.done)),now=open.filter(t=>t.date&&t.date<=today).slice(0,8);
@@ -91,8 +93,9 @@
    +sec('설명','','',p.desc?`<div class="panel wdesc">${esc(p.desc).replace(/\n/g,'<br>')}</div>`:'<p class="pday-none">설명이 없습니다. 편집에서 적을 수 있습니다.</p>')}
  /* ── 그리기 ── */
  const V={home:viewHome,task:viewTasks,doc:viewDocs,log:viewLog,res:viewRes};
- function draw(){const {p,el,tasks,docs}=cur,s=stateOf(p.id),n={task:tasks.filter(t=>!t.done).length,doc:docs.length,res:(p.res||[]).length+(p.links||[]).length};
+ function draw(){const {p,el,tasks,docs}=cur,s=stateOf(p.id),n={task:tasks.filter(t=>!t.done).length,doc:docs.length,res:(p.res||[]).length+(p.links||[]).length+(p.files||[]).length};
   el.innerHTML=`<div class="pt-tabs" role="tablist" aria-label="프로젝트 화면">${TABS.map(([k,t])=>`<button type="button" role="tab" id="pt-${k}" data-pt="tab" data-v="${k}" class="${s.tab===k?'on':''}" aria-selected="${s.tab===k}" aria-controls="ptBody">${t}${n[k]?` <i>${n[k]}</i>`:''}</button>`).join('')}</div><div id="ptBody" role="tabpanel" aria-labelledby="pt-${s.tab}">${V[s.tab]()}</div>`;
+  window.archiveFiles?.paint();
   const q=el.querySelector('#pjDocQ');q?.addEventListener('input',()=>{s.q=q.value;el.querySelector('#pjDocList').innerHTML=docList()});
   el.querySelector('#pjDocSort')?.addEventListener('change',e=>{s.sort=e.target.value;el.querySelector('#pjDocList').innerHTML=docList()});
   el.querySelector('#pjStageSel')?.addEventListener('change',e=>{s.stage=e.target.value});
@@ -147,5 +150,5 @@
   if(k==='res-new')return resPop(p.id);if(k==='res-edit'){const r=(p.res||[]).find(x=>x.id===v);if(r)resPop(p.id,r);return}
   if(k==='link')return linkPop(p.id);if(k==='unlink'){await edit(p.id,x=>{x.links=(x.links||[]).filter(l=>l.id!==v)});toast('연결을 해제했습니다.');refresh()}});
  document.addEventListener('keydown',e=>{const b=e.target.closest?.('.pt-tabs [role="tab"]');if(!b||!/^Arrow(Left|Right)$/.test(e.key))return;e.preventDefault();const l=[...b.parentElement.children],n=l[(l.indexOf(b)+(e.key==='ArrowRight'?1:-1)+l.length)%l.length];n.click()});
- window.archiveProjTabs={mount,setTab,send,sentSet,norm,workDay,md,wd,ds};
+ window.archiveProjTabs={setFiles:(id,f)=>{if(cur?.p.id===id)cur.p.files=f},mount,setTab,send,sentSet,norm,workDay,md,wd,ds};
 })();

@@ -44,7 +44,7 @@
    <input class="memo-title" placeholder="문서 제목" maxlength="120" value="${esc(d.title)}" aria-label="문서 제목">
    <div class="pj-meta"><label>작업일<input type="date" data-pjm="date" value="${esc(d.workDate)}"></label><label>종류<select data-pjm="kind"></select></label>${isNew?'':`<span>마지막 수정 ${day(d.updatedAt)}</span>`}</div>
    <div class="memo-tb" role="toolbar" aria-label="서식"><button type="button" class="dt-btn" data-pj="tpl">📋 템플릿</button><button type="button" data-pj="bold" title="굵게" aria-label="굵게"><b>B</b></button><button type="button" data-pj="ul" title="목록" aria-label="목록">•≡</button><button type="button" data-pj="chk" title="체크리스트" aria-label="체크리스트">☑</button><button type="button" data-pj="img" title="사진" aria-label="사진 넣기">🖼</button><button type="button" class="dt-btn" data-pj="bud">🧮 예산표</button><button type="button" class="dt-btn" data-pj="copy">글 복사</button><input type="file" accept="image/*" hidden></div>
-   <div class="pj-scroll"><div class="memo-body" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="문서 내용" data-placeholder="여기에 적거나 템플릿을 골라 시작하세요.">${M().clean(d.html)}</div><div class="pj-send" aria-live="polite" hidden></div><div class="pj-bud" hidden></div></div></div>`;
+   <div class="pj-scroll"><div class="memo-body" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" aria-label="문서 내용" data-placeholder="여기에 적거나 템플릿을 골라 시작하세요.">${M().clean(d.html)}</div><div class="pj-send" aria-live="polite" hidden></div><div class="pj-bud" hidden></div></div><div class="pf-doc" data-pf-box="doc" data-p="${esc(d.projectId)}" data-d="${esc(d.id)}"></div></div>`;
   document.body.append(w);document.body.classList.add('memo-open');
   const q=s=>w.querySelector(s),body=q('.memo-body'),title=q('.memo-title'),state=t=>{q('.memo-state').textContent=t};
   const flash=t=>toast(t);
@@ -103,7 +103,9 @@
   w.addEventListener('input',e=>{const t=e.target;if(t.dataset.bn!=null){d.budget.rows[+t.dataset.bn].n=t.value.trim();changed()}else if(t.dataset.ba!=null){d.budget.rows[+t.dataset.ba].a=num(t.value);budSum();changed()}else if(t.id==='pjGoal'){d.budget.goal=num(t.value);budSum();changed()}});
   w.addEventListener('focusout',e=>{const t=e.target;if(t.dataset?.ba!=null||t.id==='pjGoal'){const n=num(t.value);t.value=n?won(n):''}});
   w.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing){e.stopPropagation();close();return}if(e.key==='Enter'&&!e.isComposing&&e.target.closest('.pj-bud')&&e.target.matches('input')){e.preventDefault();const l=[...w.querySelectorAll('.pj-bud input')];l[l.indexOf(e.target)+1]?.focus()}});
-  const api={w,close,save};cur=api;drawBud();drawKind();loadTasks().catch(()=>{});
+  /* projfiles-20270102: 파일을 붙이기 전에 문서를 먼저 저장(새 문서는 파일 이름을 제목으로) */
+  const ensureSaved=async name=>{if(!saved){if(!title.value.trim())title.value=String(name).replace(/\.[^.]+$/,'').slice(0,120);tplText='\u0000';dirty=true}await save();return saved&&!dirty};
+  const api={w,close,save,id:d.id,ensureSaved};cur=api;window.archiveFiles?.paint();drawBud();drawKind();loadTasks().catch(()=>{});
   tpl.onOpen({sheet:w,body,isNew,changed:()=>{if(saved)changed()},untouched:()=>!!tplText&&bodyText()===tplText&&!body.querySelector('img'),
    setName:(t,was)=>{if(was){const now=title.value.trim();if(!now||now===autoTitle)title.value=autoTitle=t.name;d.tplName=t.name;d.icon=t.emoji||'📋';drawKind();setTimeout(drawSend);tplText=bodyText()}
     if(t.budget&&!d.budget){addBud();if(!saved)budBase=JSON.stringify(d.budget)}else if(was&&!t.budget&&d.budget&&JSON.stringify(d.budget)===budBase){delete d.budget;budBase='';drawBud()}}});
@@ -113,5 +115,5 @@
  document.addEventListener('click',async e=>{let b;if(!e.target.closest)return;
   if((b=e.target.closest('[data-pdoc-open]'))){e.preventDefault();const r=(await R().all('pdoc')).find(x=>x.id===b.dataset.pdocOpen);if(r)open(r);return}
   if((b=e.target.closest('[data-pdoc-tpl]'))){e.preventDefault();pid=b.dataset.p;const t=BASE.find(x=>x.id===b.dataset.pdocTpl),w=open(null,pid);tpl.put(w,t,false)}});
- window.archiveProjDoc={load,list:()=>docs,open,dropWith,BASE};
+ window.archiveProjDoc={load,list:()=>docs,open,dropWith,BASE,ensureSaved:async(id,name)=>cur?.id===id?cur.ensureSaved(name):(await R().all('pdoc')).some(x=>x.id===id)};
 })();

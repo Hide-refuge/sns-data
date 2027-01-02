@@ -149,6 +149,8 @@ sync.restorePhotos=async text=>{
  const r=await photos().unpack(text,[JSON.stringify(snapshot)]);window.scrapDrivePhotos.settled();
  return r;
 };
+/* projfiles-20270102: 프로젝트 파일 첨부가 같은 로그인을 씀 */
+window.scrapDriveReady=()=>!!token;window.scrapDriveRequest=(...a)=>request(...a);
 function enqueue(fn){const task=work.then(fn);work=task.catch(()=>{});return task}
 async function request(url,options={},as=''){
  if(!token)throw Error('Google 계정으로 로그인해 주세요.');
