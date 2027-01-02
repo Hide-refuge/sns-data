@@ -117,7 +117,7 @@
  const paint=()=>{root.querySelector('.mm-stage svg').innerHTML=`<g transform="translate(${geo.off.x},${geo.off.y})">${lines(cur.mtype,cur.nodes,geo.dim,cur.line||'')}</g>`};
  function zoomApply(){const wrap=root.querySelector('.mm-wrap'),stage=wrap.querySelector('.mm-stage'),box=wrap.querySelector('.mm-size');const z=view.zoom||fit(wrap,geo.W);stage.style.transform=`scale(${z})`;box.style.width=geo.W*z+'px';box.style.height=geo.H*z+'px';wrap.dataset.z=z}
  function draw(){const m=cur;if(!root?.isConnected||!m)return;closeMenu();const old=root.querySelector('.mm-wrap'),sx=old?.scrollLeft,sy=old?.scrollTop;
-  root.innerHTML=`<div class="wpage-h"><div><span class="wst big">Mind Map · ${tName(m.mtype)}</span><h2>${esc(dn(m))}</h2><h3>칸 ${m.nodes.length}개 · ${view.multi?'삭제할 칸들을 누른 뒤 「삭제」를 누르세요':'한 번 누르면 선택 · 두 번 누르면 내용 · 길게 누르면 선택창(누른 채 움직이면 이동)'}</h3></div><div class="mm-head"><button type="button" class="btn ${view.multi?'on':''}" data-mm-select aria-pressed="${view.multi}">${view.multi?'선택 완료':'선택'}</button><button type="button" class="btn" data-mm-del>삭제</button><button type="button" class="btn" data-mm-edit>편집</button></div></div>
+  root.innerHTML=`<div class="wpage-h"><div><span class="wst big">Mind Map · ${tName(m.mtype)}</span><h2>${esc(dn(m))} <button type="button" class="mm-pen" data-mm-edit aria-label="마인드맵 이름 편집 · 삭제">✎</button></h2><h3>칸 ${m.nodes.length}개 · ${view.multi?'칸들을 누른 뒤 리셋 · 삭제 · 컬러 변경을 고르세요':'한 번 누르면 선택 · 두 번 누르면 내용 · 길게 누르면 선택창(누른 채 움직이면 이동)'}</h3></div><div class="mm-head"><button type="button" class="btn ${view.multi?'on':''}" data-mm-select aria-pressed="${view.multi}">${view.multi?'선택 완료':'선택'}</button>${view.multi?'<div class="mm-bar" role="toolbar" aria-label="선택한 칸"><button type="button" class="btn" data-mm-reset>리셋</button><button type="button" class="btn" data-mm-del>삭제</button><button type="button" class="btn" data-mm-color aria-haspopup="dialog">컬러 변경</button></div>':''}</div></div>
    <div class="rtools"><button type="button" class="btn" data-mm-undo>↩︎ 이전</button><button type="button" class="btn" data-mm-redo>↪︎ 복구</button><button type="button" class="btn" data-mm-add>＋ 칸</button>${m.mtype==='timeline'?'':`<button type="button" class="btn" data-mm-shape aria-expanded="${!!view.shapes}">선 모양 ${view.shapes?'▴':'▾'}</button>`}<span class="rzoom"><button type="button" data-mm-zoom="-1" aria-label="축소">−</button><button type="button" data-mm-zoom="0" aria-label="화면에 맞추기">맞춤</button><button type="button" data-mm-zoom="1" aria-label="확대">＋</button></span></div>
    ${view.shapes&&m.mtype!=='timeline'?`<div class="plan-chips mm-shapes">${SHAPES.map(([k,t])=>`<button type="button" data-mm-line="${k}" class="${(m.line||'')===k?'on':''}" aria-label="${t}" title="${t}">${icon(k,m.mtype)}</button>`).join('')}</div>`:''}
    <div class="rwrap mm-wrap"><div class="mm-size"><div class="mm-stage t-${m.mtype}"><svg></svg>${m.nodes.map(nodeHTML).join('')}</div></div></div>`;
@@ -135,18 +135,26 @@
    if(!drag.moved&&Math.abs(dx)+Math.abs(dy)>10){if(!drag.held){drag.away=true;stopHold();return}drag.moved=true;closeMenu()}if(!drag.moved)return;
    drag.n.x=Math.round(Math.max(0,Math.min(2600,drag.ox+dx/z())));drag.n.y=Math.round(Math.max(0,Math.min(2000,drag.oy+dy/z())));place(drag.el,drag.n,geo.dim.get(drag.n.id),geo.off);paint()});
   stage.addEventListener('pointerup',async()=>{stopHold();if(!drag)return;const d=drag;drag=null;d.el.classList.remove('lift');if(d.moved){await save(m);draw();return}if(d.held||d.away)return;const id=d.n.id;
-   if(view.multi){if(d.n.shape==='root'){toast('가운데(시작) 칸은 삭제할 수 없습니다.');return}view.picked.has(id)?view.picked.delete(id):view.picked.add(id);mark();return}
+   if(view.multi){view.picked.has(id)?view.picked.delete(id):view.picked.add(id);mark();return}
    if(lastTap.id===id&&Date.now()-lastTap.at<400){lastTap={id:'',at:0};nodeSheet(id);return}
    lastTap={id,at:Date.now()};view.sel=id;mark()});
   stage.addEventListener('pointercancel',()=>{stopHold();if(!drag)return;drag.el.classList.remove('lift');drag.n.x=drag.ox;drag.n.y=drag.oy;drag=null;layout()});
   stage.addEventListener('contextmenu',e=>{const el=e.target.closest('.mm-n');if(!el)return;e.preventDefault();if(view.multi)return;if(drag){held();return}const r=el.getBoundingClientRect();openMenu(el.dataset.mm,e.clientX||r.left+20,e.clientY||r.bottom)});
   wrap.addEventListener('click',e=>{if(!view.multi&&view.sel&&!e.target.closest('.mm-n')){view.sel='';mark()}});
-  stage.addEventListener('keydown',e=>{const el=e.target.closest('.mm-n');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(view.multi){el.dataset.mm&&m.nodes.find(n=>n.id===el.dataset.mm)?.shape!=='root'&&(view.picked.has(el.dataset.mm)?view.picked.delete(el.dataset.mm):view.picked.add(el.dataset.mm));mark()}else nodeSheet(el.dataset.mm)}});
+  stage.addEventListener('keydown',e=>{const el=e.target.closest('.mm-n');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(view.multi){(view.picked.has(el.dataset.mm)?view.picked.delete(el.dataset.mm):view.picked.add(el.dataset.mm));mark()}else nodeSheet(el.dataset.mm)}});
   wrap.addEventListener('scroll',closeMenu,{passive:true})}
  /* ── 선택 · 삭제 ── */
  const targets=()=>view.multi?[...view.picked]:view.sel?[view.sel]:[];
  function mark(){if(!root)return;root.querySelectorAll('.mm-n').forEach(e=>{const id=e.dataset.mm;e.classList.toggle('sel',!view.multi&&view.sel===id);e.classList.toggle('picked',view.multi&&view.picked.has(id))});
-  const d=root.querySelector('[data-mm-del]');if(d){const n=targets().length;d.disabled=!n;d.textContent=view.multi&&n?`삭제 ${n}`:'삭제'}}
+  const ids=targets(),del=ids.filter(id=>cur.nodes.find(n=>n.id===id)?.shape!=='root').length,d=root.querySelector('[data-mm-del]');
+  if(d){d.disabled=!del;d.textContent=del?`삭제 ${del}`:'삭제'}
+  root.querySelectorAll('[data-mm-reset],[data-mm-color]').forEach(b=>b.disabled=!ids.length)}
+ const restyle=n=>{const node=geo.els.get(n.id);if(!node)return;[...node.classList].filter(c=>/^(sz-|ln$|ln-|bg$|bg-)/.test(c)).forEach(c=>node.classList.remove(c));
+  if(n.size)node.classList.add('sz-'+n.size);if(lineOf(n))node.classList.add('ln','ln-'+lineOf(n));if(bgOf(n))node.classList.add('bg','bg-'+bgOf(n))};
+ async function resetNodes(ids){const m=cur,list=m.nodes.filter(n=>ids.includes(n.id)&&(n.text||n.ref));
+  if(!list.length){toast('고른 칸에 지울 글이 없습니다.');return}
+  if(!confirm(`칸 ${list.length}개의 글을 지울까요?`))return;
+  list.forEach(n=>{n.text='';n.ref=null});await save(m);draw()}
  async function removeNodes(ids){const m=cur;const chosen=new Set(m.nodes.filter(n=>ids.includes(n.id)&&n.shape!=='root').map(n=>n.id));
   if(!chosen.size){toast('가운데(시작) 칸은 삭제할 수 없습니다.');return false}
   const gone=new Set(chosen);for(let more=true;more;){more=false;m.nodes.forEach(c=>{if(!gone.has(c.id)&&c.shape!=='root'&&c.pids?.length&&c.pids.every(p=>gone.has(p))){gone.add(c.id);more=true}})}
@@ -155,13 +163,15 @@
  /* ── 우클릭 · 길게 누르기 선택창 ── */
  let menu=null;
  function closeMenu(){if(!menu)return;menu.off();menu.el.remove();menu=null}
- function openMenu(id,x,y){closeMenu();const m=cur,n=m.nodes.find(k=>k.id===id);if(!n)return;view.sel=id;mark();
-  const el=document.createElement('div');el.className='mm-menu';el.setAttribute('role','dialog');el.setAttribute('aria-label','칸 선택창');const at=Date.now();let acc='';
+ function openMenu(id,x,y,many){closeMenu();const m=cur,list=m.nodes.filter(k=>(many||[id]).includes(k.id)),n=list[0];if(!n)return;if(!many){view.sel=id;mark()}
+  const same=f=>list.every(k=>f(k)===f(n))?f(n):null;
+  const el=document.createElement('div');el.className='mm-menu';el.setAttribute('role','dialog');el.setAttribute('aria-label',many?'컬러 선택창':'칸 선택창');const at=Date.now();let acc='';
   const group=(kind,title,val)=>`<div class="mm-mg"><button type="button" class="mm-acc" data-k="acc" data-v="${kind}" aria-expanded="${acc===kind}"><span>${title}</span><i class="dot ${val?'c-'+val:''}"></i><em>${acc===kind?'▴':'▾'}</em></button>${acc===kind?`<div class="mm-colors">${COLORS.map(([k,t])=>`<button type="button" data-k="${kind}" data-v="${k}" class="sw ${k?'c-'+k:''} ${val===k?'on':''}" aria-label="${title} ${t}" title="${t}"></button>`).join('')}</div>`:''}</div>`;
   const fit2=()=>{const r=el.getBoundingClientRect();el.style.left=Math.max(8,Math.min(parseFloat(el.style.left)||x+6,innerWidth-r.width-8))+'px';el.style.top=Math.max(8,Math.min(parseFloat(el.style.top)||y+6,innerHeight-r.height-8))+'px'};
-  const fill=()=>el.innerHTML=`<button type="button" class="mm-mi" data-k="edit">✏️ 내용 수정</button>
+  const colors=()=>`${group('line','라인 컬러',same(lineOf))}${group('bg','배경 컬러',same(bgOf))}`;
+  const fill=()=>el.innerHTML=many?`<div class="mm-mg"><b>칸 ${list.length}개 컬러 변경</b></div>${colors()}`:`<button type="button" class="mm-mi" data-k="edit">✏️ 내용 수정</button>
    <div class="mm-mg"><b>사이즈 조정</b><div class="mm-sizes">${SIZES.map(([k,t])=>`<button type="button" data-k="size" data-v="${k}" class="${(n.size||'')===k?'on':''}">${t}</button>`).join('')}</div></div>
-   ${group('line','라인 컬러',lineOf(n))}${group('bg','배경 컬러',bgOf(n))}`;
+   ${colors()}${n.shape==='root'?'':'<button type="button" class="mm-mi mm-del" data-k="del">🗑 삭제</button>'}`;
   fill();document.body.append(el);fit2();
   const out=e=>{if(!el.contains(e.target))closeMenu()},key=e=>{if(e.key==='Escape')closeMenu()},gone=()=>closeMenu();
   document.addEventListener('pointerdown',out,true);document.addEventListener('keydown',key);addEventListener('hashchange',gone);addEventListener('popstate',gone);addEventListener('resize',gone);
@@ -169,18 +179,18 @@
   el.addEventListener('contextmenu',e=>e.preventDefault());
   el.addEventListener('click',async e=>{const b=e.target.closest('[data-k]');if(!b||Date.now()-at<350)return;const k=b.dataset.k;
    if(k==='edit'){closeMenu();nodeSheet(id);return}
+   if(k==='del'){closeMenu();await removeNodes([id]);return}
    if(k==='acc'){acc=acc===b.dataset.v?'':b.dataset.v;fill();fit2();return}
-   if(k==='line'||k==='bg'){n.line=lineOf(n);n.bg=bgOf(n);delete n.color}
-   n[k]=b.dataset.v;const node=geo.els.get(id);
-   if(node){[...node.classList].filter(c=>/^(sz-|ln$|ln-|bg$|bg-)/.test(c)).forEach(c=>node.classList.remove(c));
-    if(n.size)node.classList.add('sz-'+n.size);if(lineOf(n))node.classList.add('ln','ln-'+lineOf(n));if(bgOf(n))node.classList.add('bg','bg-'+bgOf(n))}
+   list.forEach(n=>{if(k==='line'||k==='bg'){n.line=lineOf(n);n.bg=bgOf(n);delete n.color}n[k]=b.dataset.v;restyle(n)});
    fill();layout();await save(m)})}
  async function viewPage(v,id){await load();const m=data.minds.find(x=>x.id===id);if(!m)return;
   window.archiveCrumb?.([['story','Story'],['story/relations','Relations'],['',dn(m)]]);
   cur=m;cur.nodes=cur.nodes||[];track(cur);if(view.map!==m.id){view.map=m.id;view.multi=false;view.picked.clear()}v.innerHTML='<div class="mm-page"></div>';root=v.firstChild;view.centered='';draw();
   root.addEventListener('click',e=>{let b;
    if((b=e.target.closest('[data-mm-zoom]'))){const d=Number(b.dataset.mmZoom),now=Number(root.querySelector('.mm-wrap').dataset.z);view.zoom=d?Math.max(.35,Math.min(1.6,+(now+d*.15).toFixed(2))):0;draw();return}
-   if(e.target.closest('[data-mm-select]')){view.multi=!view.multi;view.picked.clear();if(view.multi&&view.sel&&cur.nodes.find(n=>n.id===view.sel)?.shape!=='root')view.picked.add(view.sel);view.sel='';draw();return}
+   if(e.target.closest('[data-mm-select]')){view.multi=!view.multi;view.picked.clear();if(view.multi&&view.sel)view.picked.add(view.sel);view.sel='';draw();return}
+   if(e.target.closest('[data-mm-reset]')){resetNodes(targets());return}
+   if((b=e.target.closest('[data-mm-color]'))){const r=b.getBoundingClientRect();openMenu('',r.right-244,r.bottom,targets());return}
    if(e.target.closest('[data-mm-del]')){const ids=targets();if(ids.length)removeNodes(ids);return}
    if(e.target.closest('[data-mm-undo]')){view.picked.clear();step(true);return}
    if(e.target.closest('[data-mm-redo]')){step(false);return}
